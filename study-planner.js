@@ -341,6 +341,7 @@
         input.placeholder = placeholder || '';
         input.setAttribute('aria-label', label);
         input.autocomplete = 'off';
+        input.maxLength = 120;
         return input;
     }
 
@@ -545,6 +546,7 @@
             var grid = element('div', 'sp2-subject-grid');
             var name = textInput(subject.name, 'مثال: الرياضيات', 'اسم المادة');
             name.required = true;
+            name.maxLength = 80;
             appendField(grid, 'اسم المادة', name);
             var exam = dateInput(subject.examDate, addDays(today, 1), maxDate, 'تاريخ اختبار المادة');
             appendField(grid, 'تاريخ الاختبار', exam);
@@ -572,6 +574,7 @@
             (subject.topics || []).forEach(function (topic, topicIndex) {
                 var row = element('div', 'sp2-topic-row');
                 var topicName = textInput(topic.name, 'اسم الفصل أو الموضوع', 'اسم الفصل');
+                topicName.maxLength = 120;
                 var topicDifficulty = selectInput([
                     { value: '', label: 'حسب صعوبة المادة' },
                     { value: 'easy', label: 'سهل' },
@@ -618,6 +621,10 @@
         for (var i = 0; i < input.subjects.length; i++) {
             var subject = input.subjects[i];
             if (!subject.name) return { error: 'أدخل اسمًا لكل مادة قبل حساب الخطة.' };
+            if (subject.name.length > 80) return { error: 'اسم المادة طويل؛ الحد الأقصى 80 حرفًا.' };
+            if (subject.topics.some(function (topic) { return topic.name.length > 120; })) {
+                return { error: 'اسم الفصل طويل؛ الحد الأقصى 120 حرفًا.' };
+            }
             var nameKey = subject.name.toLocaleLowerCase();
             if (names.has(nameKey)) return { error: 'يوجد اسمان متطابقان للمواد. اجمعهما في مادة واحدة.' };
             names.add(nameKey);
