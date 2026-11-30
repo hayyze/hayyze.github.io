@@ -367,13 +367,37 @@
 
     if (typeof document === 'undefined') return;
 
+    function validStoredPlan(plan) {
+        if (!plan || typeof plan !== 'object' || !Array.isArray(plan.days) || plan.days.length > 366 ||
+            !Array.isArray(plan.subjects) || !plan.input || !Array.isArray(plan.input.weeklyHours) ||
+            plan.input.weeklyHours.length !== 7 || !Array.isArray(plan.input.subjects)) return false;
+        if (!plan.days.every(function (day) {
+            return day && parseLocalDate(day.date) && Array.isArray(day.sessions) && day.sessions.length <= 300 &&
+                day.sessions.every(function (session) {
+                    return session && typeof session.id === 'string' && typeof session.subjectName === 'string' &&
+                        typeof session.topicName === 'string' && Number.isFinite(Number(session.minutes)) &&
+                        Number(session.minutes) > 0 && Number(session.minutes) <= 180 &&
+                        ['foundation', 'review', 'practice'].includes(session.type) &&
+                        typeof session.done === 'boolean' && typeof session.rescheduled === 'boolean';
+                });
+        })) return false;
+        return plan.subjects.every(function (subject) {
+            return subject && typeof subject.name === 'string' && Array.isArray(subject.postponed) &&
+                Array.isArray(subject.remainingTopics);
+        });
+    }
+
     function safeRead() {
         try {
             var storage = global.hayyizStorage || global.localStorage;
             var raw = storage.getItem(STORAGE_KEY);
             if (!raw) return null;
             var parsed = JSON.parse(raw);
-            return parsed && parsed.version === 2 ? parsed : null;
+            if (!parsed || parsed.version !== 2 || !parsed.input ||
+                !Array.isArray(parsed.input.weeklyHours) || parsed.input.weeklyHours.length !== 7 ||
+                !Array.isArray(parsed.input.subjects) || parsed.input.subjects.length > 15) return null;
+            parsed.plan = validStoredPlan(parsed.plan) ? parsed.plan : null;
+            return parsed;
         } catch (error) {
             return null;
         }
