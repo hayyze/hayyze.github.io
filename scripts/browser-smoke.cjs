@@ -139,15 +139,29 @@ const server = http.createServer((req, res) => {
         }
         const timerButton = page.locator('#sp2-day-view .sp2-session-actions button').filter({hasText:'ابدأ الجلسة'}).first();
         if (await timerButton.count()) {
-            await timerButton.click();
+            // Capture the incoming URL before Pomodoro consumes its one-time duration parameter.
+            const [timerRequest] = await Promise.all([
+                page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname.endsWith('/pomodoro.html')),
+                timerButton.click()
+            ]);
+            const timerParams = new URL(timerRequest.url()).searchParams;
+            assert(timerParams.get('task').includes('جلسة مذاكرة: رياضيات المنظم'));
+            assert(Number(timerParams.get('sessionMinutes'))>0 && Number(timerParams.get('sessionMinutes'))<=180,'Study session deep-link passes a valid session duration');
         } else {
             await page.locator('#sp2-day-nav .sp2-day-tab').nth(1).click();
-            await page.locator('#sp2-day-view .sp2-session-actions button').filter({hasText:'ابدأ الجلسة'}).first().click();
+            const nextTimer = page.locator('#sp2-day-view .sp2-session-actions button').filter({hasText:'ابدأ الجلسة'}).first();
+            const [timerRequest] = await Promise.all([
+                page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname.endsWith('/pomodoro.html')),
+                nextTimer.click()
+            ]);
+            const timerParams = new URL(timerRequest.url()).searchParams;
+            assert(timerParams.get('task').includes('جلسة مذاكرة: رياضيات المنظم'));
+            assert(Number(timerParams.get('sessionMinutes'))>0 && Number(timerParams.get('sessionMinutes'))<=180,'Study session deep-link passes a valid session duration');
         }
         await page.waitForURL('**/pomodoro.html?**');
-        const timerParams = new URL(page.url()).searchParams;
-        assert(timerParams.get('task').includes('جلسة مذاكرة: رياضيات المنظم'));
-        assert(Number(timerParams.get('sessionMinutes'))>0 && Number(timerParams.get('sessionMinutes'))<=180,'Study session deep-link passes a valid session duration');
+        const persistedTimer = await page.evaluate(()=>JSON.parse(hayyizStorage.getItem('hayyiz-pomodoro-state')));
+        assert(persistedTimer.totalDuration>0 && persistedTimer.totalDuration<=180*60,'Pomodoro initializes a bounded focus duration from the planner link');
+        assert(persistedTimer.context.title.includes('جلسة مذاكرة: رياضيات المنظم'),'Pomodoro retains the selected planner session context');
         await page.goto(base);
         await page.locator('.planning-settings summary').first().click();
         await page.locator('#planning-week-0').fill('٦٠');
