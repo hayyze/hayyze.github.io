@@ -440,6 +440,7 @@
         planView: document.getElementById('sp2-plan-view'),
         dayNav: document.getElementById('sp2-day-nav'),
         dayView: document.getElementById('sp2-day-view'),
+        printDays: document.getElementById('sp2-print-days'),
         metrics: document.getElementById('sp2-metrics'),
         progress: document.getElementById('sp2-progress'),
         subjectProgress: document.getElementById('sp2-subject-progress'),
@@ -784,6 +785,28 @@
         });
         renderDayNavigation();
         renderDay();
+        renderPrintSchedule();
+    }
+
+    function renderPrintSchedule() {
+        if (!nodes.printDays) return;
+        nodes.printDays.replaceChildren();
+        state.plan.days.forEach(function (day) {
+            var sessions = day.sessions.filter(function (session) { return !session.rescheduled; });
+            if (!sessions.length) return;
+            var section = element('section', 'sp2-print-day');
+            section.appendChild(element('h3', '', formatDate(day.date)));
+            var list = element('ul', 'sp2-print-sessions');
+            sessions.forEach(function (session) {
+                var text = session.subjectName + (session.topicName ? ' · ' + session.topicName : '') +
+                    ' · ' + formatHours(session.minutes) + ' · ' + TYPE_LABELS[session.type] +
+                    (session.done ? ' · تمت' : '') +
+                    (session.movedFrom ? ' · أُعيدت من ' + formatDate(session.movedFrom) : '');
+                list.appendChild(element('li', '', text));
+            });
+            section.appendChild(list);
+            nodes.printDays.appendChild(section);
+        });
     }
 
     function renderDayNavigation() {
