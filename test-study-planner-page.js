@@ -42,10 +42,12 @@ const requiredPhrases = [
     'بيانات خطتك', // V2 planner input
     'جدول مذاكرتك اليومي', // V2 plan output
     'منهجية التخطيط: كيف يعمل هذا المنظم؟', // Methodology
-    'لماذا لا نوزع الوقت بالتساوي؟',
-    'أمثلة وسيناريوهات واقعية', // Real Practical Examples
+    'كيف يقدّر المنظم وقت كل مادة؟',
+    'كيف يراعي المنظم موعد الاختبار؟',
+    'ماذا يحدث عندما يكون الاختبار قريبًا؟',
+    'أمثلة تطبيقية', // Real Practical Examples
     'طالب أمامه 14 يومًا',
-    'طالب أمامه 5 أيام فقط',
+    'طالب أمامه 4 أيام فقط',
     'طالب أمامه 21 يومًا',
     'أخطاء شائعة في تخطيط المذاكرة', // Common Errors
     'متى لا تكون هذه الأداة مناسبة لك؟', // Anti-fit / Transparency
@@ -65,6 +67,7 @@ console.log('✅ PASS: index.html contains internal link to study-planner.html.'
 
 // 4. Adoption uses the real task engine while retaining the standalone layout.
 const planner = fs.readFileSync('study-planner.js', 'utf8');
+const plannerApi = require('./study-planner.js');
 assert(htmlContent.includes('sp-adopt-plan'), 'Planner exposes explicit adoption action');
 assert(planner.includes('hayyizAdoptStudyPlan'), 'Adoption reuses the shared task/subject/plan data layer');
 assert(planner.includes("var STORAGE_KEY = 'hayyiz-study-planner-v2'"), 'Planner persists its versioned local plan');
@@ -72,4 +75,29 @@ const common = fs.readFileSync('common.js', 'utf8');
 assert(common.includes("'hayyiz-study-planner-v2'"), 'Planner data is included in the existing backup/sanitization allowlists');
 assert(htmlContent.includes('id="sp2-week-hours"') && htmlContent.includes('id="sp2-plan-view"') && htmlContent.includes('id="sp2-day-nav"'), 'Page exposes weekly availability, plan output and day navigation');
 assert(htmlContent.includes('لا يستخدم أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
+
+// 5. Arabic copy and duration grammar regressions
+assert.strictEqual(plannerApi.formatHours(60), 'ساعة واحدة', 'A single hour uses the correct Arabic form');
+assert.strictEqual(plannerApi.formatHours(120), 'ساعتان', 'Two hours use the dual form');
+assert.strictEqual(plannerApi.formatHours(375), '6 ساعات و15 دقيقة', 'Compound durations use correct hour pluralization');
+assert.strictEqual(plannerApi.formatHours(105), 'ساعة واحدة و45 دقيقة', 'One hour plus minutes uses correct Arabic grammar');
+assert.strictEqual(plannerApi.formatHours(2), 'دقيقتان', 'Two minutes use the dual form');
+assert.strictEqual(plannerApi.formatDayCount(3), '3 أيام', 'Day streaks use the correct plural form');
+
+const samplePlan = plannerApi.buildStudyPlan({
+    weeklyHours: [2, 2, 2, 2, 2, 2, 2],
+    subjects: [{
+        id: 'copy-check',
+        name: 'قدرات كمي',
+        examDate: '2026-12-31',
+        difficulty: 'medium',
+        level: 'weak',
+        topics: []
+    }]
+}, '2026-12-01');
+const reasonText = samplePlan.subjects[0].reason;
+assert(reasonText.includes('صعوبة المادة متوسطة') && reasonText.includes('مستواك الحالي فيها ضعيف'), 'Generated study rationale uses grammatical difficulty and level wording');
+assert(reasonText.includes('٢٠٢٦') && !reasonText.includes('2026-12-31'), 'Generated study rationale displays a readable date instead of an ISO date');
+assert(!htmlContent.includes('أول 50% من الوقت المتبقي') && !htmlContent.includes('حصة الساعات التراكمية'), 'Static methodology does not retain descriptions inconsistent with the current algorithm');
+
 console.log('STUDY PLANNER VALIDATION RESULTS: ALL PASSED');

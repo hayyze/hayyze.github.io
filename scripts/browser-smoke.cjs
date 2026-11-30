@@ -117,7 +117,7 @@ const server = http.createServer((req, res) => {
         assert.equal(jsonData.app,'hayyiz-study-planner');
         assert.equal(jsonData.version,2);
         await page.locator('#sp2-import-file').setInputFiles({name:'planner-roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(jsonData))});
-        await page.waitForFunction(()=>document.querySelector('#sp2-storage-status').textContent.includes('استُوردت الخطة'));
+        await page.waitForFunction(()=>document.querySelector('#sp2-storage-status').textContent.includes('تم استيراد الخطة'));
         assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'JSON import restores completed-session progress');
         const [icsDownload] = await Promise.all([page.waitForEvent('download'),page.locator('#sp2-export-calendar').click()]);
         const ics = fs.readFileSync(await icsDownload.path(),'utf8');
