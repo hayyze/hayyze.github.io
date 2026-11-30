@@ -71,4 +71,5 @@ assert(planner.includes("var STORAGE_KEY = 'hayyiz-study-planner-v2'"), 'Planner
 const common = fs.readFileSync('common.js', 'utf8');
 assert(common.includes("'hayyiz-study-planner-v2'"), 'Planner data is included in the existing backup/sanitization allowlists');
 assert(htmlContent.includes('id="sp2-week-hours"') && htmlContent.includes('id="sp2-plan-view"') && htmlContent.includes('id="sp2-day-nav"'), 'Page exposes weekly availability, plan output and day navigation');
+assert(htmlContent.includes('لا يستخدم أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
 console.log('STUDY PLANNER VALIDATION RESULTS: ALL PASSED');
