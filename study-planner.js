@@ -151,9 +151,10 @@
                 var phaseDaysLeft = Math.max(1, (reviewPhase ? subject.eligibleDates.length : reviewStart) - dayIndex);
                 var target = Math.min(phaseRemaining, Math.max(30, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
                 var daysLeft = Math.max(1, daysBetween(currentDate, subject.examDate));
+                var remainingRatio = subject.demand ? phaseRemaining / subject.demand : 0;
                 var urgency = 1 + (3 / daysLeft);
                 return { subject: subject, reviewPhase: reviewPhase, lastDay: daysLeft === 1,
-                    dailyTarget: target, score: subject.priorityWeight * urgency };
+                    dailyTarget: target, score: subject.priorityWeight * urgency * Math.max(0.2, remainingRatio) };
             }).filter(Boolean).sort(function (a, b) {
                 return b.score - a.score || a.subject.examDate.localeCompare(b.subject.examDate) || a.subject.name.localeCompare(b.subject.name);
             }).slice(0, 2);
@@ -223,7 +224,7 @@
                 if (!unit) break;
                 var minutes = Math.min(60, left, unit[remainingField]);
                 if (minutes <= 0) break;
-                var sessionId = [subject.id, day.date, unit.id, type, sequence].join(':');
+                var sessionId = [subject.id, day.date, unit.id, type, remainingField, sequence].join(':');
                 day.sessions.push({
                     id: sessionId,
                     subjectId: subject.id,
