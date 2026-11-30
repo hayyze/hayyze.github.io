@@ -492,7 +492,7 @@
 
     function formatDate(date, options) {
         var parsed = parseLocalDate(date);
-        return parsed ? parsed.toLocaleDateString('ar-SA', options || { weekday: 'long', day: 'numeric', month: 'long' }) : date;
+        return parsed ? parsed.toLocaleDateString('ar-SA-u-ca-gregory', options || { weekday: 'long', day: 'numeric', month: 'long' }) : date;
     }
 
     function downloadFile(name, content, type) {
