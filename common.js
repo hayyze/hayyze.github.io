@@ -197,6 +197,7 @@ var HAYYIZ_ALLOWED_BACKUP_KEYS = [
     'hayyiz-planning-preferences',
     'hayyiz-day-reviews',
     'hayyiz-planner-draft',
+    'hayyiz-study-planner-v2',
     'hayyiz-pref-daily-capacity',
     'hayyiz-hide-pomo-prompt-today',
     'hayyiz-hide-pomo-prompt-hour',
@@ -296,6 +297,7 @@ function hayyizSanitizeValue(key, rawVal) {
         'hayyiz-planning-preferences',
         'hayyiz-day-reviews',
         'hayyiz-planner-draft',
+        'hayyiz-study-planner-v2',
         'hayyiz-deleted-items'
     ]);
 

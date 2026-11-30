@@ -81,65 +81,89 @@ const server = http.createServer((req, res) => {
         await page.getByRole('button',{name:'المهمة مكتملة',exact:true}).click();
         assert.equal(await page.evaluate(()=>hayyizGetTodos()[0].completed),true);
         await page.goto(base+'/study-planner.html');
-        assert.equal(await page.locator('.sp-subj-name').first().inputValue(),'الرياضيات');
-        await page.locator('#sp-add-subject-btn').click();
-        await page.locator('.sp-subj-name').nth(1).fill('الرياضيات');
-        const previewMinutes = await page.evaluate(()=>hayyizParseJSON('hayyiz-planner-draft',{}).subjects.reduce((sum,s)=>sum+Math.round(s.allocatedHours*60),0));
-        await page.getByRole('button',{name:'اعتمد الخطة في مهامي',exact:true}).click();
-        await page.locator('#sp-adopt-status a').waitFor();
-        assert.match(await page.locator('#sp-adopt-status').textContent(),/جُمعت دقائق المواد المكررة/);
-        assert.equal(await page.evaluate(()=>{
-            const id=hayyizParseJSON('hayyiz-planner-draft',{}).targetId;
-            const tasks=hayyizGetTodos().filter(t=>t.eventId===id);
-            return tasks.length===1 ? tasks[0].minutes : -1;
-        }),previewMinutes,'Duplicate rows preserve their entire preview allocation in one canonical task');
-        const count=await page.evaluate(()=>hayyizGetTodos().length);
-        await page.getByRole('button',{name:'اعتمد الخطة في مهامي',exact:true}).click();
-        assert.equal(await page.evaluate(()=>hayyizGetTodos().length),count);
+        const examDate = await page.evaluate(() => {
+            const date = new Date(); date.setDate(date.getDate() + 10);
+            return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+        });
+        const weeklyHours = page.locator('#sp2-week-hours input');
+        assert.equal(await weeklyHours.count(),7,'Planner exposes seven weekday availability inputs');
+        for (let day=0;day<7;day++) await weeklyHours.nth(day).fill('2');
+        const subjectCard = page.locator('#sp-subjects-list .sp2-subject-card').first();
+        await subjectCard.locator('input[type="text"]').first().fill('رياضيات المنظم');
+        await subjectCard.locator('input[type="date"]').fill(examDate);
+        await subjectCard.locator('select').nth(0).selectOption('hard');
+        await subjectCard.locator('select').nth(1).selectOption('weak');
+        await subjectCard.getByRole('button',{name:'إضافة فصل للمادة 1'}).click();
+        await subjectCard.locator('.sp2-topic-row input[type="text"]').first().fill('المعادلات');
+        await page.locator('#sp-generate-plan-btn').click();
+        await page.locator('#sp2-plan-view').waitFor({state:'visible'});
+        assert(await page.locator('#sp2-metrics .sp2-metric').count()===4,'Planner displays its four progress metrics');
+        assert(await page.locator('#sp2-day-nav .sp2-day-tab').count()>0,'Planner exposes navigable study days');
+        const initialPlan = await page.evaluate(()=>JSON.parse(hayyizStorage.getItem('hayyiz-study-planner-v2')));
+        assert(initialPlan.plan && initialPlan.plan.days.some(day=>day.sessions.length>0),'The generated plan contains daily sessions');
+        const sessions = initialPlan.plan.days.flatMap(day=>day.sessions.filter(session=>!session.rescheduled));
+        assert(sessions.length>0 && sessions.every(session=>session.minutes>=15 && session.minutes%15===0),'All generated session lengths are multiples of 15 minutes');
+        assert(initialPlan.plan.days.every(day=>new Set(day.sessions.filter(session=>!session.rescheduled).map(session=>session.subjectId)).size<=2),'No day schedules more than two distinct subjects');
+        await page.locator('#sp2-day-view .sp2-done-button').first().click();
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Completing a session updates the progress view');
         await page.reload();
-        assert.equal(await page.locator('.sp-subj-name').first().inputValue(),'الرياضيات');
-        // Real DOM regression: switching from a saved exam to a new target must not overwrite it.
-        const savedExam = await page.evaluate(() => {
-            const d = new Date(); d.setDate(d.getDate() + 7);
-            const date = [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-            const exam = {id:'physics-final',name:'اختبار الفيزياء النهائي',date,type:'exam',created:100};
-            const exams = hayyizGetExams(); exams.push(exam); hayyizSaveJSON('hayyiz-student-exams',exams); return exam;
-        });
-        await page.reload();
-        await page.locator('#sp-exam-select').selectOption('physics-final');
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Completed session persists after reloading the page');
+        await page.locator('#sp-generate-plan-btn').click();
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Generating an updated plan preserves previously completed sessions');
+        await page.locator('#sp2-recalculate').click();
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Explicit recalculation also preserves completed sessions');
+        const [jsonDownload] = await Promise.all([page.waitForEvent('download'),page.locator('#sp2-export-json').click()]);
+        const jsonData = JSON.parse(fs.readFileSync(await jsonDownload.path(),'utf8'));
+        assert.equal(jsonData.app,'hayyiz-study-planner');
+        assert.equal(jsonData.version,2);
+        await page.locator('#sp2-import-file').setInputFiles({name:'planner-roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(jsonData))});
+        await page.waitForFunction(()=>document.querySelector('#sp2-storage-status').textContent.includes('استُوردت الخطة'));
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'JSON import restores completed-session progress');
+        const [icsDownload] = await Promise.all([page.waitForEvent('download'),page.locator('#sp2-export-calendar').click()]);
+        const ics = fs.readFileSync(await icsDownload.path(),'utf8');
+        assert(ics.startsWith('BEGIN:VCALENDAR') && ics.includes('BEGIN:VEVENT') && ics.endsWith('END:VCALENDAR'),'Calendar export creates a valid basic ICS document');
+        await page.evaluate(()=>{window.__hayyizPrintCalled=false;window.print=()=>{window.__hayyizPrintCalled=true;};});
+        await page.locator('#sp2-print').click();
+        assert(await page.evaluate(()=>window.__hayyizPrintCalled),'Print/PDF button invokes the browser print flow');
+        const beforeAdoption = await page.evaluate(()=>hayyizGetTodos().filter(task=>task.plannerSource===true).length);
         await page.locator('#sp-adopt-plan').click();
-        await page.locator('#sp-exam-select').selectOption('');
+        await page.waitForFunction(()=>hayyizGetTodos().some(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم'));
+        const adoptedPlannerTasks = await page.evaluate(()=>({
+            exam:hayyizGetExams().find(exam=>exam.plannerSource===true && exam.date===JSON.parse(hayyizStorage.getItem('hayyiz-study-planner-v2')).plan.input.subjects[0].examDate),
+            tasks:hayyizGetTodos().filter(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم')
+        }));
+        assert(adoptedPlannerTasks.exam && adoptedPlannerTasks.tasks.length===1,'Adoption creates one linked review task and the subject exam');
         await page.locator('#sp-adopt-plan').click();
-        assert.deepEqual(await page.evaluate(()=>hayyizGetExams().find(e=>e.id==='physics-final')),savedExam);
-        const adoptedBefore = await page.evaluate(()=>{
-            const id=hayyizParseJSON('hayyiz-planner-draft',{}).targetId;
-            return hayyizGetTodos().find(t=>t.eventId===id);
-        });
-        assert.notEqual(adoptedBefore.eventId,'physics-final');
-        await page.evaluate(()=>{
-            const input=document.getElementById('sp-daily-hours'); input.value='4.5'; input.dispatchEvent(new Event('input',{bubbles:true}));
-        });
-        await page.locator('#sp-adopt-plan').click();
-        assert.notEqual(await page.evaluate(id=>hayyizGetTaskById(id).minutes,adoptedBefore.id),adoptedBefore.minutes,'Changed hours update the adopted estimate');
-        await page.evaluate(id=>hayyizUpdateTask(id,{minutes:9999,focusDone:25}),adoptedBefore.id);
-        await page.locator('#sp-adopt-plan').click();
-        assert.equal(await page.evaluate(id=>hayyizGetTaskById(id).minutes,adoptedBefore.id),9999);
-        assert.equal(await page.evaluate(id=>hayyizGetTaskById(id).focusDone,adoptedBefore.id),25);
-        assert.match(await page.locator('#sp-adopt-status').textContent(),/احتُفظ بالتعديلات اليدوية/);
-        for (const width of [320,390]) {
+        assert.equal(await page.evaluate(()=>hayyizGetTodos().filter(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم').length),1,'Repeated adoption does not create duplicate tasks');
+        for (const width of [320,375,390]) {
             await page.setViewportSize({width,height:844});
-            assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),'Planner controls fit '+width+'px mobile');
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Planner has no horizontal overflow at '+width+'px');
         }
-        await page.screenshot({path:'/tmp/hayyiz-planner-mobile.png',fullPage:true});
-        const examCount = await page.evaluate(()=>hayyizGetExams().length);
-        await page.locator('#sp-new-plan').click();
-        assert.equal(await page.evaluate(()=>hayyizGetExams().length),examCount,'Starting a new draft does not save it prematurely');
-        await page.locator('#sp-adopt-plan').click();
-        assert.equal(await page.evaluate(()=>hayyizGetExams().length),examCount+1);
-        const targetAfterNew = await page.evaluate(()=>hayyizParseJSON('hayyiz-planner-draft',{}).targetId);
-        assert.notEqual(targetAfterNew,adoptedBefore.eventId);
-        await page.reload(); await page.locator('#sp-adopt-plan').click();
-        assert.equal(await page.evaluate(()=>hayyizGetExams().length),examCount+1,'Reload preserves the new target identity');
+        const timerButton = page.locator('#sp2-day-view .sp2-session-actions button').filter({hasText:'ابدأ الجلسة'}).first();
+        if (await timerButton.count()) {
+            // Capture the incoming URL before Pomodoro consumes its one-time duration parameter.
+            const [timerRequest] = await Promise.all([
+                page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname.endsWith('/pomodoro.html')),
+                timerButton.click()
+            ]);
+            const timerParams = new URL(timerRequest.url()).searchParams;
+            assert(timerParams.get('task').includes('جلسة مذاكرة: رياضيات المنظم'));
+            assert(Number(timerParams.get('sessionMinutes'))>0 && Number(timerParams.get('sessionMinutes'))<=180,'Study session deep-link passes a valid session duration');
+        } else {
+            await page.locator('#sp2-day-nav .sp2-day-tab').nth(1).click();
+            const nextTimer = page.locator('#sp2-day-view .sp2-session-actions button').filter({hasText:'ابدأ الجلسة'}).first();
+            const [timerRequest] = await Promise.all([
+                page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname.endsWith('/pomodoro.html')),
+                nextTimer.click()
+            ]);
+            const timerParams = new URL(timerRequest.url()).searchParams;
+            assert(timerParams.get('task').includes('جلسة مذاكرة: رياضيات المنظم'));
+            assert(Number(timerParams.get('sessionMinutes'))>0 && Number(timerParams.get('sessionMinutes'))<=180,'Study session deep-link passes a valid session duration');
+        }
+        await page.waitForURL('**/pomodoro.html?**');
+        const persistedTimer = await page.evaluate(()=>JSON.parse(hayyizStorage.getItem('hayyiz-pomodoro-state')));
+        assert(persistedTimer.totalDuration>0 && persistedTimer.totalDuration<=180*60,'Pomodoro initializes a bounded focus duration from the planner link');
+        assert(persistedTimer.context.title.includes('جلسة مذاكرة: رياضيات المنظم'),'Pomodoro retains the selected planner session context');
         await page.goto(base);
         await page.locator('.planning-settings summary').first().click();
         await page.locator('#planning-week-0').fill('٦٠');
@@ -572,8 +596,11 @@ const server = http.createServer((req, res) => {
         assert(!cachedUrls.some(url=>url.includes('PRIVATE_OFFLINE')||url.includes('subjectId=')),'Task-specific queries do not become cache keys');
         assert.equal((await offPage.goto(base+'/unknown-student-route?private=1')).status(),503,'Unknown routes cannot receive a cached application document');
         await offPage.goto(base+'/study-planner.html');
-        await offPage.locator('#sp-adopt-plan').waitFor();
-        assert.equal(await offPage.locator('#sp-exam-select').count(),1);
+        await offPage.locator('#sp2-week-hours input').first().waitFor();
+        assert.equal(await offPage.locator('#sp2-week-hours input').count(),7,'Offline planner restores all seven availability controls');
+        assert.equal(await offPage.locator('#sp2-empty-state').isVisible(),true,'Offline planner renders its first-use empty state');
+        assert.equal(await offPage.locator('#sp2-plan-view').isVisible(),false,'Offline planner does not show an empty plan as if one exists');
+        assert.equal(await offPage.locator('#sp-exam-select').count(),0,'Offline planner no longer depends on the removed legacy exam selector');
         await offPage.goto(base+'/index.html');
         assert.equal(await offPage.evaluate(()=>typeof window.hayyizSendPlanningEvent),'function','The shared analytics guard is cached offline');
         assert.deepEqual(offlineErrors,[],'Offline query/alias/reload flows have no uncaught errors');

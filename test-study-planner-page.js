@@ -36,11 +36,11 @@ assert(!htmlContent.includes('supabase.js'), 'study-planner.html must NOT import
 assert(!htmlContent.includes('sync.js'), 'study-planner.html must NOT import sync.js');
 console.log('✅ PASS: study-planner.html reuses common.js without loading standalone cloud dependencies.');
 
-// Check All 9 Required Content Sections Presence in Static HTML
+// Check the V2 tool surface and retained explanatory content in static HTML
 const requiredPhrases = [
     'منظم المذاكرة قبل الاختبار', // Intro Title
-    '1. ابدأ من وضعك الحالي', // Planner Input
-    '2. النتيجة: خطة مذاكرتك', // Results Section
+    'بيانات خطتك', // V2 planner input
+    'جدول مذاكرتك اليومي', // V2 plan output
     'منهجية التخطيط: كيف يعمل هذا المنظم؟', // Methodology
     'لماذا لا نوزع الوقت بالتساوي؟',
     'أمثلة وسيناريوهات واقعية', // Real Practical Examples
@@ -56,7 +56,7 @@ const requiredPhrases = [
 requiredPhrases.forEach(phrase => {
     assert(htmlContent.includes(phrase), `study-planner.html must contain static HTML phrase: "${phrase}"`);
 });
-console.log('✅ PASS: All 9 required content sections are present in static HTML.');
+console.log('✅ PASS: V2 planner surface and retained explanatory sections are present in static HTML.');
 
 // 3. Verify Internal Link in index.html
 const indexContent = fs.readFileSync('index.html', 'utf8');
@@ -67,5 +67,9 @@ console.log('✅ PASS: index.html contains internal link to study-planner.html.'
 const planner = fs.readFileSync('study-planner.js', 'utf8');
 assert(htmlContent.includes('sp-adopt-plan'), 'Planner exposes explicit adoption action');
 assert(planner.includes('hayyizAdoptStudyPlan'), 'Adoption reuses the shared task/subject/plan data layer');
-assert(planner.includes('hayyiz-planner-draft'), 'Planner inputs survive reload');
+assert(planner.includes("var STORAGE_KEY = 'hayyiz-study-planner-v2'"), 'Planner persists its versioned local plan');
+const common = fs.readFileSync('common.js', 'utf8');
+assert(common.includes("'hayyiz-study-planner-v2'"), 'Planner data is included in the existing backup/sanitization allowlists');
+assert(htmlContent.includes('id="sp2-week-hours"') && htmlContent.includes('id="sp2-plan-view"') && htmlContent.includes('id="sp2-day-nav"'), 'Page exposes weekly availability, plan output and day navigation');
+assert(htmlContent.includes('لا يستخدم أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
 console.log('STUDY PLANNER VALIDATION RESULTS: ALL PASSED');

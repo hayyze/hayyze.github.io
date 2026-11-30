@@ -107,7 +107,12 @@ locMatches.forEach(locTag => {
     if (relativePath === '' || relativePath === '/') {
         relativePath = 'index.html';
     }
-    assert(fs.existsSync(relativePath), `Sitemap <loc> points to non-existent file: ${relativePath}`);
+    // Cloudflare Pages serves HTML documents at clean URLs without the .html suffix.
+    let resolvedPath = relativePath;
+    if (!fs.existsSync(resolvedPath) && !path.extname(resolvedPath) && fs.existsSync(`${resolvedPath}.html`)) {
+        resolvedPath = `${resolvedPath}.html`;
+    }
+    assert(fs.existsSync(resolvedPath), `Sitemap <loc> points to non-existent file or clean route: ${relativePath}`);
 });
 
 console.log(`✅ PASS: ${sitemapFile} contains ${locMatches.length} valid URLs pointing to existing files, and robots.txt correctly references it.`);
