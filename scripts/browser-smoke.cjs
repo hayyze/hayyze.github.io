@@ -126,11 +126,11 @@ const server = http.createServer((req, res) => {
         const beforeAdoption = await page.evaluate(()=>hayyizGetTodos().filter(task=>task.plannerSource===true).length);
         await page.locator('#sp-adopt-plan').click();
         await page.waitForFunction(()=>hayyizGetTodos().some(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم'));
-        const adopted = await page.evaluate(()=>({
+        const adoptedPlannerTasks = await page.evaluate(()=>({
             exam:hayyizGetExams().find(exam=>exam.plannerSource===true && exam.date===JSON.parse(hayyizStorage.getItem('hayyiz-study-planner-v2')).plan.input.subjects[0].examDate),
             tasks:hayyizGetTodos().filter(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم')
         }));
-        assert(adopted.exam && adopted.tasks.length===1,'Adoption creates one linked review task and the subject exam');
+        assert(adoptedPlannerTasks.exam && adoptedPlannerTasks.tasks.length===1,'Adoption creates one linked review task and the subject exam');
         await page.locator('#sp-adopt-plan').click();
         assert.equal(await page.evaluate(()=>hayyizGetTodos().filter(task=>task.plannerSource===true && task.text==='مراجعة رياضيات المنظم').length),1,'Repeated adoption does not create duplicate tasks');
         for (const width of [320,375,390]) {
