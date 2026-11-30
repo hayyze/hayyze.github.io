@@ -954,28 +954,65 @@
         reader.onload = function () {
             try {
                 var data = JSON.parse(String(reader.result || ''));
-                if (!data || data.app !== 'hayyiz-study-planner' || data.version !== 2 || !data.input || !Array.isArray(data.input.subjects) ||
-                    !Array.isArray(data.input.weeklyHours) || data.input.weeklyHours.length !== 7 || !data.plan || !Array.isArray(data.plan.days)) {
+                if (!data || data.app !== 'hayyiz-study-planner' || data.version !== 2 || !data.input ||
+                    !Array.isArray(data.input.subjects) || !Array.isArray(data.input.weeklyHours) ||
+                    data.input.weeklyHours.length !== 7 || !data.plan || !Array.isArray(data.plan.days)) {
                     throw new Error('بنية ملف الخطة غير صحيحة.');
                 }
-                if (data.input.subjects.length < 1 || data.input.subjects.length > 15 || data.plan.days.length > 366) throw new Error('عدد المواد أو الأيام خارج الحدود المسموحة.');
+                if (data.input.subjects.length < 1 || data.input.subjects.length > 15 || data.plan.days.length > 366) {
+                    throw new Error('عدد المواد أو الأيام خارج الحدود المسموحة.');
+                }
+                if (!data.input.weeklyHours.every(function (hours) { return Number.isFinite(Number(hours)) && Number(hours) >= 0 && Number(hours) <= 16; })) {
+                    throw new Error('ساعات الأسبوع في ملف النسخة غير صالحة.');
+                }
+                var subjectIds = new Set();
                 data.input.subjects.forEach(function (subject) {
-                    if (!subject || typeof subject.name !== 'string' || subject.name.length > 100 || !parseLocalDate(subject.examDate) ||
-                        !['easy', 'medium', 'hard'].includes(subject.difficulty) || !['weak', 'medium', 'good'].includes(subject.level) ||
-                        !Array.isArray(subject.topics) || subject.topics.length > 100) throw new Error('بيانات إحدى المواد غير صالحة.');
+                    if (!subject || typeof subject.id !== 'string' || !subject.id || subject.id.length > 128 ||
+                        typeof subject.name !== 'string' || !subject.name.trim() || subject.name.length > 80 ||
+                        !parseLocalDate(subject.examDate) || !['easy', 'medium', 'hard'].includes(subject.difficulty) ||
+                        !['weak', 'medium', 'good'].includes(subject.level) || !Array.isArray(subject.topics) || subject.topics.length > 100 ||
+                        subjectIds.has(subject.id)) throw new Error('بيانات إحدى المواد غير صالحة.');
+                    subjectIds.add(subject.id);
                     subject.topics.forEach(function (topic) {
-                        if (!topic || typeof topic.name !== 'string' || topic.name.length > 120) throw new Error('بيانات أحد الفصول غير صالحة.');
+                        if (!topic || typeof topic.id !== 'string' || typeof topic.name !== 'string' || !topic.name.trim() ||
+                            topic.name.length > 120 || !['', 'easy', 'medium', 'hard'].includes(topic.difficulty || '')) {
+                            throw new Error('بيانات أحد الفصول غير صالحة.');
+                        }
                     });
+                });
+                if (!Array.isArray(data.plan.subjects) || data.plan.subjects.length !== data.input.subjects.length ||
+                    !Number.isFinite(Number(data.plan.totalPlannedMinutes)) || !Number.isFinite(Number(data.plan.totalRemainingMinutes)) ||
+                    !Number.isFinite(Number(data.plan.availableMinutes)) || typeof data.plan.shortage !== 'boolean') {
+                    throw new Error('ملخص تقدم المواد غير صالح.');
+                }
+                data.plan.subjects.forEach(function (subject) {
+                    if (!subject || !subjectIds.has(subject.id) || typeof subject.name !== 'string' ||
+                        !parseLocalDate(subject.examDate) ||
+                        !['demandMinutes', 'plannedMinutes', 'remainingMinutes'].every(function (key) {
+                            return Number.isFinite(Number(subject[key])) && Number(subject[key]) >= 0;
+                        }) ||
+                        !Array.isArray(subject.postponed) || !subject.postponed.every(function (name) { return typeof name === 'string'; }) ||
+                        !Array.isArray(subject.remainingTopics) || !subject.remainingTopics.every(function (name) { return typeof name === 'string'; }) ||
+                        typeof subject.reason !== 'string') throw new Error('بيانات تقدم إحدى المواد غير صالحة.');
                 });
                 data.plan.days.forEach(function (day) {
-                    if (!day || !parseLocalDate(day.date) || !Array.isArray(day.sessions) || day.sessions.length > 300) throw new Error('بيانات أحد الأيام غير صالحة.');
+                    if (!day || !parseLocalDate(day.date) || !Number.isFinite(Number(day.capacityMinutes)) ||
+                        Number(day.capacityMinutes) < 0 || Number(day.capacityMinutes) > 960 ||
+                        !Array.isArray(day.sessions) || day.sessions.length > 300) throw new Error('بيانات أحد الأيام غير صالحة.');
                     day.sessions.forEach(function (session) {
-                        if (!session || typeof session.subjectName !== 'string' || !Number.isFinite(Number(session.minutes)) ||
+                        if (!session || typeof session.id !== 'string' || session.id.length > 240 ||
+                            !subjectIds.has(session.subjectId) || typeof session.subjectName !== 'string' ||
+                            session.subjectName.length > 80 || typeof session.topicName !== 'string' ||
+                            session.topicName.length > 120 || !Number.isFinite(Number(session.minutes)) ||
                             Number(session.minutes) < 1 || Number(session.minutes) > 180 ||
-                            !['foundation', 'review', 'practice'].includes(session.type)) throw new Error('بيانات إحدى الجلسات غير صالحة.');
+                            !['foundation', 'review', 'practice'].includes(session.type) ||
+                            typeof session.done !== 'boolean' || typeof session.rescheduled !== 'boolean' ||
+                            (session.doneAt !== null && session.doneAt !== undefined && !parseLocalDate(session.doneAt)) ||
+                            (session.movedFrom !== undefined && !parseLocalDate(session.movedFrom))) {
+                            throw new Error('بيانات إحدى الجلسات غير صالحة.');
+                        }
                     });
                 });
-                if (!data.plan.subjects || !Array.isArray(data.plan.subjects)) throw new Error('قائمة تقدم المواد غير صالحة.');
                 state.availability = data.input.weeklyHours.slice();
                 state.subjects = data.input.subjects.map(function (subject) {
                     return {
