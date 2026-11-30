@@ -155,20 +155,38 @@ module.exports = async function verifyUx(browser, base) {
         console.log('UX notes PASSED: cross-tab writes, conflict copy, edit-draft recovery, quota retention and material deep links.');
 
         const plan = await page('/study-planner.html');
-        const target = await plan.evaluate(() => { const day = new Date(); day.setDate(day.getDate() + 2); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
-        await plan.locator('#sp-exam-date').fill(target);
+        const target = await plan.evaluate(() => { const day = new Date(); day.setDate(day.getDate() + 10); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
+        const dailyHours = plan.locator('#sp2-week-hours input');
+        assert.equal(await dailyHours.count(), 7, 'Planner renders one availability input for every weekday');
+        for (let i = 0; i < 7; i++) await dailyHours.nth(i).fill('2');
+        const subjectCard = plan.locator('#sp-subjects-list .sp2-subject-card').first();
+        await subjectCard.locator('input[type="text"]').first().fill('اختبار واجهة المنظم');
+        await subjectCard.locator('input[type="date"]').fill(target);
+        await subjectCard.locator('select').nth(0).selectOption('hard');
+        await subjectCard.locator('select').nth(1).selectOption('weak');
+        await subjectCard.getByRole('button', { name: 'إضافة فصل للمادة 1' }).click();
+        await subjectCard.locator('.sp2-topic-row input[type="text"]').first().fill('الفصل الأول');
         await plan.locator('#sp-generate-plan-btn').click();
-        assert.equal(await plan.locator('#sp-metric-focus').textContent(), '4 ساعة و30 دقيقة');
-        assert.equal(await plan.locator('#sp-metric-review').textContent(), '1 ساعة و30 دقيقة');
-        const days = await plan.locator('.sp-phase-days').allTextContents();
-        assert.equal(days.reduce((sum, value) => sum + parseFloat(value), 0), 2, 'The phases fit inside the available two days');
-        for (let i = 0; i < 6; i++) await plan.locator('#sp-add-subject-btn').click();
-        assert.equal(await plan.evaluate(() => hayyizParseJSON('hayyiz-planner-draft', {}).subjects.reduce((sum, row) => sum + Math.round(row.allocatedHours * 60), 0)), 270, 'Minute allocations preserve the whole budget without rounding inflation');
+        await plan.locator('#sp2-plan-view').waitFor({ state: 'visible' });
+        const scheduledCount = await plan.locator('#sp2-day-view .sp2-session-card').count();
+        assert(scheduledCount > 0, 'Planner creates visible daily study sessions');
+        const stored = await plan.evaluate(() => JSON.parse(hayyizStorage.getItem('hayyiz-study-planner-v2')));
+        assert(stored && stored.plan && stored.plan.days.length > 0, 'Generated plan is saved locally');
+        const scheduled = stored.plan.days.flatMap(day => day.sessions.filter(session => !session.rescheduled));
+        assert(scheduled.length > 0 && scheduled.every(session => session.minutes >= 15 && session.minutes % 15 === 0), 'Sessions use valid 15-minute increments');
+        assert(stored.plan.days.every(day => new Set(day.sessions.filter(session => !session.rescheduled).map(session => session.subjectId)).size <= 2), 'No day contains more than two distinct subjects');
+        await plan.locator('#sp2-day-view .sp2-done-button').first().click();
+        assert(await plan.locator('#sp2-day-view .sp2-session-card.is-done').count() > 0, 'A completed session updates its DOM state');
+        await plan.reload();
+        assert(await plan.locator('#sp2-day-view .sp2-session-card.is-done').count() > 0, 'Session completion survives a page reload');
+        await plan.locator('#sp2-recalculate').click();
+        assert(await plan.locator('#sp2-day-view .sp2-session-card.is-done').count() > 0, 'Recalculation retains completed-session progress');
         await plan.setViewportSize({ width: 390, height: 844 });
-        assert(await plan.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Shared planner navigation fits mobile');
+        assert(await plan.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Planner and shared navigation fit mobile');
         await plan.locator('#menu-toggle').click();
         await plan.locator('.nav-dropdown-toggle').first().click();
         await plan.locator('a.dropdown-item[href="study-planner.html"]').waitFor({ state: 'visible' });
+        assert.deepEqual(errors, [], 'Study planner interactions produce no uncaught browser errors');
 
         const calendar = await page('/calculator.html');
         const exam = await calendar.evaluate(id => {
