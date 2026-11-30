@@ -77,7 +77,6 @@
                     demand: demand,
                     contentRemaining: Math.min(demand, contentRemaining),
                     reviewRemaining: Math.max(0, demand - contentRemaining),
-                    remaining: demand,
                     selected: true
                 };
             });
@@ -142,19 +141,25 @@
                 var dayIndex = subject.eligibleDates.indexOf(currentDate);
                 var reviewDays = Math.max(1, Math.ceil(subject.eligibleDates.length * 0.2));
                 var reviewStart = Math.max(0, subject.eligibleDates.length - reviewDays);
-                var reviewPhase = dayIndex >= reviewStart || daysBetween(currentDate, subject.examDate) === 1;
+                var finalStudyDay = dayIndex === subject.eligibleDates.length - 1;
+                var reviewPhase = dayIndex >= reviewStart || finalStudyDay;
                 var phaseRemaining = subject.units.reduce(function (sum, unit) {
                     return sum + (reviewPhase ? unit.reviewRemaining : unit.contentRemaining);
                 }, 0);
-                if (reviewPhase && daysBetween(currentDate, subject.examDate) === 1) phaseRemaining = subject.remaining;
+                if (finalStudyDay) phaseRemaining = subject.remaining;
                 if (!phaseRemaining) return null;
                 var phaseDaysLeft = Math.max(1, (reviewPhase ? subject.eligibleDates.length : reviewStart) - dayIndex);
-                var target = Math.min(phaseRemaining, Math.max(30, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
+                var minimumTarget = reviewPhase ? 15 : 30;
+                var reserveForFinalDay = reviewPhase && !finalStudyDay ? Math.min(15, phaseRemaining) : 0;
+                var target = finalStudyDay ? phaseRemaining :
+                    Math.min(Math.max(0, phaseRemaining - reserveForFinalDay),
+                        Math.max(minimumTarget, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
+                if (!target) return null;
                 var daysLeft = Math.max(1, daysBetween(currentDate, subject.examDate));
                 var remainingRatio = subject.demand ? phaseRemaining / subject.demand : 0;
                 var rotationFactor = 1 / (1 + subject.scheduled / 90);
                 var urgency = 1 + (3 / daysLeft);
-                return { subject: subject, reviewPhase: reviewPhase, lastDay: daysLeft === 1,
+                return { subject: subject, reviewPhase: reviewPhase, lastDay: finalStudyDay,
                     dailyTarget: target, score: subject.priorityWeight * urgency * Math.max(0.2, remainingRatio) * rotationFactor };
             }).filter(Boolean).sort(function (a, b) {
                 return b.score - a.score || a.subject.examDate.localeCompare(b.subject.examDate) || a.subject.name.localeCompare(b.subject.name);
