@@ -641,7 +641,7 @@
 
     function persist() {
         var saved = safeWrite({ version: 2, input: snapshotInput(), plan: state.plan, selectedDate: state.selectedDate });
-        if (!saved) setStatus('تعذر الحفظ المحلي؛ قد يكون التخزين معطلًا أو ممتلئًا. صدّر نسختك للاحتفاظ بالخطة.', true);
+        if (!saved) setStatus('تعذّر حفظ الخطة على هذا الجهاز؛ قد يكون التخزين المحلي معطّلًا أو ممتلئًا. صدّر نسخة JSON للاحتفاظ بها.', true);
         return saved;
     }
 
@@ -926,7 +926,7 @@
         if (state.plan.shortage || state.plan.shortTimeMode || hasPostponedTopics) {
             var warning = element('div', 'sp2-warning-box');
             if (state.plan.shortage) {
-                warning.appendChild(element('strong', '', 'الوقت لا يكفي لتغطية كل شيء'));
+                warning.appendChild(element('strong', '', 'قد لا يكفي الوقت لإنهاء جميع الموضوعات'));
                 warning.appendChild(element('p', '', 'بحسب التقدير التقريبي الذي يعتمد على الصعوبة ومستواك الحالي وعدد الفصول، قد لا تكفي الساعات المتاحة لإنهاء جميع الموضوعات المختارة. ابدأ بالمواد الأضعف والأقرب اختبارًا، وراجع قائمة الأولويات المؤجلة.'));
             } else {
                 warning.appendChild(element('strong', '', 'خطة مركّزة للوقت القصير'));
@@ -1066,7 +1066,7 @@
         }
         state.plan = result.plan;
         showStatus(result.remainingMinutes > 0
-            ? 'لم تتسع الأيام المتبقية لجميع الجلسات الفائتة. أُعيد توزيع ' + formatHours(result.movedMinutes) + ' وبقيت ' + formatHours(result.remainingMinutes) + ' دون موعد بديل.'
+            ? 'لم تتسع الأيام المتبقية لجميع الجلسات الفائتة. أُعيد توزيع ' + formatHours(result.movedMinutes) + '، وبقيت ' + formatHours(result.remainingMinutes) + ' دون موعد بديل.'
             : 'أُعيد توزيع الجلسات الفائتة، مع زيادة لا تتجاوز 30 دقيقة على السعة اليومية وبحد أقصى مادتين في اليوم.', result.remainingMinutes > 0);
         persist();
         renderPlan();
@@ -1215,7 +1215,7 @@
 
     function adoptIntoTasks() {
         if (!state.plan || typeof global.hayyizAdoptStudyPlan !== 'function') {
-            showStatus('تعذر تحميل تكامل المهام. أعد تحميل الصفحة وحاول مجددًا.', true);
+            showStatus('تعذّر تحميل تكامل المهام. أعد تحميل الصفحة، ثم حاول مرة أخرى.', true);
             return;
         }
         var inputSubjects = state.plan.input.subjects;
