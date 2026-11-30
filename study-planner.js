@@ -69,11 +69,14 @@
                 var knowledge = LEVEL[subject.level] || 1;
                 var baseMinutes = subject.topics.length ? 90 : 180;
                 var demand = roundToQuarterHour(baseMinutes * hardness * knowledge);
+                var contentRemaining = Math.ceil((demand * 0.8) / 15) * 15;
                 return {
                     id: String(topic.id || ('topic-' + topicIndex)),
                     name: String(topic.name || '').trim(),
                     weight: hardness * knowledge,
                     demand: demand,
+                    contentRemaining: Math.min(demand, contentRemaining),
+                    reviewRemaining: Math.max(0, demand - contentRemaining),
                     remaining: demand,
                     selected: true
                 };
@@ -89,6 +92,8 @@
                         selectedWeight += unit.weight;
                     } else {
                         unit.selected = false;
+                        unit.contentRemaining = 0;
+                        unit.reviewRemaining = 0;
                         unit.remaining = 0;
                         postponed.push(unit.name || subject.name);
                     }
@@ -96,6 +101,8 @@
             }
             var selectedUnits = units.filter(function (unit) { return unit.selected; });
             var demandTotal = selectedUnits.reduce(function (sum, unit) { return sum + unit.demand; }, 0);
+            var contentTotal = selectedUnits.reduce(function (sum, unit) { return sum + unit.contentRemaining; }, 0);
+            var reviewTotal = selectedUnits.reduce(function (sum, unit) { return sum + unit.reviewRemaining; }, 0);
             var difficultyWeight = DIFFICULTY[subject.difficulty] || 1;
             var levelWeight = LEVEL[subject.level] || 1;
             return {
@@ -110,6 +117,8 @@
                 eligibleDates: eligibleDates,
                 dayCount: dayCount,
                 demand: demandTotal,
+                contentRemaining: contentTotal,
+                reviewRemaining: reviewTotal,
                 remaining: demandTotal,
                 priorityWeight: difficultyWeight * levelWeight,
                 scheduled: 0
@@ -130,25 +139,36 @@
             var candidates = subjects.filter(function (subject) {
                 return subject.examDate > currentDate && subject.remaining > 0 && subject.eligibleDates.indexOf(currentDate) !== -1;
             }).map(function (subject) {
+                var dayIndex = subject.eligibleDates.indexOf(currentDate);
+                var reviewDays = Math.max(1, Math.ceil(subject.eligibleDates.length * 0.2));
+                var reviewStart = Math.max(0, subject.eligibleDates.length - reviewDays);
+                var reviewPhase = dayIndex >= reviewStart || daysBetween(currentDate, subject.examDate) === 1;
+                var phaseRemaining = subject.units.reduce(function (sum, unit) {
+                    return sum + (reviewPhase ? unit.reviewRemaining : unit.contentRemaining);
+                }, 0);
+                if (reviewPhase && daysBetween(currentDate, subject.examDate) === 1) phaseRemaining = subject.remaining;
+                if (!phaseRemaining) return null;
+                var phaseDaysLeft = Math.max(1, (reviewPhase ? subject.eligibleDates.length : reviewStart) - dayIndex);
+                var target = Math.min(phaseRemaining, Math.max(30, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
                 var daysLeft = Math.max(1, daysBetween(currentDate, subject.examDate));
-                var remainingRatio = subject.demand ? subject.remaining / subject.demand : 0;
                 var urgency = 1 + (3 / daysLeft);
-                return { subject: subject, score: subject.priorityWeight * urgency * Math.max(0.2, remainingRatio) };
-            }).sort(function (a, b) {
+                return { subject: subject, reviewPhase: reviewPhase, lastDay: daysLeft === 1,
+                    dailyTarget: target, score: subject.priorityWeight * urgency };
+            }).filter(Boolean).sort(function (a, b) {
                 return b.score - a.score || a.subject.examDate.localeCompare(b.subject.examDate) || a.subject.name.localeCompare(b.subject.name);
             }).slice(0, 2);
 
             if (capacity > 0 && candidates.length) {
-                var available = Math.min(capacity, candidates.reduce(function (sum, entry) { return sum + entry.subject.remaining; }, 0));
+                var available = Math.min(capacity, candidates.reduce(function (sum, entry) { return sum + entry.dailyTarget; }, 0));
                 var firstShare = candidates.length === 1 ? available :
-                    Math.min(candidates[0].subject.remaining, Math.round(available * candidates[0].score / (candidates[0].score + candidates[1].score)));
+                    Math.min(candidates[0].dailyTarget, Math.round(available * candidates[0].score / (candidates[0].score + candidates[1].score)));
                 var assigned = [];
                 if (firstShare > 0) assigned.push({ entry: candidates[0], minutes: firstShare });
-                var secondShare = candidates.length > 1 ? Math.min(candidates[1].subject.remaining, available - firstShare) : 0;
+                var secondShare = candidates.length > 1 ? Math.min(candidates[1].dailyTarget, available - firstShare) : 0;
                 if (secondShare > 0) assigned.push({ entry: candidates[1], minutes: secondShare });
                 var remainder = available - assigned.reduce(function (sum, item) { return sum + item.minutes; }, 0);
                 for (var c = 0; c < candidates.length && remainder > 0; c++) {
-                    var extra = Math.min(remainder, candidates[c].subject.remaining - (assigned.find(function (a) { return a.entry === candidates[c]; }) || { minutes: 0 }).minutes);
+                    var extra = Math.min(remainder, candidates[c].dailyTarget - (assigned.find(function (a) { return a.entry === candidates[c]; }) || { minutes: 0 }).minutes);
                     if (extra > 0) {
                         var existing = assigned.find(function (a) { return a.entry === candidates[c]; });
                         if (existing) existing.minutes += extra;
@@ -160,40 +180,48 @@
                 assigned.forEach(function (allocation) {
                     var subject = allocation.entry.subject;
                     var amount = allocation.minutes;
-                    var dayIndex = subject.eligibleDates.indexOf(currentDate);
-                    var reviewDays = Math.max(1, Math.ceil(subject.eligibleDates.length * 0.2));
-                    var reviewStart = Math.max(0, subject.eligibleDates.length - reviewDays);
-                    var isLastDay = daysBetween(currentDate, subject.examDate) === 1;
-                    var isReviewPhase = dayIndex >= reviewStart;
+                    var isLastDay = allocation.entry.lastDay;
+                    var reviewPhase = allocation.entry.reviewPhase;
+                    var actual = 0;
                     if (isLastDay) {
                         var reviewMinutes = Math.ceil(amount / 2);
-                        addSessions(day, subject, reviewMinutes, 'review');
-                        addSessions(day, subject, amount - reviewMinutes, 'practice');
-                    } else if (isReviewPhase) {
+                        actual += addSessions(day, subject, reviewMinutes, 'review', 'reviewRemaining');
+                        actual += addSessions(day, subject, reviewMinutes - actual, 'review', 'contentRemaining');
+                        var practiceRequested = amount - actual;
+                        var practiceDone = addSessions(day, subject, practiceRequested, 'practice', 'reviewRemaining');
+                        practiceDone += addSessions(day, subject, practiceRequested - practiceDone, 'practice', 'contentRemaining');
+                        actual += practiceDone;
+                    } else if (reviewPhase) {
                         var practiceMinutes = Math.floor(amount * 0.4);
-                        addSessions(day, subject, amount - practiceMinutes, 'review');
-                        addSessions(day, subject, practiceMinutes, 'practice');
+                        actual += addSessions(day, subject, amount - practiceMinutes, 'review', 'reviewRemaining');
+                        actual += addSessions(day, subject, amount - practiceMinutes - actual, 'review', 'contentRemaining');
+                        var practiceDone = addSessions(day, subject, practiceMinutes, 'practice', 'reviewRemaining');
+                        practiceDone += addSessions(day, subject, practiceMinutes - practiceDone, 'practice', 'contentRemaining');
+                        actual += practiceDone;
                     } else if (subject.level === 'good') {
-                        addSessions(day, subject, amount, 'practice');
+                        actual += addSessions(day, subject, amount, 'practice', 'contentRemaining');
                     } else {
-                        addSessions(day, subject, amount, 'foundation');
+                        actual += addSessions(day, subject, amount, 'foundation', 'contentRemaining');
                     }
-                    subject.remaining = Math.max(0, subject.remaining - amount);
-                    subject.scheduled += amount;
+                    subject.contentRemaining = subject.units.reduce(function (sum, unit) { return sum + unit.contentRemaining; }, 0);
+                    subject.reviewRemaining = subject.units.reduce(function (sum, unit) { return sum + unit.reviewRemaining; }, 0);
+                    subject.remaining = subject.contentRemaining + subject.reviewRemaining;
+                    subject.scheduled += actual;
                 });
             }
             days.push(day);
             currentDate = addDays(currentDate, 1);
         }
 
-        function addSessions(day, subject, requestedMinutes, type) {
+        function addSessions(day, subject, requestedMinutes, type, remainingField) {
             var left = Math.max(0, requestedMinutes);
             var sequence = 0;
+            var added = 0;
             while (left > 0) {
-                var unit = subject.units.filter(function (item) { return item.remaining > 0; })
+                var unit = subject.units.filter(function (item) { return item[remainingField] > 0; })
                     .sort(function (a, b) { return b.weight - a.weight || a.id.localeCompare(b.id); })[0];
                 if (!unit) break;
-                var minutes = Math.min(60, left, unit.remaining);
+                var minutes = Math.min(60, left, unit[remainingField]);
                 if (minutes <= 0) break;
                 var sessionId = [subject.id, day.date, unit.id, type, sequence].join(':');
                 day.sessions.push({
@@ -208,14 +236,16 @@
                     doneAt: null,
                     rescheduled: false
                 });
-                unit.remaining -= minutes;
+                unit[remainingField] -= minutes;
                 left -= minutes;
+                added += minutes;
                 sequence++;
             }
+            return added;
         }
 
         var subjectStats = subjects.map(function (subject) {
-            var pending = subject.units.filter(function (unit) { return unit.remaining > 0; })
+            var pending = subject.units.filter(function (unit) { return unit.contentRemaining + unit.reviewRemaining > 0; })
                 .map(function (unit) { return unit.name || subject.name; });
             return {
                 id: subject.id,
@@ -367,11 +397,27 @@
     }
 
     var initial = safeRead();
+    var savedSubjects = initial && Array.isArray(initial.input && initial.input.subjects) ? initial.input.subjects : [];
     var state = {
-        availability: initial && Array.isArray(initial.input && initial.input.weeklyHours) ? initial.input.weeklyHours.slice(0, 7) : [0, 0, 0, 0, 0, 0, 0],
-        subjects: initial && Array.isArray(initial.input && initial.input.subjects) ? initial.input.subjects : [],
+        availability: initial && Array.isArray(initial.input && initial.input.weeklyHours) ?
+            initial.input.weeklyHours.slice(0, 7).map(function (hours) { return Number.isFinite(Number(hours)) ? Math.max(0, Math.min(16, Number(hours))) : 0; }) :
+            [0, 0, 0, 0, 0, 0, 0],
+        subjects: savedSubjects.filter(function (subject) { return subject && typeof subject === 'object'; }).slice(0, 15).map(function (subject) {
+            return {
+                id: String(subject.id || makeId('subject')),
+                name: typeof subject.name === 'string' ? subject.name.slice(0, 100) : '',
+                examDate: typeof subject.examDate === 'string' ? subject.examDate : '',
+                difficulty: ['easy', 'medium', 'hard'].includes(subject.difficulty) ? subject.difficulty : 'medium',
+                level: ['weak', 'medium', 'good'].includes(subject.level) ? subject.level : 'medium',
+                topics: (Array.isArray(subject.topics) ? subject.topics : []).filter(function (topic) {
+                    return topic && typeof topic === 'object' && typeof topic.name === 'string';
+                }).slice(0, 100).map(function (topic) {
+                    return { id: String(topic.id || makeId('topic')), name: topic.name.slice(0, 120), difficulty: ['easy', 'medium', 'hard'].includes(topic.difficulty) ? topic.difficulty : '' };
+                })
+            };
+        }),
         plan: initial && initial.plan && Array.isArray(initial.plan.days) ? initial.plan : null,
-        selectedDate: initial && initial.selectedDate ? initial.selectedDate : ''
+        selectedDate: initial && typeof initial.selectedDate === 'string' ? initial.selectedDate : ''
     };
     if (state.subjects.length === 0) state.subjects = [newSubject()];
     var nodes = {
