@@ -1252,7 +1252,7 @@
             renderAvailability();
             persist();
         });
-        nodes.generate.addEventListener('click', function () { computePlan(false); });
+        nodes.generate.addEventListener('click', function () { computePlan(Boolean(state.plan)); });
         nodes.recalculate.addEventListener('click', function () { computePlan(true); });
         nodes.missToday.addEventListener('click', rescheduleMissedDay);
         nodes.adopt.addEventListener('click', adoptIntoTasks);
