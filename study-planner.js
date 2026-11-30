@@ -281,13 +281,87 @@
         };
     }
 
+    function rescheduleMissedSessions(plan, todayValue) {
+        var nextPlan = JSON.parse(JSON.stringify(plan || {}));
+        var today = typeof todayValue === 'string' && parseLocalDate(todayValue) ?
+            todayValue : localDateString(todayValue || new Date());
+        if (!Array.isArray(nextPlan.days) || !Array.isArray(nextPlan.subjects)) {
+            return { plan: nextPlan, movedMinutes: 0, remainingMinutes: 0, missedCount: 0 };
+        }
+        var missed = [];
+        nextPlan.days.forEach(function (day) {
+            if (!day || typeof day.date !== 'string' || day.date > today || !Array.isArray(day.sessions)) return;
+            day.sessions.forEach(function (session) {
+                if (session && !session.done && !session.rescheduled) missed.push({ session: session, sourceDate: day.date });
+            });
+        });
+        var movedMinutes = 0;
+        var remainingMinutes = 0;
+        missed.forEach(function (missedItem) {
+            var session = missedItem.session;
+            var remaining = Number(session.minutes) || 0;
+            var subject = nextPlan.subjects.find(function (item) { return item && item.id === session.subjectId; });
+            if (!subject) {
+                remainingMinutes += remaining;
+                return;
+            }
+            for (var i = 0; i < nextPlan.days.length && remaining > 0; i++) {
+                var future = nextPlan.days[i];
+                if (!future || typeof future.date !== 'string' || future.date <= today ||
+                    future.date >= subject.examDate || !Array.isArray(future.sessions)) continue;
+                var dayDate = parseLocalDate(future.date);
+                if (!dayDate) continue;
+                var weeklyHours = nextPlan.input && Array.isArray(nextPlan.input.weeklyHours) ? nextPlan.input.weeklyHours : [];
+                var baseCapacity = Math.round((Number(weeklyHours[dayDate.getDay()]) || 0) * 60);
+                var used = future.sessions.filter(function (item) { return item && !item.rescheduled; })
+                    .reduce(function (sum, item) { return sum + (Number(item.minutes) || 0); }, 0);
+                var extraAlready = Math.max(0, used - baseCapacity);
+                var room = Math.max(0, baseCapacity + 30 - used);
+                if (room <= 0 || extraAlready >= 30) continue;
+                var subjectIds = new Set(future.sessions.filter(function (item) { return item && !item.rescheduled; })
+                    .map(function (item) { return item.subjectId; }));
+                if (!subjectIds.has(session.subjectId) && subjectIds.size >= 2) continue;
+                var chunk = Math.min(30, room, remaining, 30 - extraAlready);
+                if (chunk <= 0) continue;
+                future.sessions.push({
+                    id: session.id + ':moved:' + future.date + ':' + movedMinutes,
+                    subjectId: session.subjectId,
+                    subjectName: session.subjectName,
+                    topicId: session.topicId,
+                    topicName: session.topicName,
+                    minutes: chunk,
+                    type: session.type,
+                    done: false,
+                    doneAt: null,
+                    rescheduled: false,
+                    movedFrom: missedItem.sourceDate
+                });
+                remaining -= chunk;
+                movedMinutes += chunk;
+            }
+            if (remaining === 0) {
+                session.rescheduled = true;
+            } else {
+                if (remaining < Number(session.minutes)) session.minutes = remaining;
+                remainingMinutes += remaining;
+            }
+        });
+        nextPlan.shortage = Boolean(nextPlan.shortage || remainingMinutes > 0);
+        return { plan: nextPlan, movedMinutes: movedMinutes, remainingMinutes: remainingMinutes, missedCount: missed.length };
+    }
+
     function buildReason(subject) {
         var difficultyText = { easy: 'سهولتها', medium: 'صعوبتها المتوسطة', hard: 'صعوبتها' }[subject.difficulty];
         var levelText = { weak: 'ضعف مستواك الحالي', medium: 'مستواك المتوسط', good: 'جودة مستواك الحالي' }[subject.level];
         return 'رُوعيَت ' + difficultyText + ' و' + levelText + ' وموعد الاختبار في ' + subject.examDate + '.';
     }
 
-    var api = { buildStudyPlan: buildStudyPlan, localDateString: localDateString, addDays: addDays };
+    var api = {
+        buildStudyPlan: buildStudyPlan,
+        rescheduleMissedSessions: rescheduleMissedSessions,
+        localDateString: localDateString,
+        addDays: addDays
+    };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (global) global.HayyizStudyPlanner = api;
 
@@ -885,70 +959,21 @@
     function rescheduleMissedDay() {
         if (!state.plan) return;
         var today = localDateString(new Date());
-        var missed = [];
-        state.plan.days.forEach(function (day) {
-            if (day.date > today) return;
-            day.sessions.forEach(function (session) {
-                if (!session.done && !session.rescheduled) missed.push({ session: session, sourceDate: day.date });
-            });
-        });
-        if (!missed.length) {
+        var result;
+        try {
+            result = rescheduleMissedSessions(state.plan, today);
+        } catch (error) {
+            showStatus('تعذرت إعادة الجدولة؛ احتفظ بنسخة JSON وحاول مجددًا.', true);
+            return;
+        }
+        if (!result.missedCount) {
             showStatus('لا توجد جلسات فائتة قبل اليوم أو خلاله لإعادة جدولتها.', false);
             return;
         }
-        var movedTotal = 0;
-        var remainingTotal = 0;
-        missed.forEach(function (missedItem) {
-            var session = missedItem.session;
-            var remaining = session.minutes;
-            var subject = state.plan.subjects.find(function (item) { return item.id === session.subjectId; });
-            if (!subject) {
-                remainingTotal += remaining;
-                return;
-            }
-            for (var i = 0; i < state.plan.days.length && remaining > 0; i++) {
-                var future = state.plan.days[i];
-                if (future.date <= today || future.date >= subject.examDate) continue;
-                var dayDate = parseLocalDate(future.date);
-                if (!dayDate) continue;
-                var weeklyHours = state.plan.input && Array.isArray(state.plan.input.weeklyHours) ? state.plan.input.weeklyHours : [];
-                var baseCapacity = Math.round((Number(weeklyHours[dayDate.getDay()]) || 0) * 60);
-                var used = future.sessions.filter(function (item) { return !item.rescheduled; })
-                    .reduce(function (sum, item) { return sum + (Number(item.minutes) || 0); }, 0);
-                var extraAlready = Math.max(0, used - baseCapacity);
-                var room = Math.max(0, baseCapacity + 30 - used);
-                if (room <= 0 || extraAlready >= 30) continue;
-                var subjectIds = new Set(future.sessions.filter(function (item) { return !item.rescheduled; }).map(function (item) { return item.subjectId; }));
-                if (!subjectIds.has(session.subjectId) && subjectIds.size >= 2) continue;
-                var chunk = Math.min(30, room, remaining, 30 - extraAlready);
-                if (chunk <= 0) continue;
-                future.sessions.push({
-                    id: session.id + ':moved:' + future.date + ':' + movedTotal,
-                    subjectId: session.subjectId,
-                    subjectName: session.subjectName,
-                    topicId: session.topicId,
-                    topicName: session.topicName,
-                    minutes: chunk,
-                    type: session.type,
-                    done: false,
-                    doneAt: null,
-                    rescheduled: false,
-                    movedFrom: missedItem.sourceDate
-                });
-                remaining -= chunk;
-                movedTotal += chunk;
-            }
-            if (remaining === 0) {
-                session.rescheduled = true;
-            } else {
-                if (remaining < session.minutes) session.minutes = remaining;
-                remainingTotal += remaining;
-            }
-        });
-        state.plan.shortage = state.plan.shortage || remainingTotal > 0;
-        showStatus(remainingTotal > 0
-            ? 'الوقت لا يكفي لتغطية كل شيء؛ أُعيد توزيع ' + formatHours(movedTotal) + ' وبقيت ' + formatHours(remainingTotal) + ' دون موعد بديل.'
-            : 'أُعيد توزيع الجلسات الفائتة مع زيادة لا تتجاوز 30 دقيقة فوق سعة كل يوم.', remainingTotal > 0);
+        state.plan = result.plan;
+        showStatus(result.remainingMinutes > 0
+            ? 'الوقت لا يكفي لتغطية كل شيء؛ أُعيد توزيع ' + formatHours(result.movedMinutes) + ' وبقيت ' + formatHours(result.remainingMinutes) + ' دون موعد بديل.'
+            : 'أُعيد توزيع الجلسات الفائتة مع زيادة لا تتجاوز 30 دقيقة فوق سعة كل يوم.', result.remainingMinutes > 0);
         persist();
         renderPlan();
     }
