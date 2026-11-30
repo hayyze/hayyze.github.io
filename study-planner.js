@@ -322,10 +322,12 @@
         return node;
     }
 
+    var fieldSequence = 0;
     function appendField(parent, labelText, input) {
         var wrap = element('div', 'sp2-field');
+        if (!input.id) input.id = 'sp2-field-' + (++fieldSequence);
         var label = element('label', '', labelText);
-        if (input.id) label.htmlFor = input.id;
+        label.htmlFor = input.id;
         wrap.appendChild(label);
         wrap.appendChild(input);
         parent.appendChild(wrap);
