@@ -596,8 +596,11 @@ const server = http.createServer((req, res) => {
         assert(!cachedUrls.some(url=>url.includes('PRIVATE_OFFLINE')||url.includes('subjectId=')),'Task-specific queries do not become cache keys');
         assert.equal((await offPage.goto(base+'/unknown-student-route?private=1')).status(),503,'Unknown routes cannot receive a cached application document');
         await offPage.goto(base+'/study-planner.html');
-        await offPage.locator('#sp-adopt-plan').waitFor();
-        assert.equal(await offPage.locator('#sp-exam-select').count(),1);
+        await offPage.locator('#sp2-week-hours input').first().waitFor();
+        assert.equal(await offPage.locator('#sp2-week-hours input').count(),7,'Offline planner restores all seven availability controls');
+        assert.equal(await offPage.locator('#sp2-empty-state').isVisible(),true,'Offline planner renders its first-use empty state');
+        assert.equal(await offPage.locator('#sp2-plan-view').isVisible(),false,'Offline planner does not show an empty plan as if one exists');
+        assert.equal(await offPage.locator('#sp-exam-select').count(),0,'Offline planner no longer depends on the removed legacy exam selector');
         await offPage.goto(base+'/index.html');
         assert.equal(await offPage.evaluate(()=>typeof window.hayyizSendPlanningEvent),'function','The shared analytics guard is cached offline');
         assert.deepEqual(offlineErrors,[],'Offline query/alias/reload flows have no uncaught errors');
