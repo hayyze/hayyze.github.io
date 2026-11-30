@@ -870,10 +870,18 @@
         });
 
         nodes.warning.replaceChildren();
-        if (state.plan.shortage) {
+        var hasPostponedTopics = state.plan.subjects.some(function (subject) {
+            return subject.postponed && subject.postponed.length;
+        });
+        if (state.plan.shortage || state.plan.shortTimeMode || hasPostponedTopics) {
             var warning = element('div', 'sp2-warning-box');
-            warning.appendChild(element('strong', '', 'الوقت لا يكفي لتغطية كل شيء'));
-            warning.appendChild(element('p', '', 'بناءً على تقدير تخطيطي تقريبي للصعوبة والمستوى وعدد الفصول، لا تكفي الساعات المتاحة لتغطية كل الموضوعات المختارة. ركّز على المواد الأضعف والأقرب اختبارًا، وأجّل ما يظهر في قائمة الأولويات المؤجلة.'));
+            if (state.plan.shortage) {
+                warning.appendChild(element('strong', '', 'الوقت لا يكفي لتغطية كل شيء'));
+                warning.appendChild(element('p', '', 'بناءً على تقدير تخطيطي تقريبي للصعوبة والمستوى وعدد الفصول، لا تكفي الساعات المتاحة لتغطية كل الموضوعات المختارة. ركّز على المواد الأضعف والأقرب اختبارًا، وأجّل ما يظهر في قائمة الأولويات المؤجلة.'));
+            } else {
+                warning.appendChild(element('strong', '', 'خطة مركّزة للوقت القصير'));
+                warning.appendChild(element('p', '', 'يركّز الجدول على الفصول الأعلى وزنًا وفق الصعوبة ومستوى المادة. الفصول المؤجلة لا تدخل في الساعات المحسوبة؛ راجعها يدويًا إن توفر وقت إضافي.'));
+            }
             state.plan.subjects.forEach(function (subject) {
                 if (subject.focusTopics && subject.focusTopics.length) {
                     warning.appendChild(element('p', '', subject.name + ': الأولوية لـ ' + subject.focusTopics.join('، ')));
