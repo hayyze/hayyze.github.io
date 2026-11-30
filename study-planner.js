@@ -150,10 +150,8 @@
                 if (!phaseRemaining) return null;
                 var phaseDaysLeft = Math.max(1, (reviewPhase ? subject.eligibleDates.length : reviewStart) - dayIndex);
                 var minimumTarget = reviewPhase ? 15 : 30;
-                var reserveForFinalDay = reviewPhase && !finalStudyDay ? Math.min(15, phaseRemaining) : 0;
                 var target = finalStudyDay ? phaseRemaining :
-                    Math.min(Math.max(0, phaseRemaining - reserveForFinalDay),
-                        Math.max(minimumTarget, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
+                    Math.min(phaseRemaining, Math.max(minimumTarget, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
                 if (!target) return null;
                 var daysLeft = Math.max(1, daysBetween(currentDate, subject.examDate));
                 var remainingRatio = subject.demand ? phaseRemaining / subject.demand : 0;
