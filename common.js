@@ -297,6 +297,7 @@ function hayyizSanitizeValue(key, rawVal) {
         'hayyiz-planning-preferences',
         'hayyiz-day-reviews',
         'hayyiz-planner-draft',
+        'hayyiz-study-planner-v2',
         'hayyiz-deleted-items'
     ]);
 
