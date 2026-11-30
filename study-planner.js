@@ -306,6 +306,11 @@
                 remainingMinutes += remaining;
                 return;
             }
+            var eligibleDates = nextPlan.days.filter(function (day) {
+                return day && typeof day.date === 'string' && day.date < subject.examDate && Number(day.capacityMinutes) > 0;
+            }).map(function (day) { return day.date; }).sort();
+            var reviewDays = Math.max(1, Math.ceil(eligibleDates.length * 0.2));
+            var reviewStartIndex = Math.max(0, eligibleDates.length - reviewDays);
             for (var i = 0; i < nextPlan.days.length && remaining > 0; i++) {
                 var future = nextPlan.days[i];
                 if (!future || typeof future.date !== 'string' || future.date <= today ||
@@ -324,6 +329,9 @@
                 if (!subjectIds.has(session.subjectId) && subjectIds.size >= 2) continue;
                 var chunk = Math.min(30, room, remaining, 30 - extraAlready);
                 if (chunk <= 0) continue;
+                var targetType = session.type;
+                var targetDayIndex = eligibleDates.indexOf(future.date);
+                if (targetType === 'foundation' && targetDayIndex >= reviewStartIndex) targetType = 'review';
                 future.sessions.push({
                     id: session.id + ':moved:' + future.date + ':' + movedMinutes,
                     subjectId: session.subjectId,
@@ -331,7 +339,7 @@
                     topicId: session.topicId,
                     topicName: session.topicName,
                     minutes: chunk,
-                    type: session.type,
+                    type: targetType,
                     done: false,
                     doneAt: null,
                     rescheduled: false,
