@@ -853,27 +853,36 @@
     function rescheduleMissedDay() {
         if (!state.plan) return;
         var today = localDateString(new Date());
-        var todayPlan = state.plan.days.find(function (day) { return day.date === today; });
-        if (!todayPlan) {
-            showStatus('لا توجد جلسات في خطة اليوم لإعادة جدولتها.', false);
-            return;
-        }
-        var missed = todayPlan.sessions.filter(function (session) { return !session.done && !session.rescheduled; });
+        var missed = [];
+        state.plan.days.forEach(function (day) {
+            if (day.date > today) return;
+            day.sessions.forEach(function (session) {
+                if (!session.done && !session.rescheduled) missed.push({ session: session, sourceDate: day.date });
+            });
+        });
         if (!missed.length) {
-            showStatus('لا توجد جلسات غير منجزة اليوم.', false);
+            showStatus('لا توجد جلسات فائتة قبل اليوم أو خلاله لإعادة جدولتها.', false);
             return;
         }
         var movedTotal = 0;
         var remainingTotal = 0;
-        missed.forEach(function (session) {
+        missed.forEach(function (missedItem) {
+            var session = missedItem.session;
             var remaining = session.minutes;
             var subject = state.plan.subjects.find(function (item) { return item.id === session.subjectId; });
-            if (!subject) return;
+            if (!subject) {
+                remainingTotal += remaining;
+                return;
+            }
             for (var i = 0; i < state.plan.days.length && remaining > 0; i++) {
                 var future = state.plan.days[i];
                 if (future.date <= today || future.date >= subject.examDate) continue;
-                var baseCapacity = Math.round((Number(state.plan.input && state.plan.input.weeklyHours[parseLocalDate(future.date).getDay()]) || 0) * 60);
-                var used = future.sessions.filter(function (item) { return !item.rescheduled; }).reduce(function (sum, item) { return sum + item.minutes; }, 0);
+                var dayDate = parseLocalDate(future.date);
+                if (!dayDate) continue;
+                var weeklyHours = state.plan.input && Array.isArray(state.plan.input.weeklyHours) ? state.plan.input.weeklyHours : [];
+                var baseCapacity = Math.round((Number(weeklyHours[dayDate.getDay()]) || 0) * 60);
+                var used = future.sessions.filter(function (item) { return !item.rescheduled; })
+                    .reduce(function (sum, item) { return sum + (Number(item.minutes) || 0); }, 0);
                 var extraAlready = Math.max(0, used - baseCapacity);
                 var room = Math.max(0, baseCapacity + 30 - used);
                 if (room <= 0 || extraAlready >= 30) continue;
@@ -892,24 +901,22 @@
                     done: false,
                     doneAt: null,
                     rescheduled: false,
-                    movedFrom: today
+                    movedFrom: missedItem.sourceDate
                 });
                 remaining -= chunk;
                 movedTotal += chunk;
             }
             if (remaining === 0) {
                 session.rescheduled = true;
-            } else if (remaining < session.minutes) {
-                session.minutes = remaining;
-                remainingTotal += remaining;
             } else {
+                if (remaining < session.minutes) session.minutes = remaining;
                 remainingTotal += remaining;
             }
         });
         state.plan.shortage = state.plan.shortage || remainingTotal > 0;
         showStatus(remainingTotal > 0
             ? 'الوقت لا يكفي لتغطية كل شيء؛ أُعيد توزيع ' + formatHours(movedTotal) + ' وبقيت ' + formatHours(remainingTotal) + ' دون موعد بديل.'
-            : 'أُعيد توزيع الجلسات غير المنجزة بزيادة لا تتجاوز 30 دقيقة في اليوم الواحد.', remainingTotal > 0);
+            : 'أُعيد توزيع الجلسات الفائتة مع زيادة لا تتجاوز 30 دقيقة فوق سعة كل يوم.', remainingTotal > 0);
         persist();
         renderPlan();
     }
