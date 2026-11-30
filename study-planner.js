@@ -152,9 +152,10 @@
                 var target = Math.min(phaseRemaining, Math.max(30, Math.ceil((phaseRemaining / phaseDaysLeft) / 15) * 15));
                 var daysLeft = Math.max(1, daysBetween(currentDate, subject.examDate));
                 var remainingRatio = subject.demand ? phaseRemaining / subject.demand : 0;
+                var rotationFactor = 1 / (1 + subject.scheduled / 90);
                 var urgency = 1 + (3 / daysLeft);
                 return { subject: subject, reviewPhase: reviewPhase, lastDay: daysLeft === 1,
-                    dailyTarget: target, score: subject.priorityWeight * urgency * Math.max(0.2, remainingRatio) };
+                    dailyTarget: target, score: subject.priorityWeight * urgency * Math.max(0.2, remainingRatio) * rotationFactor };
             }).filter(Boolean).sort(function (a, b) {
                 return b.score - a.score || a.subject.examDate.localeCompare(b.subject.examDate) || a.subject.name.localeCompare(b.subject.name);
             }).slice(0, 2);
@@ -257,7 +258,8 @@
                 demandMinutes: subject.demand,
                 plannedMinutes: subject.scheduled,
                 remainingMinutes: subject.remaining,
-                postponed: subject.postponed.concat(pending),
+                postponed: subject.postponed.slice(),
+                remainingTopics: pending,
                 reason: buildReason(subject)
             };
         });
@@ -752,9 +754,13 @@
             var warning = element('div', 'sp2-warning-box');
             warning.appendChild(element('strong', '', 'الوقت لا يكفي لتغطية كل شيء'));
             warning.appendChild(element('p', '', 'بناءً على تقدير تخطيطي تقريبي للصعوبة والمستوى وعدد الفصول، لا تكفي الساعات المتاحة لتغطية كل الموضوعات المختارة. ركّز على المواد الأضعف والأقرب اختبارًا، وأجّل ما يظهر في قائمة الأولويات المؤجلة.'));
-            var postponed = state.plan.subjects.filter(function (subject) { return subject.postponed && subject.postponed.length; });
-            postponed.forEach(function (subject) {
-                warning.appendChild(element('p', '', subject.name + ': يؤجّل ' + subject.postponed.join('، ')));
+            state.plan.subjects.forEach(function (subject) {
+                if (subject.postponed && subject.postponed.length) {
+                    warning.appendChild(element('p', '', subject.name + ': تُؤجّل الفصول الأقل أولوية: ' + subject.postponed.join('، ')));
+                }
+                if (subject.remainingTopics && subject.remainingTopics.length) {
+                    warning.appendChild(element('p', '', subject.name + ': لم تتسع الخطة لإكمال: ' + subject.remainingTopics.join('، ')));
+                }
             });
             nodes.warning.appendChild(warning);
         }
