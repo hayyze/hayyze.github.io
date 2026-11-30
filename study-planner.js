@@ -165,8 +165,16 @@
 
             if (capacity > 0 && candidates.length) {
                 var available = Math.min(capacity, candidates.reduce(function (sum, entry) { return sum + entry.dailyTarget; }, 0));
-                var firstShare = candidates.length === 1 ? available :
-                    Math.min(candidates[0].dailyTarget, Math.round(available * candidates[0].score / (candidates[0].score + candidates[1].score)));
+                var firstShare = available;
+                if (candidates.length > 1) {
+                    var ratio = candidates[0].score / (candidates[0].score + candidates[1].score);
+                    var preferredShare = Math.round((available * ratio) / 15) * 15;
+                    var reserveForSecond = candidates[1].dailyTarget >= 15 && available >= 30 ? 15 : 0;
+                    var maxFirstShare = Math.min(candidates[0].dailyTarget, available - reserveForSecond);
+                    firstShare = Math.min(maxFirstShare, Math.max(15, preferredShare));
+                } else {
+                    firstShare = Math.min(available, candidates[0].dailyTarget);
+                }
                 var assigned = [];
                 if (firstShare > 0) assigned.push({ entry: candidates[0], minutes: firstShare });
                 var secondShare = candidates.length > 1 ? Math.min(candidates[1].dailyTarget, available - firstShare) : 0;
@@ -189,7 +197,7 @@
                     var reviewPhase = allocation.entry.reviewPhase;
                     var actual = 0;
                     if (isLastDay) {
-                        var reviewMinutes = Math.ceil(amount / 2);
+                        var reviewMinutes = Math.min(amount, Math.ceil(amount / 30) * 15);
                         actual += addSessions(day, subject, reviewMinutes, 'review', 'reviewRemaining');
                         actual += addSessions(day, subject, reviewMinutes - actual, 'review', 'contentRemaining');
                         var practiceRequested = amount - actual;
@@ -197,7 +205,7 @@
                         practiceDone += addSessions(day, subject, practiceRequested - practiceDone, 'practice', 'contentRemaining');
                         actual += practiceDone;
                     } else if (reviewPhase) {
-                        var practiceMinutes = Math.floor(amount * 0.4);
+                        var practiceMinutes = Math.floor((amount * 0.4) / 15) * 15;
                         actual += addSessions(day, subject, amount - practiceMinutes, 'review', 'reviewRemaining');
                         actual += addSessions(day, subject, amount - practiceMinutes - actual, 'review', 'contentRemaining');
                         var practiceDone = addSessions(day, subject, practiceMinutes, 'practice', 'reviewRemaining');
@@ -284,6 +292,9 @@
 
     function rescheduleMissedSessions(plan, todayValue) {
         var nextPlan = JSON.parse(JSON.stringify(plan || {}));
+        if (Array.isArray(nextPlan.days)) nextPlan.days.sort(function (a, b) {
+            return String(a && a.date || '').localeCompare(String(b && b.date || ''));
+        });
         var today = typeof todayValue === 'string' && parseLocalDate(todayValue) ?
             todayValue : localDateString(todayValue || new Date());
         if (!Array.isArray(nextPlan.days) || !Array.isArray(nextPlan.subjects)) {
@@ -748,15 +759,27 @@
     function preserveProgress(newPlan, previousPlan) {
         if (!previousPlan) return newPlan;
         var prior = new Map();
+        function progressKey(session) {
+            return String(session.id || '').split(':moved:')[0];
+        }
         (previousPlan.days || []).forEach(function (day) {
-            (day.sessions || []).forEach(function (session) { prior.set(session.id, session); });
+            (day.sessions || []).forEach(function (session) {
+                if (!session.done || session.rescheduled) return;
+                var key = progressKey(session);
+                var record = prior.get(key) || { minutes: 0, doneAt: session.doneAt || null };
+                record.minutes += Math.max(0, Number(session.minutes) || 0);
+                record.doneAt = session.doneAt || record.doneAt;
+                prior.set(key, record);
+            });
         });
         newPlan.days.forEach(function (day) {
             day.sessions.forEach(function (session) {
-                var old = prior.get(session.id);
-                if (old && old.done) {
+                var key = progressKey(session);
+                var record = prior.get(key);
+                if (record && record.minutes >= session.minutes) {
                     session.done = true;
-                    session.doneAt = old.doneAt || null;
+                    session.doneAt = record.doneAt;
+                    record.minutes -= session.minutes;
                 }
             });
         });
