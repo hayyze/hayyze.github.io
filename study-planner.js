@@ -1172,7 +1172,6 @@
             var result = global.hayyizAdoptStudyPlan({
                 targetId: existingId || null,
                 targetDate: subject.examDate,
-                dailyCapacityMinutes: Math.max(30, Math.max.apply(null, state.plan.input.weeklyHours) * 60),
                 subjects: [{ name: subject.name, minutes: minutes, priority: priority }]
             });
             if (!result) failures.push(subject.name);
