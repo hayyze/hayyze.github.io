@@ -379,6 +379,7 @@
     var api = {
         buildStudyPlan: buildStudyPlan,
         rescheduleMissedSessions: rescheduleMissedSessions,
+        preserveProgress: preserveProgress,
         localDateString: localDateString,
         addDays: addDays
     };
