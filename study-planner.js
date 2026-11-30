@@ -506,7 +506,7 @@
             document.body.appendChild(link);
             link.click();
             link.remove();
-            URL.revokeObjectURL(url);
+            global.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
         } catch (error) {
             showStatus('تعذر إنشاء الملف في هذا المتصفح. جرّب متصفحًا آخر.', true);
         }
@@ -1225,7 +1225,7 @@
         nodes.missToday.addEventListener('click', rescheduleMissedDay);
         nodes.adopt.addEventListener('click', adoptIntoTasks);
         nodes.newPlan.addEventListener('click', function () {
-            if (state.plan && !global.confirm('بدء خطة جديدة سيستبدل الخطة الحالية. صدّر نسخة احتياطية أولًا إن احتجت إليها. هل تتابع؟')) return;
+            if (state.plan && !global.confirm('بدء خطة جديدة سيستبدل الخطة الحالية وإنجازاتها. المهام التي سبق اعتمادها في «مهامي» لن تُحذف. صدّر نسخة احتياطية أولًا إن احتجت إليها. هل تتابع؟')) return;
             resetForm();
             showStatus('بدأت خطة جديدة. أدخل مواعيد المواد وساعاتك المتاحة.', false);
         });
@@ -1234,7 +1234,7 @@
                 showStatus('لا توجد خطة محفوظة لحذفها.', false);
                 return;
             }
-            if (!global.confirm('هل تريد حذف الخطة الحالية والإنجازات المرتبطة بها من هذا الجهاز؟')) return;
+            if (!global.confirm('سيُحذف جدول الخطة وإنجازاتها المحلية فقط. لن تُحذف المهام التي سبق اعتمادها في «مهامي». هل تتابع؟')) return;
             state.plan = null;
             state.selectedDate = '';
             persist();
