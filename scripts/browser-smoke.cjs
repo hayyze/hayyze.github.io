@@ -108,8 +108,10 @@ const server = http.createServer((req, res) => {
         assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Completing a session updates the progress view');
         await page.reload();
         assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Completed session persists after reloading the page');
+        await page.locator('#sp-generate-plan-btn').click();
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Generating an updated plan preserves previously completed sessions');
         await page.locator('#sp2-recalculate').click();
-        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Recalculation preserves previously completed sessions');
+        assert(await page.locator('#sp2-day-view .sp2-session-card.is-done').count()>0,'Explicit recalculation also preserves completed sessions');
         const [jsonDownload] = await Promise.all([page.waitForEvent('download'),page.locator('#sp2-export-json').click()]);
         const jsonData = JSON.parse(fs.readFileSync(await jsonDownload.path(),'utf8'));
         assert.equal(jsonData.app,'hayyiz-study-planner');
