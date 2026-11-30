@@ -261,6 +261,7 @@
                 demandMinutes: subject.demand,
                 plannedMinutes: subject.scheduled,
                 remainingMinutes: subject.remaining,
+                focusTopics: subject.units.map(function (unit) { return unit.name || subject.name; }),
                 postponed: subject.postponed.slice(),
                 remainingTopics: pending,
                 reason: buildReason(subject)
@@ -382,8 +383,8 @@
                 });
         })) return false;
         return plan.subjects.every(function (subject) {
-            return subject && typeof subject.name === 'string' && Array.isArray(subject.postponed) &&
-                Array.isArray(subject.remainingTopics);
+            return subject && typeof subject.name === 'string' && Array.isArray(subject.focusTopics) &&
+                Array.isArray(subject.postponed) && Array.isArray(subject.remainingTopics);
         });
     }
 
@@ -866,6 +867,9 @@
             warning.appendChild(element('strong', '', 'الوقت لا يكفي لتغطية كل شيء'));
             warning.appendChild(element('p', '', 'بناءً على تقدير تخطيطي تقريبي للصعوبة والمستوى وعدد الفصول، لا تكفي الساعات المتاحة لتغطية كل الموضوعات المختارة. ركّز على المواد الأضعف والأقرب اختبارًا، وأجّل ما يظهر في قائمة الأولويات المؤجلة.'));
             state.plan.subjects.forEach(function (subject) {
+                if (subject.focusTopics && subject.focusTopics.length) {
+                    warning.appendChild(element('p', '', subject.name + ': الأولوية لـ ' + subject.focusTopics.join('، ')));
+                }
                 if (subject.postponed && subject.postponed.length) {
                     warning.appendChild(element('p', '', subject.name + ': تُؤجّل الفصول الأقل أولوية: ' + subject.postponed.join('، ')));
                 }
@@ -1063,6 +1067,7 @@
                         !['demandMinutes', 'plannedMinutes', 'remainingMinutes'].every(function (key) {
                             return Number.isFinite(Number(subject[key])) && Number(subject[key]) >= 0;
                         }) ||
+                        !Array.isArray(subject.focusTopics) || !subject.focusTopics.every(function (name) { return typeof name === 'string'; }) ||
                         !Array.isArray(subject.postponed) || !subject.postponed.every(function (name) { return typeof name === 'string'; }) ||
                         !Array.isArray(subject.remainingTopics) || !subject.remainingTopics.every(function (name) { return typeof name === 'string'; }) ||
                         typeof subject.reason !== 'string') throw new Error('بيانات تقدم إحدى المواد غير صالحة.');
