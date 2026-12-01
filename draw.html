@@ -95,21 +95,24 @@
     }
     </script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
-            --board: #f8f6f0;
-            --toolbar-bg: rgba(255, 255, 255, 0.94);
-            --text: #1e293b;
-            --muted: #64748b;
-            --border: rgba(0, 0, 0, 0.1);
-            --primary: #4f46e5;
-            --card: #ffffff;
+            --board: #F4EDE0;
+            --toolbar-bg: rgba(251, 247, 238, 0.96);
+            --text: #2A2420;
+            --muted: #635850;
+            --border: #E3D8C8;
+            --primary: #1F3A5F;
+            --card: #FBF7EE;
         }
         html, body {
             width: 100%; height: 100%; overflow: hidden;
-            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            font-family: 'Cairo', Tahoma, Arial, sans-serif;
             background: var(--board); color: var(--text);
             -webkit-user-select: none; user-select: none;
         }
@@ -118,18 +121,18 @@
         html.theme-dark,
         body.dark,
         body.theme-dark {
-            --board: #0f172a;
-            --toolbar-bg: rgba(30, 41, 59, 0.94);
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --border: #334155;
-            --card: #1e293b;
+            --board: #12181F;
+            --toolbar-bg: rgba(27, 36, 46, 0.96);
+            --text: #EDE6D8;
+            --muted: #A4B1C1;
+            --border: #2C3A4B;
+            --card: #1B242E;
         }
 
         /* ——— شاشة قائمة المساحات ——— */
         #hub {
             position: fixed; inset: 0; z-index: 500;
-            background: #f4f6f9; overflow-y: auto;
+            background: var(--board); overflow-y: auto;
             -webkit-user-select: text; user-select: text;
             touch-action: auto;
         }
