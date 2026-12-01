@@ -1,4 +1,4 @@
-import webpush from "npm:web-push@4.0.0";
+import * as webpush from "jsr:@daaku/webpush@0.2.0";
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -96,11 +96,12 @@ async function getPushConfig() {
     !config.hayyiz_web_push_vapid_subject ||
     !config.hayyiz_web_push_dispatch_token
   ) {
-    const keys = webpush.generateVAPIDKeys();
+    const privateKey = await webpush.generateVapidKey();
+    const publicKey = await webpush.vapidPublicKey(privateKey);
     try {
       const { error } = await admin.rpc("hayyiz_store_web_push_config", {
-        p_vapid_public: keys.publicKey,
-        p_vapid_private: keys.privateKey,
+        p_vapid_public: publicKey,
+        p_vapid_private: JSON.stringify(privateKey),
         p_vapid_subject: VAPID_SUBJECT,
         p_dispatch_token: randomUrlToken(),
       });
@@ -117,12 +118,11 @@ async function getPushConfig() {
     config = await read();
   }
 
-  webpush.setVapidDetails(
-    config.hayyiz_web_push_vapid_subject || VAPID_SUBJECT,
-    config.hayyiz_web_push_vapid_public,
-    config.hayyiz_web_push_vapid_private,
-  );
-  return config;
+  const vapidPrivateKey = JSON.parse(config.hayyiz_web_push_vapid_private);
+  if (!config.hayyiz_web_push_vapid_public) {
+    throw new Error("Web Push public key is missing.");
+  }
+  return { ...config, vapidPrivateKey };
 }
 
 function validDeviceToken(value: unknown): value is string {
@@ -161,8 +161,11 @@ async function storeSubscription(deviceHash: string, subscription: PushSubscript
 
 async function sendPush(subscription: PushSubscription, payload: Record<string, unknown>) {
   safeEndpoint(subscription.endpoint);
-  return await webpush.sendNotification(subscription, JSON.stringify(payload), {
-    TTL: 600,
+  const config = await getPushConfig();
+  return await webpush.send(subscription, JSON.stringify(payload), {
+    vapid: config.vapidPrivateKey,
+    subscriber: config.hayyiz_web_push_vapid_subject || VAPID_SUBJECT,
+    ttl: 600,
     urgency: "high",
   });
 }
