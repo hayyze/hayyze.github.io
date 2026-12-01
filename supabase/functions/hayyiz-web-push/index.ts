@@ -1,0 +1,385 @@
+import webpush from "npm:web-push@4.0.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const APP_ORIGIN = "https://hayyze.pages.dev";
+const VAPID_SUBJECT = "https://hayyze.pages.dev/about.html";
+const DEVICE_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+const HEX_HASH_RE = /^[0-9a-f]{64}$/;
+const encoder = new TextEncoder();
+
+if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+  throw new Error("Supabase server credentials are not configured.");
+}
+
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
+type PushSubscription = {
+  endpoint: string;
+  expirationTime?: number | null;
+  keys: { p256dh: string; auth: string };
+};
+
+type PushJob = {
+  id: string;
+  subscription_id: string;
+  session_id: string;
+  mode: "focus" | "break";
+  payload: { title: string; body: string; url: string; tag: string };
+  attempts: number;
+};
+
+function json(data: unknown, status = 200, origin: string | null = APP_ORIGIN) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+  });
+  if (origin === APP_ORIGIN) {
+    headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
+    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, X-Hayyiz-Dispatch-Token");
+    headers.set("Access-Control-Max-Age", "86400");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function randomUrlToken(bytes = 32) {
+  const value = crypto.getRandomValues(new Uint8Array(bytes));
+  let binary = "";
+  for (const byte of value) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEndpoint(endpoint: unknown): URL {
+  if (typeof endpoint !== "string" || endpoint.length > 4096) {
+    throw new Error("Invalid push endpoint.");
+  }
+  const url = new URL(endpoint);
+  const host = url.hostname.toLowerCase();
+  const allowed =
+    host === "fcm.googleapis.com" ||
+    host.endsWith(".push.apple.com") ||
+    host === "push.apple.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host === "push.services.mozilla.com" ||
+    host === "notify.windows.com" ||
+    host.endsWith(".notify.windows.com");
+  if (
+    url.protocol !== "https:" || !allowed || url.username || url.password ||
+    (url.port && url.port !== "443") || url.hash
+  ) {
+    throw new Error("Unsupported push service endpoint.");
+  }
+  return url;
+}
+
+async function getPushConfig() {
+  const read = async () => {
+    const { data, error } = await admin.rpc("hayyiz_read_web_push_config");
+    if (error) throw error;
+    return (data || {}) as Record<string, string>;
+  };
+
+  let config = await read();
+  if (
+    !config.hayyiz_web_push_vapid_public ||
+    !config.hayyiz_web_push_vapid_private ||
+    !config.hayyiz_web_push_vapid_subject ||
+    !config.hayyiz_web_push_dispatch_token
+  ) {
+    const keys = webpush.generateVAPIDKeys();
+    try {
+      const { error } = await admin.rpc("hayyiz_store_web_push_config", {
+        p_vapid_public: keys.publicKey,
+        p_vapid_private: keys.privateKey,
+        p_vapid_subject: VAPID_SUBJECT,
+        p_dispatch_token: randomUrlToken(),
+      });
+      if (error) throw error;
+    } catch (error) {
+      // Another first-time initializer may have won the Vault insert race.
+      config = await read();
+      if (
+        !config.hayyiz_web_push_vapid_public ||
+        !config.hayyiz_web_push_vapid_private ||
+        !config.hayyiz_web_push_dispatch_token
+      ) throw error;
+    }
+    config = await read();
+  }
+
+  webpush.setVapidDetails(
+    config.hayyiz_web_push_vapid_subject || VAPID_SUBJECT,
+    config.hayyiz_web_push_vapid_public,
+    config.hayyiz_web_push_vapid_private,
+  );
+  return config;
+}
+
+function validDeviceToken(value: unknown): value is string {
+  return typeof value === "string" && DEVICE_TOKEN_RE.test(value);
+}
+
+async function readBody(req: Request) {
+  const raw = await req.text();
+  if (raw.length > 16_384) throw new Error("Request body is too large.");
+  const value = JSON.parse(raw);
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Invalid request.");
+  }
+  return value as Record<string, unknown>;
+}
+
+async function storeSubscription(deviceHash: string, subscription: PushSubscription) {
+  const endpoint = safeEndpoint(subscription.endpoint);
+  if (
+    !subscription.keys ||
+    typeof subscription.keys.p256dh !== "string" ||
+    typeof subscription.keys.auth !== "string" ||
+    subscription.keys.p256dh.length > 256 ||
+    subscription.keys.auth.length > 256
+  ) throw new Error("Invalid push subscription keys.");
+
+  const { error } = await admin.from("hayyiz_push_subscriptions").upsert({
+    device_hash: deviceHash,
+    subscription,
+    endpoint_host: endpoint.hostname,
+    enabled: true,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "device_hash" });
+  if (error) throw error;
+}
+
+async function sendPush(subscription: PushSubscription, payload: Record<string, unknown>) {
+  safeEndpoint(subscription.endpoint);
+  return await webpush.sendNotification(subscription, JSON.stringify(payload), {
+    TTL: 600,
+    urgency: "high",
+  });
+}
+
+async function dispatchJobs() {
+  const config = await getPushConfig();
+  const { data: jobs, error } = await admin.rpc("hayyiz_claim_due_web_push_jobs", {
+    p_limit: 50,
+  });
+  if (error) throw error;
+
+  const results: Array<{ id: string; status: string }> = [];
+  for (const job of (jobs || []) as PushJob[]) {
+    const { data: row, error: subscriptionError } = await admin
+      .from("hayyiz_push_subscriptions")
+      .select("id, subscription, enabled")
+      .eq("id", job.subscription_id)
+      .maybeSingle();
+
+    if (subscriptionError || !row || !row.enabled) {
+      await admin.from("hayyiz_push_jobs")
+        .update({ status: "failed", last_error: "subscription_unavailable" })
+        .eq("id", job.id);
+      results.push({ id: job.id, status: "failed" });
+      continue;
+    }
+
+    try {
+      await sendPush(row.subscription as PushSubscription, {
+        ...job.payload,
+        icon: "/android-chrome-192x192.png",
+        badge: "/favicon-32x32.png",
+        requireInteraction: false,
+      });
+      await admin.from("hayyiz_push_jobs").update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        claimed_at: null,
+        last_error: null,
+      }).eq("id", job.id);
+      results.push({ id: job.id, status: "sent" });
+    } catch (error) {
+      const statusCode = Number((error as { statusCode?: number })?.statusCode || 0);
+      const message = statusCode ? "push_http_" + statusCode : "push_delivery_error";
+
+      if (statusCode === 404 || statusCode === 410) {
+        await admin.from("hayyiz_push_subscriptions")
+          .update({ enabled: false, updated_at: new Date().toISOString() })
+          .eq("id", job.subscription_id);
+        await admin.from("hayyiz_push_jobs").update({
+          status: "failed", last_error: "subscription_expired", claimed_at: null,
+        }).eq("id", job.id);
+        results.push({ id: job.id, status: "expired" });
+      } else if ((statusCode === 429 || statusCode >= 500 || !statusCode) && job.attempts < 5) {
+        const delaySeconds = Math.min(300, 15 * (2 ** Math.max(0, job.attempts - 1)));
+        await admin.from("hayyiz_push_jobs").update({
+          status: "pending",
+          scheduled_at: new Date(Date.now() + delaySeconds * 1000).toISOString(),
+          claimed_at: null,
+          last_error: message,
+        }).eq("id", job.id);
+        results.push({ id: job.id, status: "retry" });
+      } else {
+        await admin.from("hayyiz_push_jobs").update({
+          status: "failed", claimed_at: null, last_error: message,
+        }).eq("id", job.id);
+        results.push({ id: job.id, status: "failed" });
+      }
+    }
+  }
+
+  return { claimed: (jobs || []).length, results };
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") {
+    if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403, null);
+    return json({ ok: true }, 200, origin);
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, null);
+
+  try {
+    const body = await readBody(req);
+    const action = body.action;
+
+    if (action === "dispatch") {
+      const config = await getPushConfig();
+      const supplied = req.headers.get("x-hayyiz-dispatch-token") || "";
+      if (!supplied || supplied !== config.hayyiz_web_push_dispatch_token) {
+        return json({ error: "Unauthorized." }, 401, null);
+      }
+      return json(await dispatchJobs(), 200, null);
+    }
+
+    if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403, null);
+
+    if (action === "initialize") {
+      const config = await getPushConfig();
+      return json({ publicKey: config.hayyiz_web_push_vapid_public });
+    }
+
+    if (!validDeviceToken(body.deviceToken)) {
+      return json({ error: "Invalid device token." }, 400, origin);
+    }
+    const deviceHash = await sha256Hex(body.deviceToken);
+
+    if (action === "subscribe") {
+      const subscription = body.subscription as PushSubscription;
+      if (!subscription || typeof subscription !== "object") {
+        return json({ error: "Missing push subscription." }, 400, origin);
+      }
+      safeEndpoint(subscription.endpoint);
+      if (JSON.stringify(subscription).length > 8192) {
+        return json({ error: "Subscription is too large." }, 413, origin);
+      }
+      await storeSubscription(deviceHash, subscription);
+      return json({ ok: true }, 200, origin);
+    }
+
+    if (action === "test") {
+      await getPushConfig();
+      const { data: sub, error } = await admin.from("hayyiz_push_subscriptions")
+        .select("id, subscription, enabled, last_test_sent_at")
+        .eq("device_hash", deviceHash)
+        .maybeSingle();
+      if (error) throw error;
+      if (!sub || !sub.enabled) {
+        return json({ error: "Push subscription not found. Enable notifications again." }, 404, origin);
+      }
+      if (sub.last_test_sent_at && Date.now() - Date.parse(sub.last_test_sent_at) < 30_000) {
+        return json({ error: "Please wait before sending another test notification." }, 429, origin);
+      }
+      await admin.from("hayyiz_push_subscriptions")
+        .update({ last_test_sent_at: new Date().toISOString() })
+        .eq("id", sub.id);
+      try {
+        await sendPush(sub.subscription as PushSubscription, {
+          title: "حيز — اختبار إشعار الخلفية",
+          body: "وصل هذا الإشعار عبر Web Push من خادم حيز.",
+          icon: "/android-chrome-192x192.png",
+          badge: "/favicon-32x32.png",
+          tag: "hayyiz-web-push-test",
+          url: "/pomodoro.html",
+        });
+        return json({ ok: true, accepted: true }, 200, origin);
+      } catch (error) {
+        const statusCode = Number((error as { statusCode?: number })?.statusCode || 0);
+        if (statusCode === 404 || statusCode === 410) {
+          await admin.from("hayyiz_push_subscriptions")
+            .update({ enabled: false, updated_at: new Date().toISOString() })
+            .eq("id", sub.id);
+        }
+        console.error("Web Push test failed:", statusCode || "delivery_error");
+        return json({ error: "Push service rejected the test notification.", statusCode }, 502, origin);
+      }
+    }
+
+    if (action === "schedule") {
+      const mode = body.mode;
+      const sessionId = body.sessionId;
+      const scheduledAt = new Date(String(body.scheduledAt || ""));
+      const durationMinutes = Number(body.durationMinutes);
+      const breakMinutes = Number(body.breakMinutes);
+      if (
+        (mode !== "focus" && mode !== "break") ||
+        typeof sessionId !== "string" || sessionId.length < 6 || sessionId.length > 120 ||
+        !Number.isFinite(scheduledAt.getTime()) ||
+        scheduledAt.getTime() < Date.now() - 120_000 ||
+        scheduledAt.getTime() > Date.now() + 4 * 60 * 60 * 1000 ||
+        !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180 ||
+        !Number.isInteger(breakMinutes) || breakMinutes < 1 || breakMinutes > 60
+      ) return json({ error: "Invalid timer schedule." }, 400, origin);
+
+      await getPushConfig();
+      const payload = mode === "focus"
+        ? {
+            title: "حيز — انتهى وقت التركيز",
+            body: "أحسنت! أتممت جلسة التركيز (" + durationMinutes + " دقيقة). حان وقت الاستراحة (" + breakMinutes + " دقائق).",
+            url: "/pomodoro.html",
+            tag: "hayyiz-pomodoro-focus-" + sessionId,
+          }
+        : {
+            title: "حيز — انتهت الاستراحة",
+            body: "انتهت الاستراحة (" + durationMinutes + " دقائق). حان وقت العودة إلى التركيز.",
+            url: "/pomodoro.html",
+            tag: "hayyiz-pomodoro-break-" + sessionId,
+          };
+
+      const { data, error } = await admin.rpc("hayyiz_schedule_web_push_job", {
+        p_device_hash: deviceHash,
+        p_session_id: sessionId,
+        p_mode: mode,
+        p_scheduled_at: scheduledAt.toISOString(),
+        p_payload: payload,
+      });
+      if (error) throw error;
+      return json({ ok: true, jobId: data }, 200, origin);
+    }
+
+    if (action === "cancel") {
+      const sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
+      if (sessionId && (sessionId.length < 6 || sessionId.length > 120)) {
+        return json({ error: "Invalid session identifier." }, 400, origin);
+      }
+      await getPushConfig();
+      const { data, error } = await admin.rpc("hayyiz_cancel_web_push_jobs", {
+        p_device_hash: deviceHash,
+        p_session_id: sessionId,
+      });
+      if (error) throw error;
+      return json({ ok: true, cancelled: data || 0 }, 200, origin);
+    }
+
+    return json({ error: "Unknown action." }, 400, origin);
+  } catch (error) {
+    console.error("Hayyiz Web Push function error:", error);
+    return json({ error: "Web Push request failed." }, 500, origin === APP_ORIGIN ? origin : null);
+  }
+});
