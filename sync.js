@@ -19,6 +19,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     let authListenerRegistered = false;
     let authEpoch = 0;
     let authUserId;
+    let tombstoneOperationSequence = 0;
     const remoteWriteQueues = new Map();
     let focusOutboxPromise = null;
     const toolStatuses = new Map();
@@ -37,17 +38,21 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             (!hayyizStorage.isCurrentScope || hayyizStorage.isCurrentScope(scope));
     }
 
-    function writeRemoteRows(tool, rows, user, epoch, scope) {
+    function writeRemoteRows(tool, rows, user, epoch, scope, isWriteCurrent) {
         const key = (scope || user.id) + ':' + tool;
         const copy = JSON.parse(JSON.stringify(rows));
         const previous = remoteWriteQueues.get(key) || Promise.resolve();
         const write = previous.catch(() => {}).then(async () => {
             if (!currentRequest(user, epoch, scope)) return { error: { message: 'Account changed' } };
             publishSyncStatus(tool, 'syncing');
-            const result = await executeWithBackoff(() => currentRequest(user, epoch, scope)
-                ? supabaseClient.from('sync_items').upsert(copy, { onConflict: 'user_id,tool,item_id' })
-                : Promise.resolve({ error: { message: 'Account changed' } }));
-            if (currentRequest(user, epoch, scope)) publishSyncStatus(tool, result && !result.error ? 'synced' : 'error');
+            const result = await executeWithBackoff(() => {
+                if (!currentRequest(user, epoch, scope)) return Promise.resolve({ error: { message: 'Account changed' } });
+                if (isWriteCurrent && !isWriteCurrent()) return Promise.resolve({ skipped: true });
+                return supabaseClient.from('sync_items').upsert(copy, { onConflict: 'user_id,tool,item_id' });
+            });
+            if (currentRequest(user, epoch, scope) && !(result && result.skipped)) {
+                publishSyncStatus(tool, result && !result.error ? 'synced' : 'error');
+            }
             return result;
         });
         remoteWriteQueues.set(key, write);
@@ -158,8 +163,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         let changed = false;
         Object.keys(registry).forEach(key => {
             const entry = registry[key];
-            const ts = entry && typeof entry === 'object' ? Number(entry.timestamp || 0) : Number(entry || 0);
-            if (ts > 0 && (now - ts) > TOMBSTONE_RETENTION_MS) {
+            const ts = entry && typeof entry === 'object'
+                ? Number(entry.syncedAt || entry.timestamp || 0)
+                : Number(entry || 0);
+            // Legacy entries have no acknowledgement state, so preserve them as pending.
+            // Only age out entries whose remote tombstone was confirmed.
+            if (entry && typeof entry === 'object' && entry.synced === true && ts > 0 && (now - ts) > TOMBSTONE_RETENTION_MS) {
                 delete registry[key];
                 changed = true;
             }
@@ -169,7 +178,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         }
     }
 
-    function hayyizRecordLocalDelete(tool, itemId, timestamp, previousData) {
+    function hayyizRecordLocalDelete(tool, itemId, timestamp, previousData, synced) {
         if (!tool || !itemId) return;
         const registry = getDeletedItemsRegistry();
         const key = String(tool) + ':' + String(itemId);
@@ -177,15 +186,69 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         if (ts < RECENT_TIMESTAMP_THRESHOLD_MS) {
             ts = Date.now();
         }
-        if (previousData && typeof previousData === 'object') {
-            registry[key] = { timestamp: ts, data: previousData };
-        } else if (registry[key] && typeof registry[key] === 'object' && registry[key].data) {
-            registry[key] = { timestamp: ts, data: registry[key].data };
-        } else {
-            registry[key] = ts;
-        }
+        const existing = registry[key] && typeof registry[key] === 'object' ? registry[key] : null;
+        const existingTimestamp = existing ? Number(existing.timestamp || 0) : Number(registry[key] || 0);
+        if (synced === true && existingTimestamp > ts) return;
+        const data = previousData && typeof previousData === 'object'
+            ? previousData
+            : (existing && existing.data) || undefined;
+        registry[key] = {
+            timestamp: ts,
+            ...(data ? { data } : {}),
+            synced: synced === true,
+            ...(synced === true ? { syncedAt: Date.now() } : {}),
+            ...(!synced ? { operationId: createTombstoneOperationId() } : (existing && existing.operationId ? { operationId: existing.operationId } : {}))
+        };
         setLocalStorageItem('hayyiz-deleted-items', registry);
         hayyizCleanupOldLocalTombstones();
+    }
+
+    function createTombstoneOperationId() {
+        const cryptoApi = global.crypto || (global.window && global.window.crypto);
+        if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+            return cryptoApi.randomUUID();
+        }
+        tombstoneOperationSequence += 1;
+        return 'delete-' + Date.now().toString(36) + '-' + tombstoneOperationSequence.toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
+
+    function hayyizEnsureLocalDeleteOperationId(tool, itemId) {
+        if (!tool || !itemId) return null;
+        const registry = getDeletedItemsRegistry();
+        const key = String(tool) + ':' + String(itemId);
+        const entry = registry[key];
+        if (!entry || (entry && typeof entry === 'object' && entry.synced === true)) return null;
+        if (entry && typeof entry === 'object' && entry.operationId) return entry.operationId;
+        const timestamp = entry && typeof entry === 'object' ? Number(entry.timestamp || 0) : Number(entry || 0);
+        const normalized = entry && typeof entry === 'object' ? { ...entry } : { timestamp };
+        normalized.operationId = createTombstoneOperationId();
+        normalized.synced = false;
+        registry[key] = normalized;
+        setLocalStorageItem('hayyiz-deleted-items', registry);
+        return normalized.operationId;
+    }
+
+    function hayyizMarkLocalDeleteSynced(tool, itemId, operationId) {
+        if (!tool || !itemId) return;
+        const registry = getDeletedItemsRegistry();
+        const key = String(tool) + ':' + String(itemId);
+        const entry = registry[key];
+        if (!entry) return;
+        const currentOperationId = entry && typeof entry === 'object' ? entry.operationId : null;
+        // Do not acknowledge a newer deletion that raced with this upload.
+        if (!operationId || currentOperationId !== operationId) return;
+        const currentTimestamp = Number(entry.timestamp || 0);
+        registry[key] = entry && typeof entry === 'object'
+            ? { ...entry, synced: true, syncedAt: Date.now() }
+            : { timestamp: currentTimestamp, synced: true, syncedAt: Date.now() };
+        setLocalStorageItem('hayyiz-deleted-items', registry);
+        hayyizCleanupOldLocalTombstones();
+    }
+
+    function isLatestPendingLocalDelete(tool, itemId, operationId) {
+        if (!tool || !itemId || !operationId) return false;
+        const entry = getDeletedItemsRegistry()[String(tool) + ':' + String(itemId)];
+        return !!(entry && typeof entry === 'object' && entry.synced !== true && entry.operationId === operationId);
     }
 
     function hayyizClearLocalDelete(tool, itemId) {
@@ -218,6 +281,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             return entry.data;
         }
         return null;
+    }
+
+    function makePendingTombstone(tool, itemId, timestamp, data) {
+        return {
+            id: String(itemId),
+            timestamp,
+            data,
+            operationId: hayyizEnsureLocalDeleteOperationId(tool, itemId)
+        };
     }
 
     /* =========================================================
@@ -420,7 +492,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
         // إذا كان هناك عمليات حذف محلي لم تُرفع بعد، قم بجلب كامل السجلات لضمان عدم حجب أي صف بالخطأ عبر GT
         const deletedRegistry = getDeletedItemsRegistry();
-        const hasPendingLocalDeletes = Object.keys(deletedRegistry).some(k => k.startsWith(toolName + ':'));
+        const hasPendingLocalDeletes = Object.keys(deletedRegistry).some(k => {
+            if (!k.startsWith(toolName + ':')) return false;
+            const entry = deletedRegistry[k];
+            // Legacy entries are pending until a successful remote acknowledgement is observed.
+            return !(entry && typeof entry === 'object' && entry.synced === true);
+        });
         const sinceIso = hasPendingLocalDeletes || (TOOL_ADAPTERS[toolName] && (TOOL_ADAPTERS[toolName].mergeMap || TOOL_ADAPTERS[toolName].mergeHistory)) ? null : getLastSyncTime(toolName);
 
         const fetchOperation = async () => {
@@ -503,18 +580,22 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 const remoteRow = remoteMap.get(id);
                 const tombData = localDelData || localItem || (remoteRow && remoteRow.data) || { id: String(id) };
                 if (!remoteRow) {
-                    tombstonesToPush.push({ id, timestamp: localDelTime, data: tombData });
+                    tombstonesToPush.push(makePendingTombstone(toolName, id, localDelTime, tombData));
                 } else {
-                    const remoteTime = remoteRow.updated_at ? new Date(remoteRow.updated_at).getTime() : 0;
                     if (remoteRow.deleted_at) {
-                        // كلاهما محذوف -> احترام الحذف
-                    } else if (remoteTime > localDelTime) {
+                        const remoteDeletedTime = new Date(remoteRow.deleted_at).getTime() || 0;
+                        if (localDelTime > remoteDeletedTime) {
+                            tombstonesToPush.push(makePendingTombstone(toolName, id, localDelTime, tombData));
+                        } else {
+                            hayyizRecordLocalDelete(toolName, id, remoteDeletedTime, remoteRow.data, true);
+                        }
+                    } else if ((remoteRow.updated_at ? new Date(remoteRow.updated_at).getTime() : 0) > localDelTime) {
                         // التعديل البعيد أحدث من الحذف المحلي -> قبول التعديل البعيد
                         hayyizClearLocalDelete(toolName, id);
                         mergedMap.set(id, remoteRow.data);
                     } else {
                         // الحذف المحلي أحدث من التعديل البعيد -> احترام الحذف ورفع Tombstone
-                        tombstonesToPush.push({ id, timestamp: localDelTime, data: tombData });
+                        tombstonesToPush.push(makePendingTombstone(toolName, id, localDelTime, tombData));
                     }
                 }
                 return;
@@ -538,7 +619,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         uploads.push(localItem);
                     } else {
                         // الحذف البعيد أحدث أو يطابق المحلي -> تسجيل الحذف محلياً وعدم إعادته
-                        hayyizRecordLocalDelete(toolName, id, remoteDeletedTime, remoteRow.data);
+                        hayyizRecordLocalDelete(toolName, id, remoteDeletedTime, remoteRow.data, true);
                     }
                 } else {
                     const remoteData = remoteRow.data;
@@ -572,14 +653,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 const localDelData = getLocalDeleteData(toolName, itemId);
 
                 if (remoteRow.deleted_at) {
-                    hayyizRecordLocalDelete(toolName, itemId, new Date(remoteRow.deleted_at).getTime() || Date.now(), remoteRow.data);
+                    const remoteDeletedTime = new Date(remoteRow.deleted_at).getTime() || Date.now();
+                    if (localDelTime > remoteDeletedTime) {
+                        const tombData = localDelData || remoteRow.data || { id: String(itemId) };
+                        tombstonesToPush.push(makePendingTombstone(toolName, itemId, localDelTime, tombData));
+                    } else {
+                        hayyizRecordLocalDelete(toolName, itemId, remoteDeletedTime, remoteRow.data, true);
+                    }
                 } else if (localDelTime > 0) {
                     const remoteTime = Number(
                         adapter.getTimestamp(remoteRow.data) || (remoteRow.updated_at ? new Date(remoteRow.updated_at).getTime() : 0)
                     );
                     if (localDelTime >= remoteTime) {
                         const tombData = localDelData || remoteRow.data || { id: String(itemId) };
-                        tombstonesToPush.push({ id: itemId, timestamp: localDelTime, data: tombData });
+                        tombstonesToPush.push(makePendingTombstone(toolName, itemId, localDelTime, tombData));
                     } else {
                         hayyizClearLocalDelete(toolName, itemId);
                         if (remoteRow.data) {
@@ -599,11 +686,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         Object.keys(deletedRegistry).forEach(key => {
             if (key.startsWith(prefix)) {
                 const itemId = key.slice(prefix.length);
-                if (!localMap.has(itemId) && !remoteMap.has(itemId)) {
-                    const entry = deletedRegistry[key];
+                const entry = deletedRegistry[key];
+                const isSynced = entry && typeof entry === 'object' && entry.synced === true;
+                if (!isSynced && !localMap.has(itemId) && !remoteMap.has(itemId)) {
                     const ts = entry && typeof entry === 'object' ? Number(entry.timestamp || Date.now()) : Number(entry || Date.now());
                     const data = (entry && typeof entry === 'object' && entry.data) || { id: String(itemId) };
-                    tombstonesToPush.push({ id: itemId, timestamp: ts, data: data });
+                    tombstonesToPush.push(makePendingTombstone(toolName, itemId, ts, data));
                 }
             }
         });
@@ -639,7 +727,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         if (!remoteRow) {
             if (localDelTime > 0) {
                 finalData = null;
-                tombstoneToPush = { id: itemId, timestamp: localDelTime, data: localDelData || localData || { id: String(itemId) } };
+                tombstoneToPush = makePendingTombstone(toolName, itemId, localDelTime, localDelData || localData || { id: String(itemId) });
             } else if (localData !== null && localData !== undefined) {
                 const localTime = adapter.getTimestamp(localData);
                 if (!lastSyncMs || localTime > lastSyncMs) {
@@ -650,12 +738,16 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const remoteDelTime = new Date(remoteRow.deleted_at).getTime() || 0;
             const localTime = adapter.getTimestamp(localData);
 
-            if (localTime > remoteDelTime) {
+            if (localDelTime > remoteDelTime && localDelTime >= localTime) {
+                finalData = null;
+                tombstoneToPush = makePendingTombstone(toolName, itemId, localDelTime, localDelData || remoteRow.data || localData || { id: String(itemId) });
+            } else if (localTime > remoteDelTime) {
                 finalData = localData;
                 needsUpload = true;
+                if (localDelTime > 0) hayyizClearLocalDelete(toolName, itemId);
             } else {
                 finalData = null;
-                hayyizRecordLocalDelete(toolName, itemId, remoteDelTime, remoteRow.data);
+                hayyizRecordLocalDelete(toolName, itemId, remoteDelTime, remoteRow.data, true);
             }
         } else {
             const remoteData = remoteRow.data;
@@ -664,7 +756,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
             if (localDelTime > 0 && localDelTime >= localTime && localDelTime >= remoteTime) {
                 finalData = null;
-                tombstoneToPush = { id: itemId, timestamp: localDelTime, data: localDelData || remoteData || localData || { id: String(itemId) } };
+                tombstoneToPush = makePendingTombstone(toolName, itemId, localDelTime, localDelData || remoteData || localData || { id: String(itemId) });
             } else if (localData === null || localData === undefined) {
                 finalData = remoteData;
                 hayyizClearLocalDelete(toolName, itemId);
@@ -740,7 +832,6 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             };
 
             const res = await writeRemoteRows(toolName, payload, user, epoch, scope);
-
             if (res && res.error) {
                 console.warn(`[Sync Engine] Upload item failed for tool ${toolName}:`, res.error.message);
             }
@@ -753,10 +844,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     /**
      * تسجيل حذف عنصر في Supabase باستعمال Tombstone
      */
-    async function hayyizDeleteRemoteItem(toolName, itemId, previousData) {
+    async function hayyizDeleteRemoteItem(toolName, itemId, previousData, pendingTombstone) {
         if (!toolName || !itemId || !Object.prototype.hasOwnProperty.call(TOOL_ADAPTERS, toolName)) return;
         const scope = hayyizStorage.scope;
-        const nowMs = Date.now();
+        const nowMs = pendingTombstone && Number(pendingTombstone.timestamp) || Date.now();
 
         let itemData = previousData;
         if (!itemData || typeof itemData !== 'object') {
@@ -783,7 +874,13 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             itemData = { id: String(itemId) };
         }
 
-        hayyizRecordLocalDelete(toolName, itemId, nowMs, itemData);
+        // Keep the merge snapshot when supplied; a newer delete may be recorded while this upload waits.
+        if (!(pendingTombstone && pendingTombstone.operationId)) {
+            hayyizRecordLocalDelete(toolName, itemId, nowMs, itemData);
+        }
+        const operationId = pendingTombstone && pendingTombstone.operationId
+            ? pendingTombstone.operationId
+            : hayyizEnsureLocalDeleteOperationId(toolName, itemId);
 
         const user = await getAuthenticatedUser();
         if (!user) return;
@@ -801,11 +898,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 deleted_at: nowIso
             };
 
-            const res = await writeRemoteRows(toolName, payload, user, epoch, scope);
+            const res = await writeRemoteRows(
+                toolName,
+                payload,
+                user,
+                epoch,
+                scope,
+                () => isLatestPendingLocalDelete(toolName, itemId, operationId)
+            );
 
+            if (res && res.skipped) return res;
             if (res && res.error) {
                 console.warn(`[Sync Engine] Delete remote item failed for tool ${toolName}:`, res.error.message);
-            } else if (currentRequest(user, epoch, scope)) {
+            } else if (res && currentRequest(user, epoch, scope)) {
+                hayyizMarkLocalDeleteSynced(toolName, itemId, operationId);
                 setLastSyncTime(toolName, nowIso);
             }
             return res;
@@ -892,11 +998,19 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                             deleted_at: safeIsoTimestamp(t.timestamp)
                         }));
 
-                        const tombRes = await writeRemoteRows(toolName, tombstonePayloads, user, epoch, scope);
+                        const tombRes = await writeRemoteRows(
+                            toolName,
+                            tombstonePayloads,
+                            user,
+                            epoch,
+                            scope,
+                            () => tombstonesToPush.every(t => isLatestPendingLocalDelete(toolName, t.id, t.operationId))
+                        );
 
+                        if (tombRes && tombRes.skipped) return false;
                         if (tombRes && !tombRes.error) {
                             tombstonesToPush.forEach(t => {
-                                hayyizClearLocalDelete(toolName, t.id);
+                                hayyizMarkLocalDeleteSynced(toolName, t.id, t.operationId);
                             });
                         } else { throw new Error('Deletion upload not saved'); }
                     }
@@ -932,8 +1046,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (tombstoneToPush) {
-                        const result = await hayyizDeleteRemoteItem(toolName, tombstoneToPush.id, tombstoneToPush.data);
+                        const result = await hayyizDeleteRemoteItem(toolName, tombstoneToPush.id, tombstoneToPush.data, tombstoneToPush);
                         if (!result || result.error) throw new Error('Deletion upload not saved');
+                        if (result.skipped) return false;
                     } else if (needsUpload && finalData !== null && finalData !== undefined) {
                         const result = await writeRemoteRows(toolName, {
                             user_id: user.id, tool: toolName, item_id: adapter.itemId,
