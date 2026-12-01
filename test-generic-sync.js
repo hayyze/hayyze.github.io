@@ -474,6 +474,7 @@ async function runTests() {
     mockDb = [];
     localStorage.clear();
     localStorage.setItem('hayyiz-notes', JSON.stringify([]));
+    localStorage.setItem('hayyiz-sync-last-time-notes', 'before-race');
     let releaseFirst;
     let firstStarted;
     const firstStartedPromise = new Promise(resolve => { firstStarted = resolve; });
@@ -491,14 +492,17 @@ async function runTests() {
     const secondPendingEntry = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_race'];
     assert(secondPendingEntry.operationId !== firstOperationId && secondPendingEntry.synced === false, 'Scenario 11: Same-millisecond deletes receive distinct operation IDs');
     releaseFirst();
-    await firstDelete;
+    const firstDeleteResult = await firstDelete;
     await secondStartedPromise;
     const afterFirstResponse = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_race'];
+    assert(firstDeleteResult && firstDeleteResult.skipped, 'Scenario 11: First delete response is treated as stale after a newer delete is recorded');
     assert(afterFirstResponse.operationId === secondPendingEntry.operationId && afterFirstResponse.synced === false, 'Scenario 11: Delayed first response cannot acknowledge the second delete');
+    assert(localStorage.getItem('hayyiz-sync-last-time-notes') === 'before-race', 'Scenario 11: Stale successful response cannot update lastSyncTime');
     releaseSecond();
     await secondDelete;
     const afterSecondResponse = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_race'];
     assert(afterSecondResponse.operationId === secondPendingEntry.operationId && afterSecondResponse.synced === true, 'Scenario 11: Second response acknowledges only the current delete operation');
+    assert(localStorage.getItem('hayyiz-sync-last-time-notes') === new Date(fixedNow).toISOString(), 'Scenario 11: Only the latest confirmed delete advances lastSyncTime');
     Date.now = realNowForRace;
 
     // SCENARIO 12: Delayed Auth Cannot Reorder an Individual Delete Ahead of a Newer Collection Delete
