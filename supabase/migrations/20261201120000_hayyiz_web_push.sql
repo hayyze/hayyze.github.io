@@ -275,7 +275,7 @@ BEGIN
         WHERE (status = 'pending' AND scheduled_at <= pg_catalog.clock_timestamp())
            OR (status = 'sending' AND claimed_at < pg_catalog.clock_timestamp() - INTERVAL '2 minutes')
         ORDER BY scheduled_at
-        LIMIT pg_catalog.greatest(1, pg_catalog.least(COALESCE(p_limit, 50), 100))
+        LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 50), 100))
         FOR UPDATE SKIP LOCKED
     )
     UPDATE public.hayyiz_push_jobs AS jobs
