@@ -171,7 +171,6 @@ async function sendPush(subscription: PushSubscription, payload: Record<string, 
 }
 
 async function dispatchJobs() {
-  const config = await getPushConfig();
   const { data: jobs, error } = await admin.rpc("hayyiz_claim_due_web_push_jobs", {
     p_limit: 50,
   });
