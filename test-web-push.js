@@ -22,6 +22,8 @@ assert.match(timer, /registration\.pushManager\.subscribe/, 'Client subscribes t
 assert.match(timer, /applicationServerKey: decodeVapidPublicKey\(pushPublicKey\)/, 'Client subscribes using the server VAPID public key');
 assert.match(timer, /action: 'schedule'/, 'Starting a timer schedules a remote notification');
 assert.match(timer, /action: 'cancel'/, 'Pausing/resetting a timer cancels the remote notification');
+assert.match(timer, /enqueuePushMutation/, 'Schedule/cancel calls are serialized to prevent pause/resume races');
+assert.match(timer, /const pushDeviceStorage = window\.localStorage/, 'Push subscription credentials remain device-scoped across Hayyiz accounts');
 assert.match(timer, /action: 'test'/, 'Enable button verifies delivery with a real server push');
 assert.match(timer, /isStandaloneWebApp\(\)/, 'iOS browser tabs are distinguished from installed Home Screen apps');
 assert.match(timer, /PUSH_ACTIVE_SESSION_KEY/, 'Local notifications are deduplicated against successfully scheduled remote pushes');
