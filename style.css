@@ -4080,7 +4080,7 @@ html.theme-dark .notes-dropdowns select {
 }
 
 .home-daily-content .dash-quick,
-.home-daily-content #summary-content > .dash-section:last-child:has(.dash-quick) {
+.home-daily-content #summary-content > .dash-section:last-child {
     display: none;
 }
 
@@ -4305,6 +4305,14 @@ html.theme-dark .notes-dropdowns select {
 @media (max-width: 640px) {
     .home-page .nav-container {
         height: 64px;
+    }
+
+    .home-page .nav-links {
+        top: 64px;
+    }
+
+    .home-page .nav-dropdown-menu {
+        box-shadow: none;
     }
 
     .home-page .logo {
