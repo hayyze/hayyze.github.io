@@ -4452,3 +4452,113 @@ html.theme-dark .notes-dropdowns select {
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* نموذج البداية الأول: يظهر للمستخدم الجديد خارج لوحة اليوم المطوية */
+.home-setup-host:not(:empty) {
+    margin: 0 0 34px;
+}
+
+.home-setup-host .planning-setup {
+    margin: 0;
+    padding: 20px 0 22px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.home-setup-host .planning-setup h3 {
+    margin: 0 0 5px;
+    color: var(--color-text);
+    font-size: 1.18rem;
+    font-weight: 700;
+}
+
+.home-setup-host .planning-setup > p {
+    margin: 0 0 15px;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.8;
+}
+
+.home-setup-host .planning-setup form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.home-setup-host .planning-field {
+    min-width: 0;
+    margin: 0;
+}
+
+.home-setup-host .planning-field label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--color-text-secondary);
+    font-size: 0.83rem;
+    font-weight: 600;
+}
+
+.home-setup-host .planning-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    border-radius: 5px;
+}
+
+.home-setup-host .planning-setup form > .btn {
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.home-setup-host .planning-setup form > .btn-secondary {
+    padding-inline: 8px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text-secondary);
+}
+
+.home-setup-host .planning-setup form > .planning-message {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+}
+
+@media (max-width: 900px) {
+    .home-setup-host .planning-setup form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-setup-host .planning-setup form > .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .home-setup-host:not(:empty) {
+        margin-bottom: 28px;
+    }
+
+    .home-setup-host .planning-setup {
+        padding: 17px 0;
+    }
+
+    .home-setup-host .planning-setup form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .home-setup-host .planning-setup form > .planning-message {
+        grid-column: 1;
+    }
+}
