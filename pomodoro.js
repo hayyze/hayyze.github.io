@@ -464,7 +464,6 @@ document.addEventListener('DOMContentLoaded', () => {
             deviceToken: getPushDeviceToken(),
             subscription: subscription.toJSON()
         });
-        hayyizStorage.setItem(PUSH_ENABLED_KEY, '1');
     }
 
     async function scheduleBackgroundNotification() {
@@ -491,6 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 breakMinutes
             });
             hayyizStorage.setItem(PUSH_ACTIVE_SESSION_KEY, sessionId + ':' + mode);
+            setNotificationStatus('تمت جدولة إشعار نهاية المؤقت من الخادم. سيصل حتى عند إغلاق حيز.', false);
         } catch (error) {
             console.warn('[Hayyiz] تعذر جدولة إشعار الخلفية:', error);
             setNotificationStatus(
@@ -563,6 +563,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function notifyCompletedSession(payload, mode) {
         if (!payload || !payload.sessionId) return false;
+
+        // A successfully scheduled server push is the source of truth for
+        // this session. Avoid issuing a second local notification when the
+        // timer also completes while the page is still active.
+        if (hayyizStorage.getItem(PUSH_ACTIVE_SESSION_KEY) === String(payload.sessionId) + ':' + mode) {
+            setNotificationStatus('إشعار انتهاء المؤقت مجدول من الخادم.', false);
+            return true;
+        }
 
         const notificationId = mode + ':' + String(payload.sessionId);
         const history = readNotificationHistory();
@@ -1302,6 +1310,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!testResult.accepted) {
             throw new Error('تم تسجيل الجهاز لكن خدمة الإرسال لم تؤكد الاختبار.');
         }
+        hayyizStorage.setItem(PUSH_ENABLED_KEY, '1');
+        await scheduleBackgroundNotification();
         setNotificationStatus('تم إرسال اختبار Web Push عبر الخادم. تحقق من شاشة القفل ومركز الإشعارات.', false);
     }
 
