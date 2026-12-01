@@ -5,6 +5,7 @@ const commonJs = fs.readFileSync('./common.js', 'utf8');
 const gpaJs = fs.readFileSync('./gpa.js', 'utf8');
 const calcJs = fs.readFileSync('./calculator.js', 'utf8');
 const pomodoroJs = fs.readFileSync('./pomodoro.js', 'utf8');
+const pomodoroHtml = fs.readFileSync('./pomodoro.html', 'utf8');
 const todoJs = fs.readFileSync('./todo.js', 'utf8');
 const notesJs = fs.readFileSync('./notes.js', 'utf8');
 const habitsJs = fs.readFileSync('./habits.js', 'utf8');
@@ -100,13 +101,24 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
 
 // --- 4. SERVICE WORKER CACHE VERSION TEST ---
 {
-    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.13';"), 'Service Worker uses cache version heez-v1.11.13');
+    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.14';"), 'Service Worker uses cache version heez-v1.11.14');
     assert(swJs.includes("'./study-planner.html'") && swJs.includes("'./study-planner.css'") && swJs.includes("'./study-planner.js'"), 'Service Worker precaches all study planner V2 assets');
     assert(swJs.includes('.filter((key) => key !== CACHE_NAME)'), 'Service Worker activates clean deletion of old cache versions');
     assert(swJs.includes('./contact.html') && swJs.includes('./terms.html') && swJs.includes('./privacy.html') && swJs.includes('./founder.html'), 'Service Worker caches newly added static HTML pages for offline support');
     assert(swJs.includes('./legacy-domain-redirect.js'), 'Service Worker caches the legacy redirect asset');
     assert(swJs.includes("./password-recovery.css") && swJs.includes("./password-recovery.js"), 'Service Worker caches password recovery assets');
     assert(!swJs.includes("./forgot-password.html") && !swJs.includes("./reset-password.html"), 'Service Worker never caches password recovery documents or callback URLs');
+}
+
+// --- Pomodoro system notification regression checks ---
+{
+    assert(commonJs.includes('pendingBreakNotification'), 'Pomodoro state persists a pending break-end notification');
+    assert(commonJs.includes('sessionId,\n                            breakMin:'), 'Break-end notification is tied to its unique timer session');
+    assert(pomodoroJs.includes('registration.showNotification(title, options)'), 'Pomodoro sends system notifications through the Service Worker');
+    assert(pomodoroJs.includes("notifyCompletedSession(p, 'focus')") && pomodoroJs.includes("notifyCompletedSession(reconciled.pendingBreakNotification, 'break')"), 'Focus and break completion both trigger system notifications');
+    assert(pomodoroJs.includes('Notification.requestPermission()') && pomodoroJs.includes('hayyiz-notification-test-'), 'Notification button requests permission and sends a real test notification');
+    assert(pomodoroJs.includes('NOTIFICATION_HISTORY_KEY') && pomodoroJs.includes('renotify: false'), 'Completion notifications are deduplicated across restored tabs');
+    assert(pomodoroHtml.includes('id="notification-status"') && pomodoroHtml.includes('aria-live="polite"'), 'Notification delivery status is announced accessibly');
 }
 
 // --- 5. NOTES DRAFT & BEHAVIORAL REGRESSION TEST ---
