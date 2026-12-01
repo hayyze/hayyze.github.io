@@ -21,7 +21,10 @@ BEGIN
            OR has_table_privilege('authenticated', table_name, 'SELECT') THEN
             RAISE EXCEPTION 'Browser roles can read private Web Push data in %', table_name;
         END IF;
-        IF NOT has_table_privilege('service_role', table_name, 'SELECT,INSERT,UPDATE,DELETE') THEN
+        IF NOT has_table_privilege('service_role', table_name, 'SELECT')
+           OR NOT has_table_privilege('service_role', table_name, 'INSERT')
+           OR NOT has_table_privilege('service_role', table_name, 'UPDATE')
+           OR NOT has_table_privilege('service_role', table_name, 'DELETE') THEN
             RAISE EXCEPTION 'Service role lacks Web Push access to %', table_name;
         END IF;
     END LOOP;
