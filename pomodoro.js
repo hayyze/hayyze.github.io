@@ -371,6 +371,132 @@ document.addEventListener('DOMContentLoaded', () => {
         statusEl.classList.toggle('is-success', Boolean(message) && !isError);
     }
 
+    const PUSH_API_URL = 'https://dzfdbjnqtgltuguqqdkz.supabase.co/functions/v1/hayyiz-web-push';
+    const PUSH_DEVICE_TOKEN_KEY = 'hayyiz-web-push-device-token';
+    const PUSH_ENABLED_KEY = 'hayyiz-web-push-enabled';
+    const PUSH_ACTIVE_SESSION_KEY = 'hayyiz-web-push-active-session';
+    let pushPublicKey = null;
+    let pushConfigPromise = null;
+    let pushRegistrationPromise = null;
+
+    function isIOSDevice() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandaloneWebApp() {
+        return Boolean(
+            window.matchMedia?.('(display-mode: standalone)').matches ||
+            window.matchMedia?.('(display-mode: fullscreen)').matches ||
+            navigator.standalone
+        );
+    }
+
+    function getPushDeviceToken() {
+        let token = hayyizStorage.getItem(PUSH_DEVICE_TOKEN_KEY);
+        if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) return token;
+
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        let binary = '';
+        bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+        token = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        hayyizStorage.setItem(PUSH_DEVICE_TOKEN_KEY, token);
+        return token;
+    }
+
+    async function callPushApi(payload) {
+        const response = await fetch(PUSH_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(result.error || 'تعذر الاتصال بخدمة إشعارات الخلفية.');
+            error.status = response.status;
+            throw error;
+        }
+        return result;
+    }
+
+    function decodeVapidPublicKey(value) {
+        const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+        const binary = atob(normalized + '='.repeat((4 - normalized.length % 4) % 4));
+        return Uint8Array.from(binary, character => character.charCodeAt(0));
+    }
+
+    function preparePushRuntime() {
+        if (!pushRegistrationPromise && navigator.serviceWorker) {
+            pushRegistrationPromise = navigator.serviceWorker.ready;
+        }
+        if (!pushConfigPromise) {
+            pushConfigPromise = callPushApi({ action: 'initialize' })
+                .then(result => {
+                    if (!result.publicKey || typeof result.publicKey !== 'string') {
+                        throw new Error('خدمة الإشعارات لم تُرجع مفتاح الاشتراك.');
+                    }
+                    pushPublicKey = result.publicKey;
+                    return result.publicKey;
+                })
+                .catch(error => {
+                    pushConfigPromise = null;
+                    throw error;
+                });
+        }
+        return Promise.all([pushRegistrationPromise, pushConfigPromise]);
+    }
+
+    async function registerBackgroundPush(subscription) {
+        await callPushApi({
+            action: 'subscribe',
+            deviceToken: getPushDeviceToken(),
+            subscription: subscription.toJSON()
+        });
+        hayyizStorage.setItem(PUSH_ENABLED_KEY, '1');
+    }
+
+    async function scheduleBackgroundNotification() {
+        if (
+            hayyizStorage.getItem(PUSH_ENABLED_KEY) !== '1' ||
+            !state.sessionId ||
+            state.status !== 'running' ||
+            !state.endTime
+        ) return;
+
+        const sessionId = state.sessionId;
+        const mode = state.mode === 'focus' ? 'focus' : 'break';
+        const durationMinutes = Math.max(1, Math.round(state.totalDuration / 60));
+        const breakMinutes = Math.max(1, Math.min(60, parseInt(breakInput?.value || '5', 10) || 5));
+
+        try {
+            await callPushApi({
+                action: 'schedule',
+                deviceToken: getPushDeviceToken(),
+                sessionId,
+                mode,
+                scheduledAt: new Date(state.endTime).toISOString(),
+                durationMinutes,
+                breakMinutes
+            });
+            hayyizStorage.setItem(PUSH_ACTIVE_SESSION_KEY, sessionId + ':' + mode);
+        } catch (error) {
+            console.warn('[Hayyiz] تعذر جدولة إشعار الخلفية:', error);
+            setNotificationStatus(
+                'تعذر جدولة إشعار الخلفية. سيبقى التنبيه المحلي متاحًا ما دامت الصفحة تعمل.',
+                true
+            );
+        }
+    }
+
+    function cancelBackgroundNotification(sessionId) {
+        if (hayyizStorage.getItem(PUSH_ENABLED_KEY) !== '1') return;
+        const token = getPushDeviceToken();
+        callPushApi({ action: 'cancel', deviceToken: token, sessionId: sessionId || null })
+            .catch(error => console.warn('[Hayyiz] تعذر إلغاء إشعار الخلفية:', error));
+        hayyizStorage.removeItem(PUSH_ACTIVE_SESSION_KEY);
+    }
+
     async function showNotification(title, body, extraOptions) {
         if (typeof Notification === 'undefined') {
             return { ok: false, reason: 'unsupported' };
@@ -578,6 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (state.status === 'running' && state.endTime) {
             resumeTimerInterval();
+            scheduleBackgroundNotification();
         } else {
             updateUI();
         }
@@ -626,11 +753,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         resumeTimerInterval();
         saveState();
+        // Web Push is scheduled server-side; it does not depend on this page
+        // remaining alive after the timer starts.
+        scheduleBackgroundNotification();
     }
 
     function pauseTimer() {
         if (state.status !== 'running') return;
 
+        cancelBackgroundNotification(state.sessionId);
         clearInterval(timerInterval);
         state.status = 'paused';
 
@@ -645,6 +776,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function resetTimer() {
+        cancelBackgroundNotification(state.sessionId);
         resetTimerToCurrentMode();
         announceSR('تمت إعادة ضبط المؤقت');
     }
@@ -1086,7 +1218,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ========== Notifications Permission & Real Delivery Test ==========
+    // ========== Background Web Push & Notification Permission ==========
     const notifBtn = document.getElementById('enable-notifications-btn');
 
     function updateNotifButton() {
@@ -1098,65 +1230,98 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const permission = Notification.permission;
-        if (permission === 'granted') {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> اختبار الإشعار';
-            notifBtn.disabled = false;
-            notifBtn.style.opacity = '1';
-        } else if (permission === 'denied') {
+        if (Notification.permission === 'denied') {
             notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات محظورة';
             notifBtn.disabled = true;
             notifBtn.style.opacity = '0.7';
-            setNotificationStatus('الإشعارات محظورة لهذا الموقع. غيّر الإذن من إعدادات الموقع في المتصفح أو النظام.', true);
+        } else if (hayyizStorage.getItem(PUSH_ENABLED_KEY) === '1') {
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> اختبار إشعار الخلفية';
+            notifBtn.disabled = false;
+            notifBtn.style.opacity = '1';
         } else {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> تفعيل إشعارات النهاية';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> تفعيل إشعارات الخلفية';
             notifBtn.disabled = false;
             notifBtn.style.opacity = '1';
         }
     }
 
+    async function enableBackgroundPushFromUserGesture() {
+        if (typeof Notification === 'undefined') {
+            throw new Error('هذا المتصفح لا يدعم إشعارات النظام.');
+        }
+
+        // iOS only exposes Web Push to a Home Screen web app, not an ordinary tab.
+        if (isIOSDevice() && !isStandaloneWebApp()) {
+            throw new Error('على iPhone، افتح حيز من أيقونته بعد إضافته إلى الشاشة الرئيسية. Safari المفتوح كعلامة تبويب لا يستقبل Web Push في الخلفية.');
+        }
+        if (!navigator.serviceWorker || !('PushManager' in window)) {
+            throw new Error('هذا المتصفح لا يدعم Web Push. سيعمل التنبيه المحلي فقط أثناء بقاء الصفحة نشطة.');
+        }
+
+        // These promises are prepared on page load so that the Push API call
+        // immediately follows the permission prompt within this click handler.
+        if (!pushRegistrationPromise || !pushPublicKey) {
+            throw new Error('خدمة الإشعارات لم تجهز بعد. أعد تحميل صفحة المؤقت ثم جرّب مرة أخرى.');
+        }
+        const registration = await pushRegistrationPromise;
+        if (!registration.pushManager) {
+            throw new Error('مدير الإشعارات الخلفية غير متاح في هذا المتصفح.');
+        }
+
+        const existingSubscription = await registration.pushManager.getSubscription();
+        const permission = Notification.permission === 'default'
+            ? await Notification.requestPermission()
+            : Notification.permission;
+
+        if (permission !== 'granted') {
+            throw new Error(permission === 'denied'
+                ? 'الإشعارات محظورة لهذا التطبيق. اسمح بها من إعدادات إشعارات iPhone.'
+                : 'لم تمنح الإذن لإرسال الإشعارات.');
+        }
+
+        // Keep subscribe() directly after the permission result; iOS requires
+        // the subscription request to originate from the user's tap.
+        const subscription = existingSubscription || await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeVapidPublicKey(pushPublicKey)
+        });
+
+        await registerBackgroundPush(subscription);
+        const testResult = await callPushApi({
+            action: 'test',
+            deviceToken: getPushDeviceToken()
+        });
+        if (!testResult.accepted) {
+            throw new Error('تم تسجيل الجهاز لكن خدمة الإرسال لم تؤكد الاختبار.');
+        }
+        setNotificationStatus('تم إرسال اختبار Web Push عبر الخادم. تحقق من شاشة القفل ومركز الإشعارات.', false);
+    }
+
     if (notifBtn) {
         notifBtn.addEventListener('click', async () => {
-            if (typeof Notification === 'undefined') {
-                updateNotifButton();
-                return;
-            }
-
             notifBtn.disabled = true;
-            setNotificationStatus('جارٍ تفعيل الإشعارات والتحقق من وصولها…', false);
+            setNotificationStatus('جارٍ تفعيل إشعارات الخلفية والتحقق من وصولها…', false);
 
             try {
-                // Invoke the permission prompt directly from the user's click gesture.
-                const permission = Notification.permission === 'default'
-                    ? await Notification.requestPermission()
-                    : Notification.permission;
-
-                updateNotifButton();
-                if (permission !== 'granted') {
-                    setNotificationStatus(
-                        permission === 'denied'
-                            ? 'لم يُمنح الإذن. اسمح بالإشعارات من إعدادات الموقع ثم أعد المحاولة.'
-                            : 'لم يتم تفعيل الإشعارات.',
-                        true
-                    );
-                    return;
-                }
-
-                const result = await showNotification(
-                    'حيز — الإشعارات تعمل',
-                    'هذا إشعار تجريبي من حيز. ستصلك إشعارات عند انتهاء جلسة التركيز والاستراحة.',
-                    { tag: 'hayyiz-notification-test-' + Date.now(), renotify: true }
-                );
-
-                if (result.ok) {
-                    setNotificationStatus('تم إرسال الإشعار التجريبي. تحقق من إشعارات النظام.', false);
-                } else {
-                    setNotificationStatus('مُنح الإذن، لكن تعذر إرسال الإشعار. تحقق من إعدادات إشعارات النظام.', true);
-                }
+                await enableBackgroundPushFromUserGesture();
             } catch (error) {
-                console.warn('[Hayyiz] تعذر تفعيل إشعارات النظام:', error);
-                setNotificationStatus('حدث خطأ أثناء تفعيل الإشعارات. تحقق من إعدادات المتصفح.', true);
+                console.warn('[Hayyiz] فشل تفعيل Web Push:', error);
+                const message = error && error.message ? error.message : 'تعذر تفعيل إشعارات الخلفية.';
+                setNotificationStatus(message, true);
+
+                // Keep the in-app/system foreground notification as a fallback.
+                if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                    const result = await showNotification(
+                        'حيز — اختبار التنبيه المحلي',
+                        'هذا تنبيه محلي. لإشعارات الخلفية على iPhone افتح نسخة حيز المثبتة من الشاشة الرئيسية.',
+                        { tag: 'hayyiz-local-notification-test-' + Date.now(), renotify: true }
+                    );
+                    if (result.ok && !isIOSDevice()) {
+                        setNotificationStatus(message + ' تم إرسال تنبيه محلي بديل، لكنه لا يثبت عمل الخلفية.', true);
+                    }
+                }
             } finally {
+                notifBtn.disabled = false;
                 updateNotifButton();
             }
         });
@@ -1164,6 +1329,17 @@ document.addEventListener('DOMContentLoaded', () => {
         updateNotifButton();
         window.addEventListener('focus', updateNotifButton);
     }
+
+    // Prepare Push API configuration before the user taps Enable. The VAPID
+    // public key is public; the private key and dispatcher token stay in Vault.
+    window.addEventListener('load', () => {
+        if (!navigator.serviceWorker) return;
+        pushRegistrationPromise = navigator.serviceWorker.ready;
+        preparePushRuntime().catch(error => {
+            console.warn('[Hayyiz] تعذر تهيئة Web Push:', error);
+            setNotificationStatus('خدمة الإشعارات الخلفية غير متاحة حاليًا. أعد تحميل الصفحة بعد نشر تحديث الخدمة.', true);
+        });
+    });
 
     // ========== Initialization ==========
     initContextFromParamsAndStorage();
