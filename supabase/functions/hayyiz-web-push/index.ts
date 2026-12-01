@@ -7,7 +7,43 @@ const APP_ORIGIN = "https://hayyze.pages.dev";
 const VAPID_SUBJECT = "https://hayyze.pages.dev/about.html";
 const DEVICE_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const HEX_HASH_RE = /^[0-9a-f]{64}$/;
+
 const encoder = new TextEncoder();
+
+// Supabase's hosted Edge Runtime currently runs Deno 2.1, which predates
+// Uint8Array.fromBase64()/toBase64(). The Web Push JSR package uses those
+// standard methods, so provide compatible base64/base64url implementations.
+const Uint8ArrayCompat = Uint8Array as unknown as {
+  fromBase64?: (input: string, options?: { alphabet?: string; lastChunkHandling?: string }) => Uint8Array;
+};
+if (typeof Uint8ArrayCompat.fromBase64 !== "function") {
+  Object.defineProperty(Uint8Array, "fromBase64", {
+    configurable: true,
+    value(input: string, options?: { alphabet?: string }) {
+      const alphabet = options?.alphabet || "base64";
+      let normalized = input.replace(/\\s/g, "");
+      if (alphabet === "base64url") normalized = normalized.replace(/-/g, "+").replace(/_/g, "/");
+      normalized += "=".repeat((4 - normalized.length % 4) % 4);
+      const binary = atob(normalized);
+      const output = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) output[i] = binary.charCodeAt(i);
+      return output;
+    },
+  });
+}
+if (typeof Uint8Array.prototype.toBase64 !== "function") {
+  Object.defineProperty(Uint8Array.prototype, "toBase64", {
+    configurable: true,
+    value(options?: { alphabet?: string; omitPadding?: boolean }) {
+      let binary = "";
+      for (const byte of this as Uint8Array) binary += String.fromCharCode(byte);
+      let encoded = btoa(binary);
+      if (options?.alphabet === "base64url") encoded = encoded.replace(/\\+/g, "-").replace(/\\//g, "_");
+      if (options?.omitPadding) encoded = encoded.replace(/=+$/g, "");
+      return encoded;
+    },
+  });
+}
 
 if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
   throw new Error("Supabase server credentials are not configured.");
