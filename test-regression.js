@@ -5,6 +5,7 @@ const commonJs = fs.readFileSync('./common.js', 'utf8');
 const gpaJs = fs.readFileSync('./gpa.js', 'utf8');
 const calcJs = fs.readFileSync('./calculator.js', 'utf8');
 const pomodoroJs = fs.readFileSync('./pomodoro.js', 'utf8');
+const pomodoroHtml = fs.readFileSync('./pomodoro.html', 'utf8');
 const todoJs = fs.readFileSync('./todo.js', 'utf8');
 const notesJs = fs.readFileSync('./notes.js', 'utf8');
 const habitsJs = fs.readFileSync('./habits.js', 'utf8');
