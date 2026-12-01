@@ -147,7 +147,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function renderSetup() {
         document.getElementById('student-quick-setup')?.remove();
         if (hayyizGetTodos().length || hayyizStorage.getItem('hayyiz-setup-dismissed') === 'yes') return;
-        const summary = document.getElementById('summary-content'); if (!summary) return;
+        const summary = document.getElementById('summary-content');
+        const setupHost = document.getElementById('student-quick-setup-host') || summary;
+        if (!setupHost) return;
         const section = node('section', '', 'card planning-setup'); section.id = 'student-quick-setup';
         section.appendChild(node('h3', 'ابدأ يومك بثلاث خطوات بسيطة'));
         section.appendChild(node('p', 'مادة، ومهمة حقيقية، ووقتك المتاح. يمكنك البدء دون حساب.'));
@@ -169,8 +171,13 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const task = { id: hayyizGenerateId(), text: taskTitle, subjectId: sub.id, priority: 'medium', completed: false, created: Date.now(), updated: Date.now() };
             hayyizSaveTodos(hayyizGetTodos().concat(task));
             if (typeof hayyizUploadItem === 'function') hayyizUploadItem('todos', task.id, task);
+            // Reveal the day dashboard after the first task is saved so the next
+            // action and remaining-time controls are visible in the new-user flow.
+            const dayDashboard = document.querySelector('.home-daily-details');
+            if (dayDashboard) dayDashboard.open = true;
             hayyizTrackPlanningEvent('first_plan'); hayyizNotifyPlanningChanged();
-            document.getElementById('planning-feedback').textContent = 'خطتك جاهزة. ابدأ المهمة من زر جلسة التركيز.';
+            const feedback = document.getElementById('planning-feedback');
+            if (feedback) feedback.textContent = 'خطتك جاهزة. ابدأ المهمة من زر جلسة التركيز.';
         });
         section.appendChild(form); summary.prepend(section);
     }
