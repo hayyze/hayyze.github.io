@@ -45,13 +45,18 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         const write = previous.catch(() => {}).then(async () => {
             if (!currentRequest(user, epoch, scope)) return { error: { message: 'Account changed' } };
             let didStartWrite = false;
-            const result = await executeWithBackoff(() => {
+            let result = await executeWithBackoff(() => {
                 if (!currentRequest(user, epoch, scope)) return Promise.resolve({ error: { message: 'Account changed' } });
                 if (isWriteCurrent && !isWriteCurrent()) return Promise.resolve({ skipped: true });
                 publishSyncStatus(tool, 'syncing');
                 didStartWrite = true;
                 return supabaseClient.from('sync_items').upsert(copy, { onConflict: 'user_id,tool,item_id' });
             });
+            // A newer local operation may supersede this write while its network response is pending.
+            // Re-check after the await so a stale success cannot confirm the delete or advance lastSyncTime.
+            if (currentRequest(user, epoch, scope) && isWriteCurrent && !isWriteCurrent()) {
+                result = { skipped: true };
+            }
             if (currentRequest(user, epoch, scope)) {
                 if (result && result.skipped) {
                     if (didStartWrite) publishSyncStatus(tool, 'local');
