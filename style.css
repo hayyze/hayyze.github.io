@@ -3568,11 +3568,9 @@ html.theme-dark .notes-dropdowns select {
 }
 
 .home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
-    align-items: center;
-    gap: clamp(28px, 5vw, 64px);
-    padding: 24px 0 48px;
+    display: block;
+    padding: 24px 0 42px;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .home-hero-copy {
@@ -3632,75 +3630,6 @@ html.theme-dark .notes-dropdowns select {
     margin: 16px 0 0;
     color: var(--color-text-muted);
     font-size: 0.82rem;
-}
-
-.home-start-panel {
-    padding: 25px 26px 22px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-top: 3px solid var(--color-primary);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-}
-
-.home-start-kicker {
-    margin: 0 0 5px;
-    color: var(--color-accent);
-    font-size: 0.8rem;
-    font-weight: 800;
-}
-
-.home-start-panel h2 {
-    margin: 0 0 18px;
-    color: var(--color-text);
-    font-size: 1.35rem;
-    line-height: 1.5;
-}
-
-.home-start-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.home-start-list li {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: 12px;
-    align-items: start;
-    padding: 13px 0;
-    border-top: 1px solid var(--color-border);
-}
-
-.home-step-number,
-.home-tool-number {
-    color: var(--color-accent);
-    font-size: 0.82rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.home-step-title {
-    color: var(--color-text);
-    font-size: 1rem;
-    font-weight: 800;
-    text-decoration: none;
-}
-
-.home-step-title:hover {
-    color: var(--color-primary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.home-start-list p {
-    margin: 3px 0 0;
-    color: var(--color-text-secondary);
-    font-size: 0.85rem;
-    line-height: 1.65;
 }
 
 .home-primary-tools,
@@ -3981,17 +3910,7 @@ html.theme-dark .notes-dropdowns select {
 
 @media (max-width: 900px) {
     .home-hero {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 25px;
         padding-top: 12px;
-    }
-
-    .home-hero-copy {
-        max-width: 760px;
-    }
-
-    .home-start-panel {
-        max-width: 760px;
     }
 
     .home-tool-steps {
@@ -4043,9 +3962,6 @@ html.theme-dark .notes-dropdowns select {
         text-align: center;
     }
 
-    .home-start-panel {
-        padding: 20px;
-    }
 
     .home-section-heading {
         display: block;
