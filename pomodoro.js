@@ -382,6 +382,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let pushConfigPromise = null;
     let pushRegistrationPromise = null;
     let preparedPushRegistration = null;
+    let pushMutationQueue = Promise.resolve();
+
+    function enqueuePushMutation(payload) {
+        const request = pushMutationQueue.catch(() => {}).then(() => callPushApi(payload));
+        pushMutationQueue = request;
+        return request;
+    }
     let preparedPushSubscription = null;
 
     function isIOSDevice() {
@@ -483,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const breakMinutes = Math.max(1, Math.min(60, parseInt(breakInput?.value || '5', 10) || 5));
 
         try {
-            await callPushApi({
+            await enqueuePushMutation({
                 action: 'schedule',
                 deviceToken: getPushDeviceToken(),
                 sessionId,
@@ -506,7 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function cancelBackgroundNotification(sessionId) {
         if (pushDeviceStorage.getItem(PUSH_ENABLED_KEY) !== '1') return;
         const token = getPushDeviceToken();
-        callPushApi({ action: 'cancel', deviceToken: token, sessionId: sessionId || null })
+        enqueuePushMutation({ action: 'cancel', deviceToken: token, sessionId: sessionId || null })
             .catch(error => console.warn('[Hayyiz] تعذر إلغاء إشعار الخلفية:', error));
         pushDeviceStorage.removeItem(PUSH_ACTIVE_SESSION_KEY);
     }
