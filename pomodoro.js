@@ -378,6 +378,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let pushPublicKey = null;
     let pushConfigPromise = null;
     let pushRegistrationPromise = null;
+    let preparedPushRegistration = null;
+    let preparedPushSubscription = null;
 
     function isIOSDevice() {
         return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -444,7 +446,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw error;
                 });
         }
-        return Promise.all([pushRegistrationPromise, pushConfigPromise]);
+
+        // Resolve the registration and any existing subscription before the
+        // user taps Enable. iOS requires subscribe() to follow user activation.
+        return Promise.all([pushRegistrationPromise, pushConfigPromise]).then(async ([registration]) => {
+            preparedPushRegistration = registration;
+            preparedPushSubscription = registration.pushManager
+                ? await registration.pushManager.getSubscription()
+                : null;
+            return registration;
+        });
     }
 
     async function registerBackgroundPush(subscription) {
@@ -1258,20 +1269,17 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error('هذا المتصفح لا يدعم Web Push. سيعمل التنبيه المحلي فقط أثناء بقاء الصفحة نشطة.');
         }
 
-        // These promises are prepared on page load so that the Push API call
-        // immediately follows the permission prompt within this click handler.
-        if (!pushRegistrationPromise || !pushPublicKey) {
+        // Everything required for subscribe() is preloaded before the tap.
+        // Do not await a network request between permission and PushManager.subscribe().
+        const registration = preparedPushRegistration;
+        if (!registration || !registration.pushManager || !pushPublicKey) {
             throw new Error('خدمة الإشعارات لم تجهز بعد. أعد تحميل صفحة المؤقت ثم جرّب مرة أخرى.');
         }
-        const registration = await pushRegistrationPromise;
-        if (!registration.pushManager) {
-            throw new Error('مدير الإشعارات الخلفية غير متاح في هذا المتصفح.');
-        }
 
-        const existingSubscription = await registration.pushManager.getSubscription();
-        const permission = Notification.permission === 'default'
-            ? await Notification.requestPermission()
-            : Notification.permission;
+        const permissionRequest = Notification.permission === 'default'
+            ? Notification.requestPermission()
+            : Promise.resolve(Notification.permission);
+        const permission = await permissionRequest;
 
         if (permission !== 'granted') {
             throw new Error(permission === 'denied'
@@ -1279,12 +1287,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'لم تمنح الإذن لإرسال الإشعارات.');
         }
 
-        // Keep subscribe() directly after the permission result; iOS requires
-        // the subscription request to originate from the user's tap.
-        const subscription = existingSubscription || await registration.pushManager.subscribe({
+        // This is the first asynchronous Push API operation after permission.
+        const subscription = preparedPushSubscription || await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: decodeVapidPublicKey(pushPublicKey)
         });
+        preparedPushSubscription = subscription;
 
         await registerBackgroundPush(subscription);
         const testResult = await callPushApi({
@@ -1333,7 +1341,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Prepare Push API configuration before the user taps Enable. The VAPID
     // public key is public; the private key and dispatcher token stay in Vault.
     window.addEventListener('load', () => {
-        if (!navigator.serviceWorker) return;
+        if (!navigator.serviceWorker || !('PushManager' in window)) return;
         pushRegistrationPromise = navigator.serviceWorker.ready;
         preparePushRuntime().catch(error => {
             console.warn('[Hayyiz] تعذر تهيئة Web Push:', error);
