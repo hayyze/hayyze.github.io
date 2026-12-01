@@ -3558,3 +3558,528 @@ html.theme-dark .notes-dropdowns select {
         gap: 0.9rem 1.1rem;
     }
 }
+
+
+
+/* ===================== الصفحة الرئيسية: مسار دراسي واضح ===================== */
+.home-main {
+    max-width: 1120px;
+    padding-top: 42px;
+}
+
+.home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+    align-items: center;
+    gap: clamp(28px, 5vw, 64px);
+    padding: 24px 0 48px;
+}
+
+.home-hero-copy {
+    max-width: 680px;
+}
+
+.home-eyebrow {
+    margin: 0 0 10px;
+    color: var(--color-accent);
+    font-size: 0.86rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}
+
+.home-title {
+    margin: 0 0 18px;
+    color: var(--color-text);
+    font-size: clamp(2rem, 4.2vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.035em;
+}
+
+.home-title span {
+    color: var(--color-primary);
+}
+
+.home-lead {
+    max-width: 620px;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 1.08rem;
+    line-height: 1.95;
+}
+
+.home-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 26px;
+}
+
+.home-text-link {
+    color: var(--color-primary);
+    font-size: 0.93rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.home-text-link:hover {
+    color: var(--color-accent);
+}
+
+.home-hero-note {
+    margin: 16px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+}
+
+.home-start-panel {
+    padding: 25px 26px 22px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-primary);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.home-start-kicker {
+    margin: 0 0 5px;
+    color: var(--color-accent);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.home-start-panel h2 {
+    margin: 0 0 18px;
+    color: var(--color-text);
+    font-size: 1.35rem;
+    line-height: 1.5;
+}
+
+.home-start-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-start-list li {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 13px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.home-step-number,
+.home-tool-number {
+    color: var(--color-accent);
+    font-size: 0.82rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-step-title {
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.home-step-title:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.home-start-list p {
+    margin: 3px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.65;
+}
+
+.home-primary-tools,
+.home-more-tools,
+.home-faq {
+    margin-top: 42px;
+}
+
+.home-section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 18px;
+}
+
+.home-section-heading .home-eyebrow {
+    margin-bottom: 4px;
+}
+
+.home-section-heading h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 1.55rem;
+    line-height: 1.45;
+}
+
+.home-section-heading > p {
+    max-width: 420px;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+
+.home-tool-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-tool-step {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    padding: 22px 20px;
+    background: transparent;
+}
+
+.home-tool-step + .home-tool-step {
+    border-right: 1px solid var(--color-border);
+}
+
+.home-tool-copy h3 {
+    margin: 0 0 7px;
+    color: var(--color-text);
+    font-size: 1.12rem;
+    font-weight: 800;
+}
+
+.home-tool-copy p {
+    min-height: 78px;
+    margin: 0 0 13px;
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+    line-height: 1.8;
+}
+
+.home-tool-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.home-tool-link span {
+    transition: transform var(--transition);
+}
+
+.home-tool-link:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.home-tool-link:hover span {
+    transform: translateX(-3px);
+}
+
+.home-daily-section {
+    margin-top: 30px;
+}
+
+.home-daily-details {
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.home-daily-details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 22px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.home-daily-details > summary::-webkit-details-marker,
+.home-faq-item > summary::-webkit-details-marker {
+    display: none;
+}
+
+.home-daily-details > summary::marker,
+.home-faq-item > summary::marker {
+    content: "";
+}
+
+.home-daily-details > summary > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.home-daily-details > summary strong {
+    color: var(--color-text);
+    font-size: 1.02rem;
+}
+
+.home-daily-details > summary small {
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+}
+
+.home-daily-toggle {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.home-daily-toggle::after {
+    content: " +";
+    color: var(--color-accent);
+    font-size: 1.1rem;
+}
+
+.home-daily-details[open] .home-daily-toggle::after {
+    content: " −";
+}
+
+.home-daily-content {
+    padding: 4px 22px 18px;
+    border-top: 1px solid var(--color-border);
+}
+
+.home-daily-content .dash-focus-wrap {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 12px;
+}
+
+.home-resource-groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding: 20px 0 22px;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-resource-group h3 {
+    margin: 0 0 12px;
+    color: var(--color-text);
+    font-size: 0.98rem;
+    font-weight: 800;
+}
+
+.home-resource-group ul {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-resource-group a {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    text-decoration: none;
+    text-underline-offset: 3px;
+}
+
+.home-resource-group a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+.home-about-note {
+    margin-top: 42px;
+    padding: 20px 23px;
+    background: var(--color-surface-alt);
+    border-right: 3px solid var(--color-accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.home-about-note h2 {
+    margin: 0 0 5px;
+    color: var(--color-text);
+    font-size: 1.05rem;
+}
+
+.home-about-note p {
+    max-width: 850px;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.8;
+}
+
+.home-faq .home-section-heading {
+    align-items: center;
+}
+
+.home-faq-list {
+    border-top: 1px solid var(--color-border);
+}
+
+.home-faq-item {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-faq-item > summary {
+    position: relative;
+    padding: 16px 2px;
+    padding-left: 30px;
+    color: var(--color-text);
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.home-faq-item > summary::after {
+    content: "+";
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    color: var(--color-primary);
+    font-size: 1.2rem;
+    font-weight: 400;
+    transform: translateY(-50%);
+}
+
+.home-faq-item[open] > summary::after {
+    content: "−";
+}
+
+.home-faq-item > p {
+    max-width: 900px;
+    margin: -2px 0 17px;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.9;
+}
+
+.home-faq-item > p a {
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .home-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 25px;
+        padding-top: 12px;
+    }
+
+    .home-hero-copy {
+        max-width: 760px;
+    }
+
+    .home-start-panel {
+        max-width: 760px;
+    }
+
+    .home-tool-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-tool-step {
+        padding: 18px 4px;
+    }
+
+    .home-tool-step + .home-tool-step {
+        border-right: 0;
+        border-top: 1px solid var(--color-border);
+    }
+
+    .home-tool-copy p {
+        min-height: 0;
+        max-width: 620px;
+    }
+}
+
+@media (max-width: 640px) {
+    .home-main {
+        padding-top: 25px;
+    }
+
+    .home-hero {
+        padding-bottom: 30px;
+    }
+
+    .home-title {
+        font-size: clamp(1.9rem, 8vw, 2.55rem);
+    }
+
+    .home-lead {
+        font-size: 0.98rem;
+    }
+
+    .home-hero-actions {
+        align-items: stretch;
+        gap: 13px;
+    }
+
+    .home-hero-actions .btn {
+        width: 100%;
+    }
+
+    .home-hero-actions .home-text-link {
+        text-align: center;
+    }
+
+    .home-start-panel {
+        padding: 20px;
+    }
+
+    .home-section-heading {
+        display: block;
+    }
+
+    .home-section-heading > p {
+        margin-top: 8px;
+    }
+
+    .home-section-heading h2 {
+        font-size: 1.35rem;
+    }
+
+    .home-resource-groups {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .home-daily-details > summary {
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .home-daily-content {
+        padding: 2px 12px 14px;
+    }
+
+    .home-daily-toggle {
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    .home-faq .home-section-heading .home-text-link {
+        display: inline-block;
+        margin-top: 10px;
+    }
+}
