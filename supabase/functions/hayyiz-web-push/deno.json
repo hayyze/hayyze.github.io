@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "web-push": "npm:web-push@4.0.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.118.0"
+  }
+}
