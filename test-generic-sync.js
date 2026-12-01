@@ -24,6 +24,8 @@ global.localStorage = {
 let currentUser = null;
 let mockDb = [];
 let failNextUpsert = 0;
+let onNextUpsertFailure = null;
+let nextUpsertFailureMessage = null;
 let deferNextUpsert = null;
 let lastReadUsedIncremental = null;
 let delayedGetUserResponses = [];
@@ -65,7 +67,14 @@ function createMockQuery() {
             if (mockDb === null) return { error: { message: 'Network Error' } };
             if (failNextUpsert > 0) {
                 failNextUpsert--;
-                return { error: { message: 'Write rejected' } };
+                if (onNextUpsertFailure) {
+                    const notifyFailure = onNextUpsertFailure;
+                    onNextUpsertFailure = null;
+                    notifyFailure();
+                }
+                const message = nextUpsertFailureMessage || 'Write rejected';
+                nextUpsertFailureMessage = null;
+                return { error: { message } };
             }
             const list = Array.isArray(payloads) ? payloads : [payloads];
             list.forEach(payload => {
@@ -554,6 +563,27 @@ async function runTests() {
     assert(collectionMarkerAfterA.operationId === collectionOperationB && collectionMarkerAfterA.synced === true && localStorage.getItem('hayyiz-sync-last-time-notes') === collectionLastSyncAfterB, 'Scenario 13: Skipped collection batch cannot change local confirmation or lastSyncTime');
     assert(hayyizGetSyncStatus('notes').state !== 'syncing', 'Scenario 13: Skipped collection delete does not leave the tool in syncing state');
     Date.now = realNowForOrdering;
+
+    // SCENARIO 14: A Retry Becomes Stale While Waiting After a Network Failure
+    console.log('\n--- SCENARIO 14: Stale Tombstone During Retry Backoff ---');
+    mockDb = [];
+    localStorage.clear();
+    localStorage.setItem('hayyiz-notes', JSON.stringify([]));
+    localStorage.setItem('hayyiz-sync-last-time-notes', 'before-retry');
+    failNextUpsert = 1;
+    nextUpsertFailureMessage = 'Network Error';
+    let notifyFirstFailure;
+    const firstFailureObserved = new Promise(resolve => { notifyFirstFailure = resolve; });
+    onNextUpsertFailure = notifyFirstFailure;
+    const retryingDelete = hayyizDeleteRemoteItem('notes', 'n_retry_stale', { id: 'n_retry_stale', title: 'حذف A' });
+    await firstFailureObserved;
+    const staleRetryOperation = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_retry_stale'].operationId;
+    hayyizRecordLocalDelete('notes', 'n_retry_stale', Date.now() + 1, { id: 'n_retry_stale', title: 'حذف B' });
+    const latestRetryEntry = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_retry_stale'];
+    const retryResult = await retryingDelete;
+    assert(retryResult && retryResult.skipped && latestRetryEntry.operationId !== staleRetryOperation, 'Scenario 14: Network retry is skipped after a newer local delete supersedes it');
+    assert(hayyizGetSyncStatus('notes').state !== 'syncing', 'Scenario 14: Stale retry does not leave the tool in syncing state');
+    assert(localStorage.getItem('hayyiz-sync-last-time-notes') === 'before-retry' && JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_retry_stale'].operationId === latestRetryEntry.operationId, 'Scenario 14: Skipped retry does not update lastSyncTime or replace the latest operation');
 
     console.log(`\n===================================`);
     console.log(`TEST SUITE RESULTS: ${passed} Passed, ${failed} Failed`);

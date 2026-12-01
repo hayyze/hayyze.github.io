@@ -44,14 +44,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         const previous = remoteWriteQueues.get(key) || Promise.resolve();
         const write = previous.catch(() => {}).then(async () => {
             if (!currentRequest(user, epoch, scope)) return { error: { message: 'Account changed' } };
+            let didStartWrite = false;
             const result = await executeWithBackoff(() => {
                 if (!currentRequest(user, epoch, scope)) return Promise.resolve({ error: { message: 'Account changed' } });
                 if (isWriteCurrent && !isWriteCurrent()) return Promise.resolve({ skipped: true });
                 publishSyncStatus(tool, 'syncing');
+                didStartWrite = true;
                 return supabaseClient.from('sync_items').upsert(copy, { onConflict: 'user_id,tool,item_id' });
             });
-            if (currentRequest(user, epoch, scope) && !(result && result.skipped)) {
-                publishSyncStatus(tool, result && !result.error ? 'synced' : 'error');
+            if (currentRequest(user, epoch, scope)) {
+                if (result && result.skipped) {
+                    if (didStartWrite) publishSyncStatus(tool, 'local');
+                } else {
+                    publishSyncStatus(tool, result && !result.error ? 'synced' : 'error');
+                }
             }
             return result;
         });
