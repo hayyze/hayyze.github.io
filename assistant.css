@@ -3,3 +3,39 @@
 .assistant-proposal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .assistant-proposal-actions .btn{font-size:.82rem;padding:8px 12px}
 .assistant-proposal-actions .btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* لغة حيز المشتركة: مقدمة مباشرة وواجهة أقل ازدحامًا. */
+.assistant-intro {
+    padding: 30px 0 20px;
+    text-align: start;
+}
+
+.assistant-intro h1 {
+    color: var(--color-text);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.assistant-intro p {
+    margin: 0;
+    line-height: 1.9;
+}
+
+.assistant-card {
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.assistant-privacy {
+    padding: 10px 14px;
+    background: transparent;
+    border: 0;
+    border-right: 2px solid var(--color-accent);
+    border-radius: 0;
+}
+
+@media (max-width: 600px) {
+    .assistant-intro {
+        padding: 22px 0 16px;
+    }
+}
