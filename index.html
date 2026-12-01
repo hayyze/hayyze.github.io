@@ -89,45 +89,40 @@
 
     <script src="/legacy-domain-redirect.js"></script>
 </head>
-<body class="theme-light">
+<body class="theme-light home-page">
 <header class="navbar">
     <div class="container nav-container">
         <a href="index.html" class="logo">
-            <div class="logo-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></div>
             <span class="logo-text">حيز</span>
         </a>
         <button class="menu-toggle" id="menu-toggle" aria-label="فتح القائمة" aria-expanded="false" aria-controls="nav-links"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
                 <nav class="nav-links" id="nav-links">
-            <a href="index.html" class="nav-btn active"><i class="fa-solid fa-house" aria-hidden="true"></i> الرئيسية</a>
+            <a href="index.html" class="nav-btn active" aria-current="page">الرئيسية</a>
             <div class="nav-dropdown">
-                <button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">
-                    <i class="fa-solid fa-toolbox" aria-hidden="true"></i> الأدوات <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-                </button>
+                <button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">الأدوات</button>
                 <div class="nav-dropdown-menu">
-                    <a href="pomodoro.html" class="dropdown-item"><i class="fa-solid fa-clock" aria-hidden="true"></i> المؤقت</a>
-                    <a href="todo.html" class="dropdown-item"><i class="fa-solid fa-list-check" aria-hidden="true"></i> المهام</a>
-                    <a href="study-planner.html" class="dropdown-item"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> منظم المذاكرة</a>
-                    <a href="workspaces.html" class="dropdown-item"><i class="fa-solid fa-people-group" aria-hidden="true"></i> المساحات المتزامنة</a>
-                    <a href="subject.html" class="dropdown-item"><i class="fa-solid fa-book" aria-hidden="true"></i> المواد</a>
-                    <a href="gpa.html" class="dropdown-item"><i class="fa-solid fa-calculator" aria-hidden="true"></i> حاسبة المعدل</a>
-                    <a href="notes.html" class="dropdown-item"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i> الملاحظات</a>
-                    <a href="habits.html" class="dropdown-item"><i class="fa-solid fa-fire" aria-hidden="true"></i> العادات</a>
-                    <a href="calculator.html" class="dropdown-item"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> تقويم الطالب</a>
-                    <a href="game.html" class="dropdown-item"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> لعبة الحروف</a>
+                    <a href="pomodoro.html" class="dropdown-item">مؤقّت التركيز</a>
+                    <a href="todo.html" class="dropdown-item">المهام</a>
+                    <a href="study-planner.html" class="dropdown-item">منظّم المذاكرة</a>
+                    <a href="workspaces.html" class="dropdown-item">المساحات المتزامنة</a>
+                    <a href="subject.html" class="dropdown-item">المواد الدراسية</a>
+                    <a href="gpa.html" class="dropdown-item">حاسبة المعدل</a>
+                    <a href="notes.html" class="dropdown-item">الملاحظات</a>
+                    <a href="habits.html" class="dropdown-item">العادات</a>
+                    <a href="calculator.html" class="dropdown-item">تقويم الطالب</a>
+                    <a href="game.html" class="dropdown-item">لعبة الحروف</a>
                 </div>
             </div>
-            <a href="assistant.html" class="nav-btn"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> المساعد الذكي</a>
-            <a href="blog.html" class="nav-btn"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> المدونة</a>
+            <a href="assistant.html" class="nav-btn">المساعد الذكي</a>
+            <a href="blog.html" class="nav-btn">المدونة</a>
             <div class="nav-dropdown">
-                <button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">
-                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i> عن حيز <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-                </button>
+                <button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">عن حيز</button>
                 <div class="nav-dropdown-menu">
-                    <a href="about.html" class="dropdown-item"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> عن حيز</a>
-                    <a href="about.html#hayyiz-backup-section" class="dropdown-item"><i class="fa-solid fa-download" aria-hidden="true"></i> النسخ الاحتياطي والاستعادة</a>
-                    <a href="contact.html" class="dropdown-item"><i class="fa-solid fa-envelope" aria-hidden="true"></i> تواصل معنا</a>
-                    <a href="privacy.html" class="dropdown-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> سياسة الخصوصية</a>
-                    <a href="terms.html" class="dropdown-item"><i class="fa-solid fa-file-contract" aria-hidden="true"></i> شروط الاستخدام</a>
+                    <a href="about.html" class="dropdown-item">عن حيز</a>
+                    <a href="about.html#hayyiz-backup-section" class="dropdown-item">النسخ الاحتياطي والاستعادة</a>
+                    <a href="contact.html" class="dropdown-item">تواصل معنا</a>
+                    <a href="privacy.html" class="dropdown-item">سياسة الخصوصية</a>
+                    <a href="terms.html" class="dropdown-item">شروط الاستخدام</a>
                 </div>
             </div>
         </nav>
@@ -139,14 +134,14 @@
 <main class="container main-content home-main">
     <section class="home-hero" aria-labelledby="home-title">
         <div class="home-hero-copy">
-            <p class="home-eyebrow">مساحة دراسية عربية مجانية</p>
-            <h1 class="home-title" id="home-title">رتّب مذاكرتك، واعرف <span>ما عليك فعله الآن.</span></h1>
-            <p class="home-lead">ابدأ بموعد اختبارك وموادك، ثم حوّل خطتك إلى مهام واضحة وجلسات تركيز. يجمع حيز هذه الخطوات في مكان واحد، من دون أن تضطر إلى التنقل بين أدوات متفرقة.</p>
+            <p class="home-eyebrow">حيز · مساحة دراسية مجانية</p>
+            <h1 class="home-title" id="home-title">خلّ مذاكرتك أوضح، <span>خطوة بخطوة.</span></h1>
+            <p class="home-lead">رتّب اختباراتك ومهامك، ثم ابدأ بما عليك اليوم. يجمع حيز أدوات الدراسة التي تحتاجها في مكان واحد، لتعرف من أين تبدأ وما الذي أنجزته.</p>
             <div class="home-hero-actions">
-                <a href="study-planner.html" class="btn btn-primary btn-lg">ابدأ بخطة مذاكرة</a>
-                <a href="todo.html" class="home-text-link">لديّ مهام جاهزة</a>
+                <a href="study-planner.html" class="btn btn-primary btn-lg">ابدأ بتنظيم مذاكرتك</a>
+                <a href="todo.html" class="home-text-link">أريد تنظيم مهامي</a>
             </div>
-            <p class="home-hero-note">يمكنك البدء بالأدوات الأساسية مباشرة من المتصفح، دون إنشاء حساب.</p>
+            <p class="home-hero-note">الأدوات الأساسية متاحة مباشرة من المتصفح، ويمكنك البدء دون حساب.</p>
         </div>
 
     </section>
@@ -154,15 +149,15 @@
     <section id="tools" class="home-primary-tools" aria-labelledby="home-tools-title">
         <div class="home-section-heading">
             <div>
-                <p class="home-eyebrow">ابدأ من هنا</p>
-                <h2 id="home-tools-title">أدواتك الأساسية للدراسة</h2>
+                <p class="home-eyebrow">ابدأ بهذه الخطوات</p>
+                <h2 id="home-tools-title">من التخطيط إلى التركيز</h2>
             </div>
-            <p>لا تحتاج إلى استخدام كل شيء. ابدأ بالخطة، ثم انتقل إلى الخطوة التالية عندما تحتاج إليها.</p>
+            <p>لا تحتاج إلى كل الأدوات دفعة واحدة. ابدأ بالتخطيط، ثم انتقل إلى المهمة وجلسة التركيز.</p>
         </div>
 
         <div class="home-tool-steps">
             <article class="home-tool-step">
-                <span class="home-tool-number">01</span>
+                <span class="home-tool-number">أولاً</span>
                 <div class="home-tool-copy">
                     <h3>منظّم المذاكرة</h3>
                     <p>أدخل موعد الاختبار والمواد والساعات المتاحة، لتحصل على توزيع واضح لوقت المذاكرة.</p>
@@ -170,7 +165,7 @@
                 </div>
             </article>
             <article class="home-tool-step">
-                <span class="home-tool-number">02</span>
+                <span class="home-tool-number">بعدها</span>
                 <div class="home-tool-copy">
                     <h3>قائمة المهام</h3>
                     <p>قسّم المطلوب إلى مهام، وحدّد أولويتها وموعدها، وتابع ما أنجزته.</p>
@@ -178,7 +173,7 @@
                 </div>
             </article>
             <article class="home-tool-step">
-                <span class="home-tool-number">03</span>
+                <span class="home-tool-number">ثم</span>
                 <div class="home-tool-copy">
                     <h3>مؤقّت التركيز</h3>
                     <p>ابدأ جلسة دراسة واستراحة، واربط وقت التركيز بالمهمة التي تعمل عليها.</p>
@@ -192,10 +187,10 @@
         <details class="home-daily-details">
             <summary>
                 <span>
-                    <strong id="home-daily-title">ملخص يومك في حيز</strong>
-                    <small>مهامك، خطتك، وقت تركيزك، والخطوة التالية المقترحة.</small>
+                    <strong id="home-daily-title">تابع يومك الدراسي</strong>
+                    <small>اعرف ما أنجزته، وما بقي عليك، وما الخطوة التالية.</small>
                 </span>
-                <span class="home-daily-toggle">افتح لوحة اليوم</span>
+                <span class="home-daily-toggle">عرض ملخص اليوم</span>
             </summary>
             <div class="home-daily-content">
                 <div id="summary-content">
@@ -222,9 +217,9 @@
         <div class="home-section-heading">
             <div>
                 <p class="home-eyebrow">عند الحاجة</p>
-                <h2 id="home-more-title">أدوات إضافية، من دون تشتيت</h2>
+                <h2 id="home-more-title">وأدوات أخرى عند الحاجة</h2>
             </div>
-            <p>هذه الأدوات تكمّل دراستك. استخدم منها ما تحتاج إليه فقط.</p>
+            <p>للتقويم والمواد والملاحظات وغيرها من الأشياء التي قد تحتاجها أثناء الدراسة.</p>
         </div>
 
         <div class="home-resource-groups">
@@ -247,7 +242,7 @@
                 </ul>
             </div>
             <div class="home-resource-group">
-                <h3>وقت الاستراحة</h3>
+                <h3>معلومات وأدوات أخرى</h3>
                 <ul>
                     <li><a href="game.html">لعبة الحروف</a></li>
                     <li><a href="about.html">تعرّف على حيز ومزاياها</a></li>
@@ -258,15 +253,14 @@
     </section>
 
     <section class="home-about-note" aria-label="عن حيز">
-        <h2>ما الذي تقدمه حيز؟</h2>
-        <p>حيز مساحة لتنظيم الدراسة وتنفيذها: تساعدك على التخطيط للاختبارات، وترتيب المهام، والتركيز، ومراجعة تقدمك. ليست منصة لشرح المناهج أو نظامًا لإدارة المدارس والفصول الدراسية.</p>
+        <h2>حيز لتنظيم الدراسة، لا لشرح الدروس</h2>
+        <p>حيز تساعدك على إدارة يومك الدراسي: من ترتيب الاختبارات والمهام إلى جلسات التركيز ومراجعة ما أنجزته. لا تقدّم شروحًا للمناهج، ولا تدير الفصول أو المدارس.</p>
     </section>
 
     <section class="home-faq" aria-labelledby="home-faq-title">
         <div class="home-section-heading">
             <div>
-                <p class="home-eyebrow">معلومات مهمة</p>
-                <h2 id="home-faq-title">أسئلة تتكرر</h2>
+                <h2 id="home-faq-title">أسئلة قد تخطر ببالك</h2>
             </div>
             <a href="about.html" class="home-text-link">معلومات أكثر عن حيز</a>
         </div>
