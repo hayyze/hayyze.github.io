@@ -19,6 +19,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function button(text, primary) { const el = node('button', text, 'btn ' + (primary ? 'btn-primary' : 'btn-secondary')); el.type = 'button'; return el; }
     function message(form) { const el = node('p', '', 'planning-message'); el.setAttribute('role', 'status'); form.appendChild(el); return el; }
     function render() {
+        const dailyPanel = document.querySelector('.home-daily-details');
+        if (dailyPanel && dailyPanel.dataset.initialized !== 'yes') {
+            if (hayyizGetTodos().length > 0) dailyPanel.open = true;
+            dailyPanel.dataset.initialized = 'yes';
+        }
         const host = document.getElementById('day-planning-controls');
         if (!host) return;
         host.replaceChildren();
