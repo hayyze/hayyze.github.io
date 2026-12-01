@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const edge = fs.readFileSync('./supabase/functions/hayyiz-web-push/index.ts', 'utf8');
 const worker = fs.readFileSync('./sw.js', 'utf8');
 const timer = fs.readFileSync('./pomodoro.js', 'utf8');
-const migration = fs.readFileSync('./supabase/migrations/20261201120000_hayyiz_web_push.sql', 'utf8');
+const migration = fs.readFileSync('./supabase/migrations/20261201091451_hayyiz_web_push.sql', 'utf8');
 
 assert.match(edge, /jsr:@daaku\/webpush@0\.2\.0/, 'Edge Function uses a pinned WebCrypto-native Web Push library');
 assert.match(edge, /hayyiz_read_web_push_config/, 'Edge Function reads server-side VAPID configuration from Vault');
