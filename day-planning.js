@@ -179,7 +179,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const feedback = document.getElementById('planning-feedback');
             if (feedback) feedback.textContent = 'خطتك جاهزة. ابدأ المهمة من زر جلسة التركيز.';
         });
-        section.appendChild(form); summary.prepend(section);
+        section.appendChild(form); setupHost.appendChild(section);
     }
     document.addEventListener('DOMContentLoaded', render);
     window.addEventListener('hayyiz:summary-rendered', render);
