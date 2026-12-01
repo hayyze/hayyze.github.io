@@ -517,6 +517,7 @@ async function runTests() {
     const authRaceMarkerAfterA = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_auth_order'];
     assert(delayedAResult && delayedAResult.skipped && mockDb.find(r => r.item_id === 'n_auth_order').deleted_at === new Date(authRaceTimeB).toISOString(), 'Scenario 12: Delayed individual delete is skipped and cannot overwrite the newer cloud tombstone');
     assert(authRaceMarkerAfterA.operationId === operationB && authRaceMarkerAfterA.synced === true && localStorage.getItem('hayyiz-sync-last-time-notes') === lastSyncAfterB, 'Scenario 12: Older individual delete cannot change local confirmation or lastSyncTime');
+    assert(hayyizGetSyncStatus('notes').state !== 'syncing', 'Scenario 12: Skipped individual delete does not leave the tool in syncing state');
 
     // SCENARIO 13: Older Collection Batch Queued Behind a Newer Individual Delete
     console.log('\n--- SCENARIO 13: Collection Batch Superseded by Individual Delete ---');
@@ -551,6 +552,7 @@ async function runTests() {
     const collectionMarkerAfterA = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_bulk_order'];
     assert(collectionRaceRowAfterB.deleted_at === new Date(collectionRaceTimeB).toISOString() && mockDb.find(r => r.item_id === 'n_bulk_order').deleted_at === new Date(collectionRaceTimeB).toISOString(), 'Scenario 13: Superseded collection batch cannot overwrite newer individual tombstone');
     assert(collectionMarkerAfterA.operationId === collectionOperationB && collectionMarkerAfterA.synced === true && localStorage.getItem('hayyiz-sync-last-time-notes') === collectionLastSyncAfterB, 'Scenario 13: Skipped collection batch cannot change local confirmation or lastSyncTime');
+    assert(hayyizGetSyncStatus('notes').state !== 'syncing', 'Scenario 13: Skipped collection delete does not leave the tool in syncing state');
     Date.now = realNowForOrdering;
 
     console.log(`\n===================================`);
