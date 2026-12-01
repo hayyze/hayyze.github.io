@@ -21,7 +21,7 @@ if (typeof Uint8ArrayCompat.fromBase64 !== "function") {
     configurable: true,
     value(input: string, options?: { alphabet?: string }) {
       const alphabet = options?.alphabet || "base64";
-      let normalized = input.replace(/\\s/g, "");
+      let normalized = input.replace(/\s/g, "");
       if (alphabet === "base64url") normalized = normalized.replace(/-/g, "+").replace(/_/g, "/");
       normalized += "=".repeat((4 - normalized.length % 4) % 4);
       const binary = atob(normalized);
@@ -38,7 +38,7 @@ if (typeof Uint8Array.prototype.toBase64 !== "function") {
       let binary = "";
       for (const byte of this as Uint8Array) binary += String.fromCharCode(byte);
       let encoded = btoa(binary);
-      if (options?.alphabet === "base64url") encoded = encoded.replace(/\\+/g, "-").replace(/\\//g, "_");
+      if (options?.alphabet === "base64url") encoded = encoded.replace(/\+/g, "-").replace(/\//g, "_");
       if (options?.omitPadding) encoded = encoded.replace(/=+$/g, "");
       return encoded;
     },
