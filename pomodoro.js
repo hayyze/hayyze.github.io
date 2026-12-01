@@ -361,32 +361,100 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
     }
 
-    function showNotification(title, body) {
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const NOTIFICATION_HISTORY_KEY = 'hayyiz-pomodoro-notification-history';
 
-        const options = {
+    function setNotificationStatus(message, isError) {
+        const statusEl = document.getElementById('notification-status');
+        if (!statusEl) return;
+        statusEl.textContent = message || '';
+        statusEl.classList.toggle('is-error', Boolean(isError));
+        statusEl.classList.toggle('is-success', Boolean(message) && !isError);
+    }
+
+    async function showNotification(title, body, extraOptions) {
+        if (typeof Notification === 'undefined') {
+            return { ok: false, reason: 'unsupported' };
+        }
+        if (Notification.permission !== 'granted') {
+            return { ok: false, reason: 'permission' };
+        }
+
+        const options = Object.assign({
             body: body,
             icon: './android-chrome-192x192.png',
             badge: './favicon-32x32.png',
             tag: 'hayyiz-pomodoro',
-            renotify: true,
-            silent: false
-        };
+            renotify: false,
+            silent: false,
+            data: { url: './pomodoro.html' }
+        }, extraOptions || {});
 
-        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-            navigator.serviceWorker.ready
-                .then((reg) => {
-                    if (reg && typeof reg.showNotification === 'function') {
-                        return reg.showNotification(title, options);
-                    }
-                    throw new Error('no-sw');
-                })
-                .catch(() => {
-                    try { new Notification(title, options); } catch (e) {}
-                });
-        } else {
-            try { new Notification(title, options); } catch (e) {}
+        // Service Worker notifications work in both browser tabs and installed PWAs.
+        try {
+            if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                const registration = await navigator.serviceWorker.ready;
+                if (registration && typeof registration.showNotification === 'function') {
+                    await registration.showNotification(title, options);
+                    return { ok: true, via: 'service-worker' };
+                }
+            }
+        } catch (error) {
+            console.warn('[Hayyiz] تعذر إرسال الإشعار عبر Service Worker:', error);
         }
+
+        // Browser fallback for implementations that expose Notification but not SW notifications.
+        try {
+            if (typeof Notification === 'function') {
+                new Notification(title, options);
+                return { ok: true, via: 'notification-api' };
+            }
+        } catch (error) {
+            console.warn('[Hayyiz] تعذر إرسال إشعار النظام:', error);
+        }
+
+        return { ok: false, reason: 'delivery' };
+    }
+
+    function readNotificationHistory() {
+        try {
+            const value = JSON.parse(hayyizStorage.getItem(NOTIFICATION_HISTORY_KEY) || '[]');
+            return Array.isArray(value) ? value.filter(item => typeof item === 'string').slice(-80) : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    async function notifyCompletedSession(payload, mode) {
+        if (!payload || !payload.sessionId) return false;
+
+        const notificationId = mode + ':' + String(payload.sessionId);
+        const history = readNotificationHistory();
+        if (history.includes(notificationId)) return false;
+
+        // Claim synchronously before awaiting the browser, preventing duplicate tabs from alerting twice.
+        history.push(notificationId);
+        hayyizStorage.setItem(NOTIFICATION_HISTORY_KEY, JSON.stringify(history.slice(-80)));
+
+        const isBreak = mode === 'break';
+        const title = isBreak ? 'حيز — انتهت الاستراحة' : 'حيز — انتهى وقت التركيز';
+        const body = isBreak
+            ? `انتهت الاستراحة ( ${payload.breakMin || 5} دقائق ). حان وقت العودة إلى التركيز.`
+            : (payload.isLongBreak
+                ? `أكملت 4 جلسات تركيز. خذ استراحة طويلة (${payload.breakMin} دقائق).`
+                : `أحسنت! أتممت جلسة التركيز (${payload.workMinJustDone} دقيقة). خذ استراحة (${payload.breakMin} دقائق).`);
+
+        const result = await showNotification(title, body, {
+            tag: 'hayyiz-pomodoro-' + mode + '-' + String(payload.sessionId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80),
+            renotify: false
+        });
+
+        if (!result.ok) {
+            const current = readNotificationHistory().filter(item => item !== notificationId);
+            hayyizStorage.setItem(NOTIFICATION_HISTORY_KEY, JSON.stringify(current.slice(-80)));
+            setNotificationStatus('تعذر إرسال إشعار انتهاء المؤقت. تحقق من إذن الإشعارات وإعدادات النظام.', true);
+            return false;
+        }
+        return true;
     }
 
     // ========== State Machine Persistence & Load ==========
@@ -473,12 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
             plannedSessionMinutes = null;
             const p = restored.pendingCompletionModal;
             playNotificationSound();
-            showNotification(
-                'حيز - بومودورو',
-                p.isLongBreak
-                    ? `أنت بطل! أكملت 4 جلسات تركيز. خذ راحة طويلة (${p.breakMin} د).`
-                    : `أحسنت! أتممت جلسة التركيز (${p.workMinJustDone} د). خذ استراحة (${p.breakMin} د).`
-            );
+            notifyCompletedSession(p, 'focus');
             announceSR('انتهت جلسة التركيز بنجاح');
 
             if (restored.pendingNextMode) {
@@ -498,6 +561,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (restored.pendingNextMode) {
             plannedSessionMinutes = null;
+            if (restored.pendingBreakNotification) {
+                notifyCompletedSession(restored.pendingBreakNotification, 'break');
+                announceSR('انتهت الاستراحة، حان وقت العودة إلى التركيز');
+                delete restored.pendingBreakNotification;
+            }
             if (state.mode !== restored.pendingNextMode) {
                 state.mode = restored.pendingNextMode;
                 restored.mode = restored.pendingNextMode;
@@ -619,16 +687,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (reconciled.pendingCompletionModal) {
                 const p = reconciled.pendingCompletionModal;
                 playNotificationSound();
-                showNotification(
-                    'حيز - بومودورو',
-                    p.isLongBreak
-                        ? `أنت بطل! أكملت 4 جلسات تركيز. خذ راحة طويلة (${p.breakMin} د).`
-                        : `أحسنت! أتممت جلسة التركيز (${p.workMinJustDone} د). خذ استراحة (${p.breakMin} د).`
-                );
+                notifyCompletedSession(p, 'focus');
                 announceSR('انتهت جلسة التركيز بنجاح');
                 showCompletionModal(p.workMinJustDone, p.isLongBreak, p.breakMin);
 
                 delete reconciled.pendingCompletionModal;
+                delete reconciled.pendingNextMode;
+            } else if (reconciled.pendingBreakNotification) {
+                notifyCompletedSession(reconciled.pendingBreakNotification, 'break');
+                announceSR('انتهت الاستراحة، حان وقت العودة إلى التركيز');
+                delete reconciled.pendingBreakNotification;
                 delete reconciled.pendingNextMode;
             }
             saveState();
@@ -1018,36 +1086,83 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ========== Notifications Permission Button ==========
+    // ========== Notifications Permission & Real Delivery Test ==========
     const notifBtn = document.getElementById('enable-notifications-btn');
+
     function updateNotifButton() {
         if (!notifBtn) return;
-        if (!('Notification' in window)) {
-            notifBtn.style.display = 'none';
+        if (typeof Notification === 'undefined') {
+            notifBtn.disabled = true;
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات غير مدعومة';
+            setNotificationStatus('هذا المتصفح لا يدعم إشعارات النظام.', true);
             return;
         }
-        const perm = Notification.permission;
-        if (perm === 'granted') {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> التنبيه مفعّل';
+
+        const permission = Notification.permission;
+        if (permission === 'granted') {
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> اختبار الإشعار';
+            notifBtn.disabled = false;
+            notifBtn.style.opacity = '1';
+        } else if (permission === 'denied') {
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات محظورة';
             notifBtn.disabled = true;
             notifBtn.style.opacity = '0.7';
-        } else if (perm === 'denied') {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> التنبيه مرفوض';
-            notifBtn.disabled = true;
-            notifBtn.style.opacity = '0.7';
+            setNotificationStatus('الإشعارات محظورة لهذا الموقع. غيّر الإذن من إعدادات الموقع في المتصفح أو النظام.', true);
         } else {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> تفعيل التنبيه';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> تفعيل إشعارات النهاية';
             notifBtn.disabled = false;
             notifBtn.style.opacity = '1';
         }
     }
 
     if (notifBtn) {
-        notifBtn.addEventListener('click', () => {
-            if (!('Notification' in window)) return;
-            Notification.requestPermission().then(() => updateNotifButton()).catch(() => {});
+        notifBtn.addEventListener('click', async () => {
+            if (typeof Notification === 'undefined') {
+                updateNotifButton();
+                return;
+            }
+
+            notifBtn.disabled = true;
+            setNotificationStatus('جارٍ تفعيل الإشعارات والتحقق من وصولها…', false);
+
+            try {
+                // Invoke the permission prompt directly from the user's click gesture.
+                const permission = Notification.permission === 'default'
+                    ? await Notification.requestPermission()
+                    : Notification.permission;
+
+                updateNotifButton();
+                if (permission !== 'granted') {
+                    setNotificationStatus(
+                        permission === 'denied'
+                            ? 'لم يُمنح الإذن. اسمح بالإشعارات من إعدادات الموقع ثم أعد المحاولة.'
+                            : 'لم يتم تفعيل الإشعارات.',
+                        true
+                    );
+                    return;
+                }
+
+                const result = await showNotification(
+                    'حيز — الإشعارات تعمل',
+                    'هذا إشعار تجريبي من حيز. ستصلك إشعارات عند انتهاء جلسة التركيز والاستراحة.',
+                    { tag: 'hayyiz-notification-test-' + Date.now(), renotify: true }
+                );
+
+                if (result.ok) {
+                    setNotificationStatus('تم إرسال الإشعار التجريبي. تحقق من إشعارات النظام.', false);
+                } else {
+                    setNotificationStatus('مُنح الإذن، لكن تعذر إرسال الإشعار. تحقق من إعدادات إشعارات النظام.', true);
+                }
+            } catch (error) {
+                console.warn('[Hayyiz] تعذر تفعيل إشعارات النظام:', error);
+                setNotificationStatus('حدث خطأ أثناء تفعيل الإشعارات. تحقق من إعدادات المتصفح.', true);
+            } finally {
+                updateNotifButton();
+            }
         });
+
         updateNotifButton();
+        window.addEventListener('focus', updateNotifButton);
     }
 
     // ========== Initialization ==========
