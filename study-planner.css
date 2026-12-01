@@ -921,3 +921,114 @@ body {
     .sp2-progress-fill { background: #555 !important; }
     .sp2-print-only { display: block; }
 }
+/* مواءمة منظم المذاكرة مع ألوان حيز ولغته التحريرية المشتركة. */
+:root {
+    --sp-bg: var(--color-background);
+    --sp-surface: var(--color-surface);
+    --sp-surface-secondary: var(--color-surface-alt);
+    --sp-primary: var(--color-primary);
+    --sp-primary-hover: var(--color-primary-hover);
+    --sp-accent: var(--color-accent);
+    --sp-accent-light: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    --sp-text: var(--color-text);
+    --sp-text-muted: var(--color-text-secondary);
+    --sp-border: var(--color-border);
+    --sp-border-focus: var(--color-primary);
+    --sp-success: var(--color-success);
+    --sp-success-bg: color-mix(in srgb, var(--color-success) 10%, transparent);
+    --sp-warning: var(--color-warning);
+    --sp-warning-bg: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    --sp-card-shadow: none;
+    --sp-card: var(--color-surface);
+    --sp-card-soft: var(--color-surface-alt);
+    --sp-ink: var(--color-text);
+    --sp-muted: var(--color-text-secondary);
+    --sp-line: var(--color-border);
+    --sp-accent-soft: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    --sp-ok: var(--color-success);
+    --sp-warn: var(--color-warning);
+    --sp-shadow: none;
+    --sp-radius-lg: 8px;
+    --sp-radius-md: 6px;
+    --sp-radius-sm: 5px;
+}
+
+html.theme-dark {
+    --sp-bg: var(--color-background);
+    --sp-surface: var(--color-surface);
+    --sp-surface-secondary: var(--color-surface-alt);
+    --sp-primary: var(--color-primary);
+    --sp-primary-hover: var(--color-primary-hover);
+    --sp-accent: var(--color-accent);
+    --sp-accent-light: color-mix(in srgb, var(--color-accent) 15%, transparent);
+    --sp-text: var(--color-text);
+    --sp-text-muted: var(--color-text-secondary);
+    --sp-border: var(--color-border);
+    --sp-border-focus: var(--color-primary);
+    --sp-success: var(--color-success);
+    --sp-success-bg: color-mix(in srgb, var(--color-success) 15%, transparent);
+    --sp-warning: var(--color-warning);
+    --sp-warning-bg: color-mix(in srgb, var(--color-warning) 15%, transparent);
+    --sp-card-shadow: none;
+    --sp-card: var(--color-surface);
+    --sp-card-soft: var(--color-surface-alt);
+    --sp-ink: var(--color-text);
+    --sp-muted: var(--color-text-secondary);
+    --sp-line: var(--color-border);
+    --sp-accent-soft: color-mix(in srgb, var(--color-accent) 15%, transparent);
+    --sp-ok: var(--color-success);
+    --sp-warn: var(--color-warning);
+    --sp-shadow: none;
+}
+
+body {
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font), 'Cairo', system-ui, sans-serif;
+}
+
+.sp-hero {
+    max-width: 790px;
+    margin-inline: 0;
+    padding: 2.7rem 0 1.8rem;
+    text-align: start;
+}
+
+.sp-hero-badge {
+    padding: 0 12px 0 0;
+    background: transparent;
+    border: 0;
+    border-right: 2px solid var(--color-accent);
+    border-radius: 0;
+    color: var(--color-accent);
+}
+
+.sp-hero-title {
+    color: var(--color-text);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.sp-hero-target {
+    padding: 0.6rem 0.9rem 0.6rem 0;
+    background: transparent;
+    border: 0;
+    border-right: 2px solid var(--color-border);
+    border-radius: 0;
+}
+
+.sp-hero-cta {
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+.sp-hero-cta:hover {
+    transform: none;
+}
+
+.sp-card,
+.sp2-card,
+.sp-content-section {
+    border-radius: 8px;
+    box-shadow: none;
+}
