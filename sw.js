@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.14';
+const CACHE_NAME = 'heez-v1.11.15';
 
 const ASSETS = [
   './',
@@ -211,6 +211,31 @@ self.addEventListener('fetch', (event) => {
         return offlineResponse();
       })
   );
+});
+
+// استقبال Web Push من خادم حيز. يجب عرض إشعار مرئي مباشرةً عند وصول Push.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = typeof payload.title === 'string' && payload.title
+    ? payload.title
+    : 'حيز — انتهى المؤقت';
+  const options = {
+    body: typeof payload.body === 'string' ? payload.body : 'انتهى الوقت المحدد في مؤقت حيز',
+    icon: './android-chrome-192x192.png',
+    badge: './favicon-32x32.png',
+    tag: typeof payload.tag === 'string' ? payload.tag : 'hayyiz-web-push',
+    renotify: false,
+    requireInteraction: false,
+    data: { url: typeof payload.url === 'string' ? payload.url : './pomodoro.html' }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 // دعم النقر على إشعارات بومودورو
