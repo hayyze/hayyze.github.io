@@ -1924,6 +1924,7 @@ function hayyizReconcilePomodoroValues(readOnly = false) {
         let sessionInCycle = typeof state.sessionInCycle === 'number' ? state.sessionInCycle : parseInt(hayyizStorage.getItem('hayyiz-session-in-cycle') || '0', 10);
         let sessionId = state.sessionId || null;
         let pendingCompletionModal = state.pendingCompletionModal || null;
+        let pendingBreakNotification = state.pendingBreakNotification || null;
         let pendingNextMode = state.pendingNextMode || null;
         const startedAt = state.startedAt || (endTime ? new Date(endTime - totalDuration * 1000).toISOString() : null);
 
@@ -2042,11 +2043,18 @@ function hayyizReconcilePomodoroValues(readOnly = false) {
                             workMinJustDone: workMinJustDone,
                             isLongBreak: isLong,
                             breakMin: nextBreakMin,
-                            contextTitle: context.title
+                            contextTitle: context.title,
+                            sessionId,
+                            completedAt
                         };
                     } else {
-                        // انتهت جلسة راحة
+                        // انتهت جلسة الراحة؛ جهّز إشعارًا مستقلًا قابلًا للاستعادة.
                         pendingNextMode = 'focus';
+                        pendingBreakNotification = {
+                            sessionId,
+                            breakMin: Math.round(totalDuration / 60) || breakMin,
+                            completedAt
+                        };
                     }
                 }
             } else {
@@ -2068,6 +2076,7 @@ function hayyizReconcilePomodoroValues(readOnly = false) {
             startedAt,
             context,
             pendingCompletionModal,
+            pendingBreakNotification,
             pendingNextMode,
             lastUpdated: Date.now()
         };
