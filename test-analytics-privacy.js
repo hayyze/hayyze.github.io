@@ -22,7 +22,16 @@ function device(href='https://hayyze.pages.dev/pomodoro.html', options={}) {
     const head=makeElement('head');
     head.appendChild=function(node){this.children.push(node);node.parentNode=this;if(node.tagName==='SCRIPT')scripts.push(node);else headNodes.push(node);return node;};
     const document={title:'عنوان الصفحة الثابت',referrer:options.referrer||'https://hayyze.pages.dev/notes.html?title=PRIVATE&taskId=PRIVATE_ID#PRIVATE',
-        readyState:'complete',body,head,createElement:makeElement,addEventListener(){},getElementById(id){return byId.get(id)||null;},querySelectorAll(){return [];},
+        readyState:'complete',body,head,createElement:makeElement,addEventListener(){},
+        getElementById(id){
+            function attached(node) {
+                if (!node) return false;
+                if (node.id === id) return true;
+                return (node.children || []).some(attached);
+            }
+            return attached(body) || attached(head) ? (byId.get(id)||null) : null;
+        },
+        querySelectorAll(){return [];},
         cookieWrites,_cookie:options.cookie||'',
         get cookie(){return this._cookie;},set cookie(value){this.cookieWrites.push(String(value));}};
     const c=vm.createContext({console,Date,URL,URLSearchParams,Event,
