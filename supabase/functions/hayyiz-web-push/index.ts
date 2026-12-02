@@ -316,7 +316,7 @@ Deno.serve(async (req: Request) => {
       let userId: string | null = null;
       const authorization = req.headers.get("authorization") || "";
       if (authorization) {
-        const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+        const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
         if (!tokenMatch) return json({ error: "Invalid user session." }, 401, origin);
         const { data: authData, error: authError } = await admin.auth.getUser(tokenMatch[1]);
         if (authError || !authData.user) return json({ error: "Invalid user session." }, 401, origin);
