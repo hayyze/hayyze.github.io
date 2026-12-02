@@ -1,19 +1,21 @@
 var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (typeof localStorage !== 'undefined' ? localStorage : undefined);
-/* One privacy boundary for page views and optional planning metrics. */
+/* Analytics is not loaded until the visitor explicitly opts in. */
 (function () {
     'use strict';
     if (window.__hayyizAnalyticsInitialized) return;
     window.__hayyizAnalyticsInitialized = true;
+
     const stream = 'G-F94Z3H2D3S';
+    const CONSENT_KEY = 'hayyiz-analytics-consent-v1';
     const pages = new Set(["/", "/about.html", "/blog-1.html", "/blog-10.html", "/blog-11.html", "/blog-12.html", "/blog-13.html", "/blog-14.html", "/blog-15.html", "/blog-16.html", "/blog-2.html", "/blog-3.html", "/blog-4.html", "/blog-5.html", "/blog-6.html", "/blog-7.html", "/blog-8.html", "/blog-9.html", "/blog.html", "/calculator.html", "/contact.html", "/cumulative.html", "/draw.html", "/first-intermediate.html", "/first-secondary.html", "/founder.html", "/game.html", "/gpa.html", "/habits.html", "/index.html", "/intermediate.html", "/notes.html", "/pomodoro.html", "/privacy.html", "/required-score.html", "/second-intermediate.html", "/second-secondary.html", "/secondary.html", "/third-intermediate.html", "/third-secondary.html", "/todo.html", "/university.html", "/weighted.html"]);
-    // Cloudflare Pages redirects these HTML files to their extensionless routes.
-    for (const page of Array.from(pages)) {
-        if (page.endsWith('.html')) pages.add(page.slice(0, -5));
-    }
+    for (const page of Array.from(pages)) if (page.endsWith('.html')) pages.add(page.slice(0, -5));
+
     const actions = new Set(['first_plan', 'plan_adopted', 'focus_started', 'focus_completed', 'task_completed', 'time_updated', 'day_reviewed', 'estimate_extended']);
     const initial = new URL(window.location.href);
-    const title = document.title || 'حيز'; // Capture the static head title, never a later task/timer title.
+    const title = document.title || 'حيز';
     let ready = false;
+    let loaded = false;
+
     function permitted() {
         const url = new URL(window.location.href);
         return ['http:', 'https:'].includes(url.protocol) && pages.has(url.pathname) &&
@@ -22,6 +24,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             url.origin === initial.origin && url.pathname === initial.pathname &&
             navigator.doNotTrack !== '1' && navigator.globalPrivacyControl !== true;
     }
+
     function context() {
         let referrer = '';
         try {
@@ -30,30 +33,70 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         } catch (_) {}
         return { page_location: initial.origin + initial.pathname, page_referrer: referrer, page_title: title };
     }
+
     function push() { window.dataLayer.push(arguments); }
+    window.dataLayer = Array.isArray(window.dataLayer) ? window.dataLayer : [];
+    // Google Consent Mode starts denied even before the analytics library is requested.
+    push('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+    });
+
+    function currentChoice() {
+        try { return window.localStorage.getItem(CONSENT_KEY); } catch (_) { return null; }
+    }
+
+    function saveChoice(choice) {
+        try { window.localStorage.setItem(CONSENT_KEY, choice); } catch (_) {}
+    }
+
+    function clearAnalyticsCookies() {
+        try {
+            document.cookie.split(';').forEach(part => {
+                const name = part.split('=')[0].trim();
+                if (/^(_ga|_gid|_gat|_gac_|AMP_TOKEN)/.test(name)) {
+                    document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure';
+                }
+            });
+        } catch (_) {}
+    }
+
     window.hayyizSendPlanningEvent = function (name) {
-        if (!ready || !actions.has(name) || !permitted()) return false;
-        try { if (hayyizStorage.getItem('hayyiz-planning-metrics') !== 'enabled') return false; }
-        catch (_) { return false; }
-        push('event', 'planning_' + name, Object.assign(context(), { event_category: 'student_planning', send_to: stream }));
+        if (!ready || currentChoice() !== 'granted' || !actions.has(name) || !permitted()) return false;
+        try {
+            if (hayyizStorage.getItem('hayyiz-planning-metrics') !== 'enabled') return false;
+        } catch (_) { return false; }
+        push('event', 'planning_' + name, Object.assign(context(), {
+            event_category: 'student_planning',
+            send_to: stream
+        }));
         return true;
     };
-    // Query strings can contain task titles, IDs, searches or OAuth data. Leave the URL and app flow intact,
-    // and do not load Google's SDK in that document, even if the app later removes the parameters.
-    if (!permitted()) return;
-    window.dataLayer = Array.isArray(window.dataLayer) ? window.dataLayer : [];
+
     window.gtag = function (command, name) {
-        // Callers cannot introduce arbitrary event fields or override the sanitized page context.
+        // Do not allow callers to send arbitrary payloads or unsanitized event fields.
         if (command !== 'event' || typeof name !== 'string' || !name.startsWith('planning_')) return false;
         return window.hayyizSendPlanningEvent(name.slice(9));
     };
-    function load() {
-        if (!permitted()) return;
+
+    function loadAnalytics() {
+        if (loaded || !permitted() || currentChoice() !== 'granted') return;
+        loaded = true;
+        push('consent', 'update', {
+            analytics_storage: 'granted',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+        });
         const safe = context();
         push('js', new Date());
-        push('set', safe); // Defaults also protect events generated by the SDK itself.
+        push('set', safe);
         push('config', stream, Object.assign({}, safe, {
-            send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false
+            send_page_view: false,
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false
         }));
         push('event', 'page_view', Object.assign({}, safe, { send_to: stream }));
         const tag = document.createElement('script');
@@ -64,10 +107,97 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             ready = true;
             if (typeof window.hayyizFlushPlanningEvents === 'function') window.hayyizFlushPlanningEvents();
         };
+        tag.onerror = function () {
+            loaded = false;
+            ready = false;
+        };
         document.head.appendChild(tag);
     }
-    // Preserve the home page's existing delayed load; other pages keep an asynchronous SDK load.
-    if (!['/', '/index', '/index.html'].includes(initial.pathname)) load();
-    else if (document.readyState === 'complete') setTimeout(load, 800);
-    else window.addEventListener('load', () => setTimeout(load, 800), { once: true });
+
+    function setConsent(choice) {
+        saveChoice(choice);
+        if (choice === 'granted') {
+            loadAnalytics();
+        } else {
+            ready = false;
+            if (loaded) {
+                push('consent', 'update', {
+                    analytics_storage: 'denied',
+                    ad_storage: 'denied',
+                    ad_user_data: 'denied',
+                    ad_personalization: 'denied'
+                });
+            }
+            clearAnalyticsCookies();
+        }
+        removeBanner();
+    }
+
+    let banner = null;
+    function removeBanner() {
+        if (banner) banner.remove();
+        banner = null;
+    }
+
+    function showConsentBanner() {
+        if (!permitted() || currentChoice() === 'granted' || currentChoice() === 'denied' || banner) return;
+        const mount = () => {
+            if (!document.body || banner || currentChoice() === 'granted' || currentChoice() === 'denied') return;
+            const styles = document.createElement('style');
+            styles.id = 'hayyiz-analytics-consent-style';
+            styles.textContent = `
+                .hayyiz-consent-banner{position:fixed;z-index:99999;inset:auto 16px 16px 16px;max-width:720px;margin:auto;padding:18px;background:var(--card-bg,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:14px;box-shadow:0 10px 35px rgba(0,0,0,.18);font:inherit}
+                .hayyiz-consent-banner p{margin:0 0 14px;line-height:1.7}
+                .hayyiz-consent-actions{display:flex;gap:10px;flex-wrap:wrap}
+                .hayyiz-consent-actions button{min-height:42px;padding:8px 16px;border-radius:9px;border:1px solid var(--border,#ccc);font:inherit;cursor:pointer}
+                .hayyiz-consent-accept{background:var(--primary,#315f8c);color:white;border-color:var(--primary,#315f8c)!important}
+                .hayyiz-consent-reject{background:transparent;color:inherit}
+            `;
+            if (!document.getElementById(styles.id)) document.head.appendChild(styles);
+            banner = document.createElement('section');
+            banner.className = 'hayyiz-consent-banner';
+            banner.setAttribute('role', 'dialog');
+            banner.setAttribute('aria-modal', 'false');
+            banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
+            const message = document.createElement('p');
+            message.textContent = 'نستخدم Google Analytics لقياس زيارات الصفحات وتحسين حيز. لا نحمّل أداة التحليلات ولا نرسل بيانات الزيارة إلى Google حتى تختار السماح. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
+            const actionsRow = document.createElement('div');
+            actionsRow.className = 'hayyiz-consent-actions';
+            const accept = document.createElement('button');
+            accept.type = 'button';
+            accept.className = 'hayyiz-consent-accept';
+            accept.textContent = 'السماح بالتحليلات';
+            accept.addEventListener('click', () => setConsent('granted'));
+            const reject = document.createElement('button');
+            reject.type = 'button';
+            reject.className = 'hayyiz-consent-reject';
+            reject.textContent = 'رفض التحليلات';
+            reject.addEventListener('click', () => setConsent('denied'));
+            actionsRow.append(accept, reject);
+            banner.append(message, actionsRow);
+            document.body.appendChild(banner);
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
+        else mount();
+    }
+
+    window.hayyizOpenAnalyticsPreferences = function () {
+        saveChoice('unset');
+        removeBanner();
+        showConsentBanner();
+    };
+
+    if (!permitted()) return;
+    if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
+        saveChoice('denied');
+        return;
+    }
+
+    if (currentChoice() === 'granted') {
+        if (!['/', '/index', '/index.html'].includes(initial.pathname)) loadAnalytics();
+        else if (document.readyState === 'complete') setTimeout(loadAnalytics, 800);
+        else window.addEventListener('load', () => setTimeout(loadAnalytics, 800), { once: true });
+    } else {
+        showConsentBanner();
+    }
 })();
