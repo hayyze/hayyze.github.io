@@ -77,7 +77,7 @@ function json(data: unknown, status = 200, origin: string | null = APP_ORIGIN) {
   if (origin === APP_ORIGIN) {
     headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Content-Type, X-Hayyiz-Dispatch-Token");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, x-client-info, X-Hayyiz-Dispatch-Token");
     headers.set("Access-Control-Max-Age", "86400");
   }
   return new Response(JSON.stringify(data), { status, headers });
