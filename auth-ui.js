@@ -306,7 +306,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         try { if (hayyizStorage && typeof hayyizStorage.clear === 'function') hayyizStorage.clear(); } catch (_) {}
                         try {
                             const dbName = hayyizStorage?.databaseName?.('hayyiz-pdf-db');
-                            if (dbName && typeof indexedDB !== 'undefined') indexedDB.deleteDatabase(dbName);
+                            if (dbName && typeof indexedDB !== 'undefined') {
+                                await new Promise(resolve => {
+                                    const request = indexedDB.deleteDatabase(dbName);
+                                    request.onsuccess = resolve;
+                                    request.onerror = resolve;
+                                    request.onblocked = resolve;
+                                });
+                            }
                         } catch (_) {}
                         try {
                             const registration = await navigator.serviceWorker?.ready;
