@@ -187,6 +187,19 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         showConsentBanner();
     };
 
+    function bindPreferencesControl() {
+        const button = document.getElementById('hayyiz-analytics-preferences');
+        if (button && !button.dataset.bound) {
+            button.dataset.bound = 'true';
+            button.addEventListener('click', () => window.hayyizOpenAnalyticsPreferences());
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindPreferencesControl, { once: true });
+    } else {
+        bindPreferencesControl();
+    }
+
     if (!permitted()) return;
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
         saveChoice('denied');
