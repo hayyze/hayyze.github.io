@@ -175,7 +175,7 @@ async function readBody(req: Request) {
   return value as Record<string, unknown>;
 }
 
-async function storeSubscription(deviceHash: string, subscription: PushSubscription) {
+async function storeSubscription(deviceHash: string, subscription: PushSubscription, userId: string | null) {
   const endpoint = safeEndpoint(subscription.endpoint);
   if (
     !subscription.keys ||
@@ -185,13 +185,17 @@ async function storeSubscription(deviceHash: string, subscription: PushSubscript
     subscription.keys.auth.length > 256
   ) throw new Error("Invalid push subscription keys.");
 
-  const { error } = await admin.from("hayyiz_push_subscriptions").upsert({
+  const record: Record<string, unknown> = {
     device_hash: deviceHash,
     subscription,
     endpoint_host: endpoint.hostname,
     enabled: true,
     updated_at: new Date().toISOString(),
-  }, { onConflict: "device_hash" });
+  };
+  // Attach the device to the signed-in account when a valid user JWT is present.
+  // Guest subscriptions remain device-scoped and continue to work without an account.
+  if (userId) record.user_id = userId;
+  const { error } = await admin.from("hayyiz_push_subscriptions").upsert(record, { onConflict: "device_hash" });
   if (error) throw error;
 }
 
@@ -309,6 +313,15 @@ Deno.serve(async (req: Request) => {
     const deviceHash = await sha256Hex(body.deviceToken);
 
     if (action === "subscribe") {
+      let userId: string | null = null;
+      const authorization = req.headers.get("authorization") || "";
+      if (authorization) {
+        const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+        if (!tokenMatch) return json({ error: "Invalid user session." }, 401, origin);
+        const { data: authData, error: authError } = await admin.auth.getUser(tokenMatch[1]);
+        if (authError || !authData.user) return json({ error: "Invalid user session." }, 401, origin);
+        userId = authData.user.id;
+      }
       const subscription = body.subscription as PushSubscription;
       if (!subscription || typeof subscription !== "object") {
         return json({ error: "Missing push subscription." }, 400, origin);
@@ -317,8 +330,27 @@ Deno.serve(async (req: Request) => {
       if (JSON.stringify(subscription).length > 8192) {
         return json({ error: "Subscription is too large." }, 413, origin);
       }
-      await storeSubscription(deviceHash, subscription);
+      await storeSubscription(deviceHash, subscription, userId);
       return json({ ok: true }, 200, origin);
+    }
+
+    if (action === "unsubscribe") {
+      const { data: existing, error: lookupError } = await admin
+        .from("hayyiz_push_subscriptions")
+        .select("id")
+        .eq("device_hash", deviceHash)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) {
+        // The jobs table has ON DELETE CASCADE; deleting the subscription also
+        // removes queued payloads and stops future delivery to this device.
+        const { error: deleteError } = await admin
+          .from("hayyiz_push_subscriptions")
+          .delete()
+          .eq("id", existing.id);
+        if (deleteError) throw deleteError;
+      }
+      return json({ ok: true, removed: Boolean(existing) }, 200, origin);
     }
 
     if (action === "test") {
