@@ -87,7 +87,7 @@ const sensitive=[
     'PRIVATE'
 ];
 for(const path of sensitive) {
-    const d=device('https://hayyze.pages.dev/'+path,{optIn:true}); d.load();
+    const d=device('https://hayyze.pages.dev/'+path,{optIn:true,consent:'granted'}); d.load();
     d.c.hayyizTrackPlanningEvent('focus_started');
     assert.equal(d.scripts.length,0,'SDK must not load on '+path);
     assert.equal(events(d.c).length,0);
