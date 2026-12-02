@@ -288,6 +288,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         }
                         if (!data?.ok) throw new Error(data?.error || 'لم يؤكد الخادم حذف الحساب.');
 
+                        // Remove any older device-only subscription that predates account linking.
+                        // Account-linked subscriptions are also removed by the database FK cascade.
+                        try {
+                            const deviceToken = localStorage.getItem('hayyiz-web-push-device-token');
+                            if (deviceToken) {
+                                await fetch('https://dzfdbjnqtgltuguqqdkz.supabase.co/functions/v1/hayyiz-web-push', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    cache: 'no-store',
+                                    body: JSON.stringify({ action: 'unsubscribe', deviceToken })
+                                });
+                            }
+                        } catch (_) {}
+
                         // Remove this device's account-scoped local data and local PDF database.
                         try { if (hayyizStorage && typeof hayyizStorage.clear === 'function') hayyizStorage.clear(); } catch (_) {}
                         try {
