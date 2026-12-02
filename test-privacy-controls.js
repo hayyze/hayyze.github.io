@@ -43,7 +43,7 @@ assert.match(migration, /REFERENCES auth\.users\(id\) ON DELETE CASCADE/, 'Accou
 assert.match(migration, /deleted_at < pg_catalog\.now\(\) - INTERVAL '30 days'/, 'Expired deleted payloads are purged after the disclosed period');
 assert.match(migration, /jsonb_build_object\('id', item_id\)/, 'Only minimal sync tombstone metadata remains after payload purge');
 assert.match(migration, /cron\.schedule/, 'The purge runs automatically');
-assert.match(migration, /session_user IN \\('postgres', 'supabase_admin'\\)/, 'Only trusted database maintenance sessions bypass sync write auth checks');
+assert.match(migration, /session_user IN \('postgres', 'supabase_admin'\)/, 'Only trusted database maintenance sessions bypass sync write auth checks');
 assert.match(migration, /v_trusted_maintenance BOOLEAN/, 'Maintenance bypass is explicitly scoped');
 
 
