@@ -194,6 +194,22 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                                 <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> تسجيل الخروج
                             </button>
                         </div>
+                        <section class="auth-danger-zone" aria-labelledby="auth-delete-title">
+                            <h4 id="auth-delete-title">حذف الحساب نهائيًا</h4>
+                            <p>سيُحذف حسابك وبيانات المزامنة السحابية والملف الشخصي واشتراكات Web Push المرتبطة بالحساب. لا يمكن استعادة هذه البيانات بعد الحذف.</p>
+                            <p>لا يستطيع الخادم حذف الملفات المحلية أو النسخ الاحتياطية التي نزّلتها أو بيانات هذا الحساب من أجهزتك الأخرى. احذفها من كل جهاز على حدة.</p>
+                            <div class="auth-field-group">
+                                <label for="auth-delete-password">كلمة مرور الحساب للتأكيد</label>
+                                <input type="password" id="auth-delete-password" class="auth-input" autocomplete="current-password" required>
+                            </div>
+                            <div class="auth-field-group">
+                                <label for="auth-delete-confirmation">اكتب «احذف حسابي» للمتابعة</label>
+                                <input type="text" id="auth-delete-confirmation" class="auth-input" autocomplete="off" required>
+                            </div>
+                            <button type="button" id="auth-delete-account-btn" class="btn btn-outline width-full" style="color:var(--danger);border-color:var(--danger);">
+                                <i class="fa-solid fa-trash" aria-hidden="true"></i> حذف الحساب وبياناته
+                            </button>
+                        </section>
                     </div>
                 `;
 
@@ -233,6 +249,73 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
                 });
 
+                modalContent.querySelector('#auth-delete-account-btn').addEventListener('click', async () => {
+                    const deleteBtn = modalContent.querySelector('#auth-delete-account-btn');
+                    const password = modalContent.querySelector('#auth-delete-password').value;
+                    const confirmation = modalContent.querySelector('#auth-delete-confirmation').value.trim();
+                    if (!password) {
+                        showAuthAlert('أدخل كلمة المرور لتأكيد ملكية الحساب.', 'danger');
+                        return;
+                    }
+                    if (confirmation !== 'احذف حسابي') {
+                        showAuthAlert('اكتب العبارة المطلوبة كما تظهر تمامًا.', 'danger');
+                        return;
+                    }
+                    const accepted = window.confirm('سيُحذف الحساب والبيانات السحابية نهائيًا. هل تريد المتابعة؟');
+                    if (!accepted) return;
+
+                    deleteBtn.disabled = true;
+                    deleteBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> جارٍ التحقق والحذف…';
+                    try {
+                        const client = typeof ensureSupabaseLoaded === 'function'
+                            ? await ensureSupabaseLoaded()
+                            : window.supabaseClient;
+                        if (!client?.auth || !client?.functions) throw new Error('تعذر الاتصال بخدمة الحسابات.');
+
+                        // Reauthenticate with the account password before the irreversible server action.
+                        const verified = await client.auth.signInWithPassword({ email: userEmail, password });
+                        if (verified.error || !verified.data?.session) {
+                            throw new Error('تعذر التحقق من كلمة المرور. لم يُحذف الحساب.');
+                        }
+
+                        const { data, error } = await client.functions.invoke('hayyiz-delete-account', {
+                            body: { confirmation: 'DELETE' }
+                        });
+                        if (error) {
+                            let details = null;
+                            try { details = await error.context?.json?.(); } catch (_) {}
+                            throw new Error(details?.error || error.message || 'تعذر حذف الحساب.');
+                        }
+                        if (!data?.ok) throw new Error(data?.error || 'لم يؤكد الخادم حذف الحساب.');
+
+                        // Remove this device's account-scoped local data and local PDF database.
+                        try { if (hayyizStorage && typeof hayyizStorage.clear === 'function') hayyizStorage.clear(); } catch (_) {}
+                        try {
+                            const dbName = hayyizStorage?.databaseName?.('hayyiz-pdf-db');
+                            if (dbName && typeof indexedDB !== 'undefined') indexedDB.deleteDatabase(dbName);
+                        } catch (_) {}
+                        try {
+                            const registration = await navigator.serviceWorker?.ready;
+                            const subscription = registration?.pushManager
+                                ? await registration.pushManager.getSubscription()
+                                : null;
+                            if (subscription) await subscription.unsubscribe();
+                        } catch (_) {}
+                        try {
+                            localStorage.removeItem('hayyiz-web-push-device-token');
+                            localStorage.removeItem('hayyiz-web-push-enabled');
+                            localStorage.removeItem('hayyiz-web-push-active-session');
+                        } catch (_) {}
+                        try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+                        closeAuthModal();
+                        window.location.reload();
+                    } catch (error) {
+                        showAuthAlert(error?.message || 'تعذر حذف الحساب. لم يتم مسح بيانات هذا الجهاز.', 'danger');
+                        deleteBtn.disabled = false;
+                        deleteBtn.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i> حذف الحساب وبياناته';
+                    }
+                });
+
             } else if (currentMode === 'signup') {
                 modalContent.innerHTML = `
                     <button type="button" class="close-modal" aria-label="إغلاق">&times;</button>
@@ -260,6 +343,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                                 <button type="button" class="auth-password-toggle" aria-controls="auth-confirm-password" aria-label="إظهار تأكيد كلمة المرور" aria-pressed="false">إظهار</button>
                             </div>
                         </div>
+                        <div class="auth-field-group auth-legal-acceptance">
+                            <label class="auth-consent-label" for="auth-legal-accept">
+                                <input type="checkbox" id="auth-legal-accept" required>
+                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a>. وإذا كانت أهليتي القانونية غير مكتملة، فسأستخدم الخدمة بعد موافقة وليي والتحقق منها عند الحاجة.
+                            </label>
+                        </div>
                         <button type="submit" id="auth-submit-btn" class="btn btn-primary width-full">
                             <i class="fa-solid fa-user-plus" aria-hidden="true"></i> إنشاء الحساب
                         </button>
@@ -284,6 +373,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     const confirmPassword = form.querySelector('#auth-confirm-password').value;
 
                     if (!validateEmail(form, email)) return;
+                    if (!form.querySelector('#auth-legal-accept')?.checked) {
+                        showAuthAlert('يجب الاطلاع على الشروط وسياسة الخصوصية وتأكيد الموافقة قبل إنشاء الحساب.', 'danger');
+                        return;
+                    }
                     if (!password) {
                         showFieldError(form.querySelector('#auth-password'), 'يرجى إدخال كلمة المرور.');
                         return;
