@@ -88,9 +88,14 @@ const nullData = getSubjectHubData('invalid_id_999', {
 testAssert(nullData === null, 'Req 2: getSubjectHubData returns null safely on invalid subjectId');
 
 // TEST 3: Upcoming vs Past Exams logic
-const pastDate = '2020-01-01';
-const futureDate1 = '2026-12-01';
-const futureDate2 = '2026-12-15';
+function shiftLocalDate(dateString, days) {
+    const [year, month, day] = dateString.split('-').map(Number);
+    const shifted = new Date(Date.UTC(year, month - 1, day + days));
+    return [shifted.getUTCFullYear(), String(shifted.getUTCMonth() + 1).padStart(2, '0'), String(shifted.getUTCDate()).padStart(2, '0')].join('-');
+}
+const pastDate = shiftLocalDate(todayStr, -2);
+const futureDate1 = shiftLocalDate(todayStr, 3);
+const futureDate2 = shiftLocalDate(todayStr, 14);
 
 const sampleExams3 = [
     { id: 'exPast', name: 'اختبار قديم', subjectId: subMath.id, date: pastDate },
