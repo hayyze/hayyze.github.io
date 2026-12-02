@@ -63,8 +63,8 @@ assert(rejectBanner,'Visitors can reopen analytics preferences');
 rejectBanner.children[1].children[1].click();
 assert.equal(rejected.c.localStorage.getItem('hayyiz-analytics-consent-v1'),'denied');
 assert(rejected.cookieWrites.some(value=>/^_ga=;/.test(value)),'Reject expires the _ga cookie');
-assert(rejected.cookieWrites.some(value=>/Domain=\.?hayyze\\.pages\\.dev/i.test(value)),'Reject expires cookies scoped to the Hayyiz host');
-assert(!rejected.cookieWrites.some(value=>/;\s*Domain=\.?pages\\.dev(?:;|$)/i.test(value)),'Reject does not alter cookies for other pages.dev tenants');
+assert(rejected.cookieWrites.some(value=>/Domain=\.?hayyze\.pages\.dev/i.test(value)),'Reject expires cookies scoped to the Hayyiz host');
+assert(!rejected.cookieWrites.some(value=>/;\s*Domain=\.?pages\.dev(?:;|$)/i.test(value)),'Reject does not alter cookies for other pages.dev tenants');
 assert(!rejected.cookieWrites.some(value=>/^keep=;/.test(value)),'Reject leaves unrelated cookies untouched');
 
 const alreadyDenied=device(undefined,{consent:'denied',cookie:'_ga=GA1'});
