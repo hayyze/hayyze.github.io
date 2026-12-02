@@ -35,8 +35,23 @@ const server = http.createServer((req, res) => {
     try {
         await require('./ux-regressions.cjs')(browser, base);
         await require('./focus-lock-regressions.cjs')(browser, base);
+        const isolateAnalyticsConsent = context => context.addInitScript(() => {
+            window.global = window;
+            // Consent behavior is covered separately. Keep the site-wide banner
+            // out of unrelated browser workflows, even when a scenario clears app data.
+            const consentKey = 'hayyiz-analytics-consent-v1';
+            try {
+                localStorage.setItem(consentKey, 'denied');
+                const nativeClear = Storage.prototype.clear;
+                Storage.prototype.clear = function () {
+                    const consent = this.getItem(consentKey);
+                    nativeClear.call(this);
+                    if (consent === 'denied') this.setItem(consentKey, consent);
+                };
+            } catch (_) {}
+        });
         const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await context.addInitScript(() => { window.global = window; });
+        await isolateAnalyticsConsent(context);
         await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
         let page = await context.newPage();
         page.setDefaultTimeout(10000);
@@ -188,6 +203,7 @@ const server = http.createServer((req, res) => {
         console.log('Browser smoke PASSED: first plan, Arabic time, 10-minute session, reload/expiry, estimate extension, completion, planner adoption/reload, duplicate aggregation, standalone task deadlines, exam identity, estimate reconciliation, manual edits, new-plan action, week, commitment, review, dark mode, mobile and desktop.');
         await context.close();
         const standalone = await browser.newContext({serviceWorkers:'block'});
+        await isolateAnalyticsConsent(standalone);
         await standalone.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const taskPage = await standalone.newPage();
         taskPage.on('pageerror',error=>errors.push(error.message));
@@ -270,7 +286,7 @@ const server = http.createServer((req, res) => {
         await standalone.close();
         // Automatic recommendations must follow the same daily allocation across all three tools.
         const recommendations = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await recommendations.addInitScript(()=>{window.global=window;});
+        await isolateAnalyticsConsent(recommendations);
         await recommendations.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         await recommendations.route(base+'/__test_blank',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Test transition</title>'}));
         const recommendationErrors=[];
@@ -367,7 +383,7 @@ const server = http.createServer((req, res) => {
         // Use the production backup UI and real browser IndexedDB. No SDK or
         // remote account is needed to verify local data ownership after reload.
         const integrity = await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
-        await integrity.addInitScript(()=>{window.global=window;});
+        await isolateAnalyticsConsent(integrity);
         await integrity.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const integrityPage=await integrity.newPage(); integrityPage.setDefaultTimeout(10000);
         const integrityErrors=[];integrityPage.on('pageerror',error=>integrityErrors.push(error.message));
@@ -506,7 +522,12 @@ const server = http.createServer((req, res) => {
         console.log('Storage/backup/keyboard PASSED: real v3 export/import UI, drawing geometry and PDF bytes in IndexedDB, guest/account reload isolation, subject completion by Space and Enter.');
         // Intercept the SDK request: exercise loading and queue delivery without sending test data to Google.
         const privacy = await browser.newContext({serviceWorkers:'block'});
-        await privacy.addInitScript(()=>localStorage.setItem('hayyiz-planning-metrics','enabled'));
+        await privacy.addInitScript(()=>{
+            localStorage.setItem('hayyiz-planning-metrics','enabled');
+            // This isolated test models an explicit opt-in, then verifies that
+            // sensitive URLs still suppress analytics even after consent.
+            localStorage.setItem('hayyiz-analytics-consent-v1','granted');
+        });
         const sdkRequests=[], analyticsRequests=[];
         await privacy.route('**/*', async route=>{
             const request=route.request(), url=new URL(request.url());
@@ -568,6 +589,7 @@ const server = http.createServer((req, res) => {
         console.log('Analytics browser privacy PASSED: sensitive guards, safe context, delayed flushing, one page view, extensionless routes and Pages-style HTTP redirects (intercepted SDK, no Google collection).');
         // Warm app shell, then verify offline navigation in a fresh service-worker-enabled context.
         const offline = await browser.newContext();
+        await isolateAnalyticsConsent(offline);
         await offline.addCookies([{url:base,name:'hayyiz-smoke-clean-urls',value:'1'}]);
         await offline.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const offPage=await offline.newPage();offPage.setDefaultTimeout(10000);

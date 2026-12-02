@@ -18,6 +18,7 @@ function createMockElement(tag) {
         type: '',
         textContent: '',
         value: '',
+        checked: false,
         disabled: false,
         attributes: {},
         listeners: {},
@@ -99,6 +100,28 @@ function parseHTMLToTree(parent, htmlStr) {
         const alertEl = createMockElement('div');
         alertEl.id = 'auth-alert';
         parent.children.push(alertEl);
+    }
+
+    // Extract required terms/privacy acknowledgement checkbox.
+    if (htmlStr.includes('id="auth-legal-accept"')) {
+        const consent = createMockElement('input');
+        consent.id = 'auth-legal-accept';
+        consent.type = 'checkbox';
+        parent.children.push(consent);
+    }
+
+    // Extract account-deletion fields and action from the profile view.
+    for (const id of ['auth-delete-password', 'auth-delete-confirmation']) {
+        if (htmlStr.includes('id="' + id + '"')) {
+            const input = createMockElement('input');
+            input.id = id;
+            parent.children.push(input);
+        }
+    }
+    if (htmlStr.includes('id="auth-delete-account-btn"')) {
+        const deleteButton = createMockElement('button');
+        deleteButton.id = 'auth-delete-account-btn';
+        parent.children.push(deleteButton);
     }
 
     // Extract auth-submit-btn
@@ -306,8 +329,16 @@ async function runAuthTests() {
     signupForm.querySelector('#auth-password').value = '123456';
     signupForm.querySelector('#auth-confirm-password').value = '654321';
 
+    // The acknowledgement is required before a signup request can be sent.
+    const policyConsent = signupForm.querySelector('#auth-legal-accept');
+    assert(policyConsent !== null, 'Signup exposes the required policy acknowledgement');
     // Trigger submit listener
     const submitEvt = { preventDefault: () => {} };
+    await signupForm.listeners['submit'][0](submitEvt);
+    const missingConsentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
+    assert(missingConsentAlert.textContent === 'يجب الاطلاع على الشروط وسياسة الخصوصية وتأكيد الموافقة قبل إنشاء الحساب.', 'Signup is blocked until policy acknowledgement');
+    policyConsent.checked = true;
+
     await signupForm.listeners['submit'][0](submitEvt);
     const alertEl = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(alertEl.textContent === 'كلمات المرور غير متطابقة.', 'Test 3: Password mismatch error message is displayed in Arabic');

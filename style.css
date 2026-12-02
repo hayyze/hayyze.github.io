@@ -4881,3 +4881,13 @@ html.theme-dark .notes-dropdowns select {
         gap: 0.9rem 1.1rem;
     }
 }
+
+
+/* Privacy and account controls */
+.auth-danger-zone{margin-top:1.5rem;padding:1rem;border:1px solid var(--danger);border-radius:12px;background:color-mix(in srgb,var(--danger) 5%,transparent)}
+.auth-danger-zone h4{margin:0 0 .65rem;color:var(--danger)}
+.auth-danger-zone p{font-size:.9rem;line-height:1.7;margin:.5rem 0}
+.auth-legal-acceptance{font-size:.9rem;line-height:1.7}
+.auth-consent-label{display:flex;align-items:flex-start;gap:.55rem}
+.auth-consent-label input{margin-top:.35rem;flex:0 0 auto}
+.auth-consent-label a{color:var(--primary);text-decoration:underline}

@@ -76,7 +76,11 @@ async function hayyizSignUp(email, password) {
         email,
         password,
         options: {
-            emailRedirectTo: 'https://hayyze.pages.dev/'
+            emailRedirectTo: 'https://hayyze.pages.dev/',
+            data: {
+                hayyiz_terms_version: '2026-12-02',
+                hayyiz_privacy_notice_version: '2026-12-02'
+            }
         }
     });
 }
