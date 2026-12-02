@@ -27,7 +27,7 @@ assert.match(privacy, /15 دقيقة/, 'Privacy notice states the AI operational
 assert.match(privacy, /75 دقيقة/, 'Privacy notice explains the effective AI event retention under hourly cleanup');
 assert.match(privacy, /25 ساعة/, 'Privacy notice explains the effective rate-limit record retention');
 assert.match(privacy, /30 يومًا وساعة/, 'Privacy notice explains the hourly tombstone and push-job cleanup interval');
-assert.match(privacy, /مرة كل ساعة/, 'Privacy notice states the cleanup cadence');
+assert.match(privacy, /تعمل كل ساعة/, 'Privacy notice states the cleanup cadence');
 assert.doesNotMatch(privacy, /لم تُنشر في هذه النسخة|قبل اعتبار الامتثال مكتملًا|يجب على مشغّل حيز استكمال/, 'Public policy does not expose internal readiness notes');
 assert.equal(fs.existsSync('docs/privacy-operations.md'), false, 'Internal privacy operations checklist is not published in the public repository');
 assert.doesNotMatch(privacy, /عدم جمع البيانات الشخصية/, 'Privacy metadata does not falsely claim no personal data is collected');
