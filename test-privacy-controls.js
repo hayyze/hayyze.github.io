@@ -16,11 +16,17 @@ assert.match(analytics, /analytics_storage:\s*'denied'/, 'Analytics consent defa
 assert.match(analytics, /currentChoice\(\) !== 'granted'/, 'Analytics sends no events without opt-in');
 assert.match(analytics, /hayyizOpenAnalyticsPreferences/, 'Visitors can reopen analytics preferences');
 assert.match(analytics, /hayyiz-analytics-consent-v1/, 'Analytics choice is persisted');
+assert.match(analytics, /Domain=' \+ hostname/, 'Cookie removal includes the current site host domain');
+assert.match(analytics, /hayyiz-consent-actions button/, 'Accept and reject share the same button style');
 
 assert.match(privacy, /مدة الاحتفاظ والحذف/, 'Privacy notice describes deletion and retention');
 assert.match(privacy, /حقوقك وكيفية ممارستها/, 'Privacy notice explains data subject rights');
 assert.match(privacy, /طوكيو/, 'Privacy notice identifies the current Supabase region');
 assert.match(privacy, /Google Analytics/, 'Privacy notice describes analytics processing');
+assert.match(privacy, /15 دقيقة/, 'Privacy notice states the AI operational event retention threshold');
+assert.match(privacy, /مرة كل ساعة/, 'Privacy notice states the cleanup cadence');
+assert.doesNotMatch(privacy, /لم تُنشر في هذه النسخة|قبل اعتبار الامتثال مكتملًا|يجب على مشغّل حيز استكمال/, 'Public policy does not expose internal readiness notes');
+assert.equal(fs.existsSync('docs/privacy-operations.md'), false, 'Internal privacy operations checklist is not published in the public repository');
 assert.doesNotMatch(privacy, /عدم جمع البيانات الشخصية/, 'Privacy metadata does not falsely claim no personal data is collected');
 
 assert.match(terms, /المستخدمون الذين تنقصهم الأهلية القانونية/, 'Terms address users lacking full legal capacity');
