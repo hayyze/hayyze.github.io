@@ -38,7 +38,7 @@ Maintain a written personal-data-breach response path: detect and contain, prese
 
 ## Release checklist
 - Apply migration `20261202080000_privacy_data_rights.sql`.
-- Deploy Edge Function `hayyiz-delete-account` with JWT verification enabled.
-- Deploy updated `hayyiz-web-push` with JWT verification disabled (it supports guest subscriptions and verifies any optional user JWT itself).
+- Deploy Edge Function `hayyiz-delete-account` with platform JWT verification disabled only because the handler performs its own `auth.getUser()` bearer-token validation, recent-authentication check, origin check, and explicit confirmation; keep the secret key server-side.
+- Deploy updated `hayyiz-web-push` with JWT verification disabled because guest subscriptions are supported; the handler validates any optional user bearer token itself and requires the unguessable dispatch token for cron execution.
 - Run `node test-privacy-controls.js`, existing auth, sync, backup, and Web Push tests.
 - Verify one account deletion in a controlled test account, including shared-workspace protection, current-device local storage, IndexedDB PDFs, linked push subscription, refresh-token invalidation, and request/retention logging.
