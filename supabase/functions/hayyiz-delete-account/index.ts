@@ -67,6 +67,7 @@ Deno.serve(async (req: Request) => {
       .select("id")
       .eq("created_by", userId);
     if (workspaceError) throw workspaceError;
+    const createdIds = new Set((createdWorkspaces || []).map((workspace) => workspace.id));
 
     for (const workspace of createdWorkspaces || []) {
       const { count, error } = await admin
@@ -91,6 +92,9 @@ Deno.serve(async (req: Request) => {
     if (ownerError) throw ownerError;
 
     for (const membership of ownedWorkspaces || []) {
+      // A workspace created by this user and containing no other members will
+      // cascade with the account. Other workspaces must keep an owner.
+      if (createdIds.has(membership.workspace_id)) continue;
       const { count, error } = await admin
         .from("workspace_members")
         .select("user_id", { count: "exact", head: true })
@@ -99,18 +103,10 @@ Deno.serve(async (req: Request) => {
         .neq("user_id", userId);
       if (error) throw error;
       if ((count || 0) === 0) {
-        const { count: memberCount, error: memberError } = await admin
-          .from("workspace_members")
-          .select("user_id", { count: "exact", head: true })
-          .eq("workspace_id", membership.workspace_id)
-          .neq("user_id", userId);
-        if (memberError) throw memberError;
-        if ((memberCount || 0) > 0) {
-          return json({
-            error: "أنت المالك الوحيد لمساحة تضم أعضاء آخرين. اطلب نقل الملكية عبر adawati.support@gmail.com قبل حذف الحساب.",
-            code: "WORKSPACE_TRANSFER_REQUIRED",
-          }, 409, origin);
-        }
+        return json({
+          error: "أنت المالك الوحيد لمساحة لا تملك صلاحية حذفها ضمن هذا الحساب. اطلب نقل الملكية عبر adawati.support@gmail.com قبل حذف الحساب.",
+          code: "WORKSPACE_TRANSFER_REQUIRED",
+        }, 409, origin);
       }
     }
 
