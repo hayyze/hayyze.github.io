@@ -35,12 +35,10 @@ const server = http.createServer((req, res) => {
     try {
         await require('./ux-regressions.cjs')(browser, base);
         await require('./focus-lock-regressions.cjs')(browser, base);
-        const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await context.addInitScript(() => {
+        const isolateAnalyticsConsent = context => context.addInitScript(() => {
             window.global = window;
-            // Consent behavior is covered by test-analytics-privacy.js. Keep the
-            // site-wide banner out of unrelated workflow clicks in this context.
-            // Preserve only this choice when scenarios clear their app storage.
+            // Consent behavior is covered separately. Keep the site-wide banner
+            // out of unrelated browser workflows, even when a scenario clears app data.
             const consentKey = 'hayyiz-analytics-consent-v1';
             try {
                 localStorage.setItem(consentKey, 'denied');
@@ -52,6 +50,8 @@ const server = http.createServer((req, res) => {
                 };
             } catch (_) {}
         });
+        const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+        await isolateAnalyticsConsent(context);
         await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
         let page = await context.newPage();
         page.setDefaultTimeout(10000);
@@ -203,6 +203,7 @@ const server = http.createServer((req, res) => {
         console.log('Browser smoke PASSED: first plan, Arabic time, 10-minute session, reload/expiry, estimate extension, completion, planner adoption/reload, duplicate aggregation, standalone task deadlines, exam identity, estimate reconciliation, manual edits, new-plan action, week, commitment, review, dark mode, mobile and desktop.');
         await context.close();
         const standalone = await browser.newContext({serviceWorkers:'block'});
+        await isolateAnalyticsConsent(standalone);
         await standalone.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const taskPage = await standalone.newPage();
         taskPage.on('pageerror',error=>errors.push(error.message));
@@ -285,7 +286,7 @@ const server = http.createServer((req, res) => {
         await standalone.close();
         // Automatic recommendations must follow the same daily allocation across all three tools.
         const recommendations = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await recommendations.addInitScript(()=>{window.global=window;});
+        await isolateAnalyticsConsent(recommendations);
         await recommendations.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         await recommendations.route(base+'/__test_blank',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Test transition</title>'}));
         const recommendationErrors=[];
@@ -382,7 +383,7 @@ const server = http.createServer((req, res) => {
         // Use the production backup UI and real browser IndexedDB. No SDK or
         // remote account is needed to verify local data ownership after reload.
         const integrity = await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
-        await integrity.addInitScript(()=>{window.global=window;});
+        await isolateAnalyticsConsent(integrity);
         await integrity.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const integrityPage=await integrity.newPage(); integrityPage.setDefaultTimeout(10000);
         const integrityErrors=[];integrityPage.on('pageerror',error=>integrityErrors.push(error.message));
@@ -583,6 +584,7 @@ const server = http.createServer((req, res) => {
         console.log('Analytics browser privacy PASSED: sensitive guards, safe context, delayed flushing, one page view, extensionless routes and Pages-style HTTP redirects (intercepted SDK, no Google collection).');
         // Warm app shell, then verify offline navigation in a fresh service-worker-enabled context.
         const offline = await browser.newContext();
+        await isolateAnalyticsConsent(offline);
         await offline.addCookies([{url:base,name:'hayyiz-smoke-clean-urls',value:'1'}]);
         await offline.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const offPage=await offline.newPage();offPage.setDefaultTimeout(10000);
