@@ -59,6 +59,13 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The session is no longer valid. Sign in again." }, 401, origin);
     }
     const userId = authData.user.id;
+    const lastSignInAt = Date.parse(authData.user.last_sign_in_at || "");
+    if (!Number.isFinite(lastSignInAt) || Date.now() - lastSignInAt > 5 * 60 * 1000) {
+      return json({
+        error: "لأمان حسابك، أعد إدخال كلمة المرور ثم أعد طلب حذف الحساب.",
+        code: "RECENT_AUTHENTICATION_REQUIRED",
+      }, 401, origin);
+    }
 
     // Do not cascade-delete a shared workspace or leave it without an owner.
     // Ask the account holder to arrange a transfer through support first.
