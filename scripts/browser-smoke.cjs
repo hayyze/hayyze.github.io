@@ -40,7 +40,17 @@ const server = http.createServer((req, res) => {
             window.global = window;
             // Consent behavior is covered by test-analytics-privacy.js. Keep the
             // site-wide banner out of unrelated workflow clicks in this context.
-            try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
+            // Preserve only this choice when scenarios clear their app storage.
+            const consentKey = 'hayyiz-analytics-consent-v1';
+            try {
+                localStorage.setItem(consentKey, 'denied');
+                const nativeClear = Storage.prototype.clear;
+                Storage.prototype.clear = function () {
+                    const consent = this.getItem(consentKey);
+                    nativeClear.call(this);
+                    if (consent === 'denied') this.setItem(consentKey, consent);
+                };
+            } catch (_) {}
         });
         await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
         let page = await context.newPage();
