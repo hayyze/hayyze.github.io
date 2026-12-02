@@ -36,7 +36,12 @@ const server = http.createServer((req, res) => {
         await require('./ux-regressions.cjs')(browser, base);
         await require('./focus-lock-regressions.cjs')(browser, base);
         const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await context.addInitScript(() => { window.global = window; });
+        await context.addInitScript(() => {
+            window.global = window;
+            // Consent behavior is covered by test-analytics-privacy.js. Keep the
+            // site-wide banner out of unrelated workflow clicks in this context.
+            try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
+        });
         await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
         let page = await context.newPage();
         page.setDefaultTimeout(10000);
