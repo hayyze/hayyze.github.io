@@ -23,6 +23,19 @@ module.exports = async function verifyUx(browser, base) {
     const errors = [], cloudRequests = [];
     await context.route('**/*', route => {
         const url = new URL(route.request().url());
+        // Push setup is isolated from UX tests. The app may initialize Web Push
+        // on page load, but these tests specifically assert that PDF import and
+        // local backups never call Supabase data APIs or upload file contents.
+        if (
+            url.hostname === 'dzfdbjnqtgltuguqqdkz.supabase.co' &&
+            url.pathname === '/functions/v1/hayyiz-web-push'
+        ) {
+            return route.fulfill({
+                status: 503,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'Web Push is disabled in isolated UX tests.' })
+            });
+        }
         if (url.hostname.endsWith('.supabase.co')) cloudRequests.push(route.request().url());
         return url.origin === base ? route.continue() : route.abort();
     });

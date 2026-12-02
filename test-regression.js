@@ -101,7 +101,7 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
 
 // --- 4. SERVICE WORKER CACHE VERSION TEST ---
 {
-    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.14';"), 'Service Worker uses cache version heez-v1.11.14');
+    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.15';"), 'Service Worker uses cache version heez-v1.11.15');
     assert(swJs.includes("'./study-planner.html'") && swJs.includes("'./study-planner.css'") && swJs.includes("'./study-planner.js'"), 'Service Worker precaches all study planner V2 assets');
     assert(swJs.includes('.filter((key) => key !== CACHE_NAME)'), 'Service Worker activates clean deletion of old cache versions');
     assert(swJs.includes('./contact.html') && swJs.includes('./terms.html') && swJs.includes('./privacy.html') && swJs.includes('./founder.html'), 'Service Worker caches newly added static HTML pages for offline support');
@@ -116,7 +116,7 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     assert(commonJs.includes('sessionId,\n                            breakMin:'), 'Break-end notification is tied to its unique timer session');
     assert(pomodoroJs.includes('registration.showNotification(title, options)'), 'Pomodoro sends system notifications through the Service Worker');
     assert(pomodoroJs.includes("notifyCompletedSession(p, 'focus')") && pomodoroJs.includes("notifyCompletedSession(reconciled.pendingBreakNotification, 'break')"), 'Focus and break completion both trigger system notifications');
-    assert(pomodoroJs.includes('Notification.requestPermission()') && pomodoroJs.includes('hayyiz-notification-test-'), 'Notification button requests permission and sends a real test notification');
+    assert(pomodoroJs.includes('Notification.requestPermission()') && pomodoroJs.includes("action: 'test'") && pomodoroJs.includes('PUSH_ENABLED_KEY'), 'Notification button requests permission, registers Web Push and sends a server-side test notification');
     assert(pomodoroJs.includes('NOTIFICATION_HISTORY_KEY') && pomodoroJs.includes('renotify: false'), 'Completion notifications are deduplicated across restored tabs');
     assert(pomodoroHtml.includes('id="notification-status"') && pomodoroHtml.includes('aria-live="polite"'), 'Notification delivery status is announced accessibly');
 }
