@@ -119,6 +119,13 @@ Deno.serve(async (req: Request) => {
 
     // The auth.users foreign-key cascades remove the profile, cloud-sync rows,
     // account-owned workspaces/tasks, sessions, and account-linked push subscriptions.
+    // Revoke refresh-token sessions across devices before deleting the user.
+    // Already-issued access JWTs may remain cryptographically valid until exp.
+    const { error: revokeError } = await admin.auth.admin.signOut(match[1], "global");
+    if (revokeError) {
+      console.warn("Account session revocation returned an error:", revokeError.code || "auth_error");
+    }
+
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId, false);
     if (deleteError) {
       console.error("Account deletion failed:", deleteError.code || "auth_admin_error");
