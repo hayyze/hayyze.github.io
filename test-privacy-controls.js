@@ -33,6 +33,10 @@ assert.match(deleteFn, /admin\.auth\.getUser\(match\[1\]\)/, 'Deletion target is
 assert.match(deleteFn, /last_sign_in_at/, 'Deletion requires a recent authenticated sign-in');
 assert.match(deleteFn, /admin\.auth\.admin\.deleteUser\(userId, false\)/, 'Account deletion permanently removes the auth user');
 assert.match(deleteFn, /WORKSPACE_TRANSFER_REQUIRED/, 'Deletion protects shared workspace data');
+assert.match(deleteFn, /SHARED_TASKS_TRANSFER_REQUIRED/, 'Deletion protects shared tasks created by the account');
+assert.match(deleteFn, /cleanup_deleted_user_operational_data/, 'Deletion cleans up account-bound AI events and rate-limit counters');
+assert.match(migration, /cleanup_deleted_user_operational_data/, 'Migration provides a service-role-only operational-data cleanup helper');
+
 
 assert.match(pushFn, /authorization\.match\(\/\^Bearer\\s\+/, 'Push account linking parses a standard bearer header');
 assert.match(pushFn, /record\.user_id = userId/, 'Push subscriptions are linked to a verified signed-in account');
