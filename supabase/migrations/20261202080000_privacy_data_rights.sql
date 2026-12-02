@@ -100,4 +100,25 @@ BEGIN
 END;
 $SCHEDULE$;
 
+
+-- Account-deletion helper for operational user data not protected by auth.users foreign keys.
+-- It is executable only by service_role and receives an id derived from a verified auth token.
+CREATE OR REPLACE FUNCTION public.cleanup_deleted_user_operational_data(p_user_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $CLEANUP$
+BEGIN
+    IF p_user_id IS NULL THEN
+        RAISE EXCEPTION 'A user id is required.' USING ERRCODE = '22004';
+    END IF;
+    DELETE FROM private.ai_request_events WHERE user_id = p_user_id;
+    DELETE FROM private.rate_limits WHERE key LIKE 'rpc:%:' || p_user_id::TEXT;
+END;
+$CLEANUP$;
+
+REVOKE ALL ON FUNCTION public.cleanup_deleted_user_operational_data(UUID)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cleanup_deleted_user_operational_data(UUID) TO service_role;
 COMMIT;
