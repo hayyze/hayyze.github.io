@@ -417,9 +417,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function callPushApi(payload) {
+        const headers = { 'Content-Type': 'application/json' };
+        // When a user is signed in, bind the device subscription to that account
+        // so account deletion can remove its server-side push data as well.
+        try {
+            const client = window.supabaseClient;
+            if (client?.auth?.getSession) {
+                const { data } = await client.auth.getSession();
+                const token = data?.session?.access_token;
+                if (token) headers.Authorization = 'Bearer ' + token;
+            }
+        } catch (_) {}
         const response = await fetch(PUSH_API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             cache: 'no-store',
             body: JSON.stringify(payload)
         });
@@ -1249,9 +1260,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ========== Background Web Push & Notification Permission ==========
     const notifBtn = document.getElementById('enable-notifications-btn');
+    const disableNotifBtn = document.getElementById('disable-notifications-btn');
 
     function updateNotifButton() {
         if (!notifBtn) return;
+        const pushEnabled = pushDeviceStorage.getItem(PUSH_ENABLED_KEY) === '1';
+        if (disableNotifBtn) disableNotifBtn.hidden = !pushEnabled;
         if (typeof Notification === 'undefined') {
             notifBtn.disabled = true;
             notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات غير مدعومة';
@@ -1323,6 +1337,46 @@ document.addEventListener('DOMContentLoaded', () => {
         pushDeviceStorage.setItem(PUSH_ENABLED_KEY, '1');
         await scheduleBackgroundNotification();
         setNotificationStatus('تم إرسال اختبار Web Push عبر الخادم. تحقق من شاشة القفل ومركز الإشعارات.', false);
+    }
+
+    async function disableBackgroundPush() {
+        const token = pushDeviceStorage.getItem(PUSH_DEVICE_TOKEN_KEY);
+        if (token) {
+            // Delete server-side endpoint, encryption material and pending job payloads first.
+            await enqueuePushMutation({ action: 'unsubscribe', deviceToken: token });
+        }
+        try {
+            const registration = preparedPushRegistration ||
+                (navigator.serviceWorker ? await navigator.serviceWorker.ready : null);
+            const subscription = registration?.pushManager
+                ? await registration.pushManager.getSubscription()
+                : null;
+            if (subscription) await subscription.unsubscribe();
+        } catch (error) {
+            // The server record is already gone; local browser revocation is best-effort.
+            console.warn('[Hayyiz] تعذر إلغاء اشتراك المتصفح محليًا:', error);
+        }
+        pushDeviceStorage.removeItem(PUSH_ENABLED_KEY);
+        pushDeviceStorage.removeItem(PUSH_ACTIVE_SESSION_KEY);
+        pushDeviceStorage.removeItem(PUSH_DEVICE_TOKEN_KEY);
+        preparedPushSubscription = null;
+        setNotificationStatus('أُوقف Web Push وحُذف اشتراك هذا الجهاز من خادم حيز.', false);
+        updateNotifButton();
+    }
+
+    if (disableNotifBtn) {
+        disableNotifBtn.addEventListener('click', async () => {
+            disableNotifBtn.disabled = true;
+            setNotificationStatus('جارٍ حذف اشتراك الإشعارات من الخادم…', false);
+            try {
+                await disableBackgroundPush();
+            } catch (error) {
+                console.warn('[Hayyiz] تعذر إلغاء Web Push:', error);
+                setNotificationStatus(error?.message || 'تعذر حذف اشتراك الإشعارات. حاول مجددًا.', true);
+            } finally {
+                disableNotifBtn.disabled = false;
+            }
+        });
     }
 
     if (notifBtn) {
