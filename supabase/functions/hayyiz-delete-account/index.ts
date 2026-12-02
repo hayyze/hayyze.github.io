@@ -91,6 +91,31 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // A task creator can own shared tasks inside a workspace they do not own.
+    // Block deletion rather than allowing the tasks.creator_id cascade to remove shared work.
+    const { data: createdTasks, error: tasksError } = await admin
+      .from("tasks")
+      .select("id, workspace_id, scope")
+      .eq("creator_id", userId)
+      .not("workspace_id", "is", null);
+    if (tasksError) throw tasksError;
+
+    for (const task of createdTasks || []) {
+      if (task.scope === "me") continue;
+      const { count, error } = await admin
+        .from("workspace_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("workspace_id", task.workspace_id)
+        .neq("user_id", userId);
+      if (error) throw error;
+      if ((count || 0) > 0) {
+        return json({
+          error: "أنشأت مهمة مشتركة يستخدمها أعضاء آخرون. اطلب نقل ملكية المهمة عبر adawati.support@gmail.com قبل حذف الحساب.",
+          code: "SHARED_TASKS_TRANSFER_REQUIRED",
+        }, 409, origin);
+      }
+    }
+
     const { data: ownedWorkspaces, error: ownerError } = await admin
       .from("workspace_members")
       .select("workspace_id")
@@ -115,6 +140,20 @@ Deno.serve(async (req: Request) => {
           code: "WORKSPACE_TRANSFER_REQUIRED",
         }, 409, origin);
       }
+    }
+
+    // Remove account-specific AI quota events and RPC rate-limit counters that
+    // are intentionally stored outside auth.users foreign-key cascades.
+    const { error: operationalCleanupError } = await admin.rpc(
+      "cleanup_deleted_user_operational_data",
+      { p_user_id: userId },
+    );
+    if (operationalCleanupError) {
+      console.error("Account operational-data cleanup failed:", operationalCleanupError.code || "cleanup_error");
+      return json({
+        error: "تعذر إكمال تنظيف بيانات الحساب الآن. لم يُحذف الحساب؛ حاول لاحقًا أو تواصل مع الدعم.",
+        code: "ACCOUNT_CLEANUP_FAILED",
+      }, 500, origin);
     }
 
     // The auth.users foreign-key cascades remove the profile, cloud-sync rows,
