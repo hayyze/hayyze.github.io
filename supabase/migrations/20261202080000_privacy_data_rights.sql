@@ -93,7 +93,7 @@ BEGIN
         END LOOP;
         PERFORM cron.schedule(
             'hayyiz-sync-tombstone-payload-purge',
-            '20 3 * * *',
+            '20 * * * *',
             'SELECT private.purge_old_sync_tombstone_payloads();'
         );
     END IF;
