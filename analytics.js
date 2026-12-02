@@ -54,10 +54,19 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
     function clearAnalyticsCookies() {
         try {
+            const hostname = window.location.hostname;
+            const secure = window.location.protocol === 'https:' ? '; Secure' : '';
             document.cookie.split(';').forEach(part => {
                 const name = part.split('=')[0].trim();
-                if (/^(_ga|_gid|_gat|_gac_|AMP_TOKEN)/.test(name)) {
-                    document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure';
+                if (!/^(_ga|_gid|_gat|_gac_|AMP_TOKEN)/.test(name)) return;
+
+                const expiry = name + '=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax' + secure;
+                // Expire both host-only cookies and cookies scoped to this site's host.
+                // Do not expire the shared pages.dev parent domain used by other tenants.
+                document.cookie = expiry;
+                if (hostname && hostname.includes('.')) {
+                    document.cookie = expiry + '; Domain=' + hostname;
+                    document.cookie = expiry + '; Domain=.' + hostname;
                 }
             });
         } catch (_) {}
@@ -149,9 +158,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 .hayyiz-consent-banner{position:fixed;z-index:99999;inset:auto 16px 16px 16px;max-width:720px;margin:auto;padding:18px;background:var(--card-bg,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:14px;box-shadow:0 10px 35px rgba(0,0,0,.18);font:inherit}
                 .hayyiz-consent-banner p{margin:0 0 14px;line-height:1.7}
                 .hayyiz-consent-actions{display:flex;gap:10px;flex-wrap:wrap}
-                .hayyiz-consent-actions button{min-height:42px;padding:8px 16px;border-radius:9px;border:1px solid var(--border,#ccc);font:inherit;cursor:pointer}
-                .hayyiz-consent-accept{background:var(--primary,#315f8c);color:white;border-color:var(--primary,#315f8c)!important}
-                .hayyiz-consent-reject{background:transparent;color:inherit}
+                .hayyiz-consent-actions button{min-height:42px;padding:8px 16px;border-radius:9px;border:1px solid var(--primary,#315f8c);background:var(--primary,#315f8c);color:#fff;font:inherit;cursor:pointer}
             `;
             if (!document.getElementById(styles.id)) document.head.appendChild(styles);
             banner = document.createElement('section');
@@ -203,8 +210,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     if (!permitted()) return;
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
         saveChoice('denied');
+        clearAnalyticsCookies();
         return;
     }
+
+    if (currentChoice() === 'denied') clearAnalyticsCookies();
 
     if (currentChoice() === 'granted') {
         if (!['/', '/index', '/index.html'].includes(initial.pathname)) loadAnalytics();
