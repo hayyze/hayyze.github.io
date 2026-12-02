@@ -16,7 +16,7 @@ Use `adawati.support@gmail.com` as the intake channel.
 5. For destruction requests, assess statutory retention exceptions. Use the account-deletion flow for account data; handle any residual provider data or legal hold separately. Record what was deleted, what remains, why, and the expected deletion date.
 
 ## Retention and deletion
-- Synchronized item content: delete immediately when the user deletes the item locally from the product's active dataset; the sync tombstone keeps the original payload for no more than 30 days, then the daily scheduled purge replaces it with a minimal identifier marker.
+- Synchronized item content: delete immediately when the user deletes the item locally from the product's active dataset; the sync tombstone keeps the original payload for no more than 30 days, then the scheduled hourly purge replaces it with a minimal identifier marker.
 - Minimal tombstones: retain while the account is active only to prevent offline devices from resurrecting deleted items; account deletion cascades these markers.
 - Account data and linked push subscriptions: remove when account deletion completes, subject to documented legal exceptions.
 - Web Push jobs: terminal jobs are removed by the existing 30-day maintenance job. Device subscriptions must be removed when the user unsubscribes or the account is deleted.
