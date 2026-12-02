@@ -522,7 +522,12 @@ const server = http.createServer((req, res) => {
         console.log('Storage/backup/keyboard PASSED: real v3 export/import UI, drawing geometry and PDF bytes in IndexedDB, guest/account reload isolation, subject completion by Space and Enter.');
         // Intercept the SDK request: exercise loading and queue delivery without sending test data to Google.
         const privacy = await browser.newContext({serviceWorkers:'block'});
-        await privacy.addInitScript(()=>localStorage.setItem('hayyiz-planning-metrics','enabled'));
+        await privacy.addInitScript(()=>{
+            localStorage.setItem('hayyiz-planning-metrics','enabled');
+            // This isolated test models an explicit opt-in, then verifies that
+            // sensitive URLs still suppress analytics even after consent.
+            localStorage.setItem('hayyiz-analytics-consent-v1','granted');
+        });
         const sdkRequests=[], analyticsRequests=[];
         await privacy.route('**/*', async route=>{
             const request=route.request(), url=new URL(request.url());
