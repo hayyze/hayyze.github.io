@@ -57,6 +57,20 @@ function serializeCsp(directives) {
         .join('; ');
 }
 
+function applySiteSecurityHeaders(headers, hostname) {
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('Strict-Transport-Security', 'max-age=31536000');
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (!headers.has('Access-Control-Allow-Origin')) {
+        headers.set('Access-Control-Allow-Origin', '*');
+    }
+    if (hostname !== 'hayyze.pages.dev') {
+        headers.set('X-Robots-Tag', 'noindex');
+    }
+}
+
 function buildAdSenseCsp(pagePolicy, responsePolicy, nonce) {
     const baseDirectives = mergeCspPolicies(pagePolicy, responsePolicy);
     if (!baseDirectives) return null;
@@ -108,9 +122,6 @@ function readCspMeta(html) {
 
 export async function onRequest({ request, next }) {
     const response = await next();
-    // Service Worker precache requests store the static shell without per-response
-    // nonces or ad scripts. Normal navigations still receive the AdSense version.
-    if (request.headers.get('X-Hayyiz-Offline-Shell') === '1') return response;
     const contentType = response.headers.get('Content-Type') || '';
     if (request.method !== 'GET' || response.status !== 200 ||
         !contentType.toLowerCase().includes('text/html')) {
@@ -125,8 +136,26 @@ export async function onRequest({ request, next }) {
     const cspMeta = readCspMeta(html);
     if (!cspMeta || !/<head\b/i.test(html)) return response;
 
-    const nonce = createNonce();
     const responsePolicy = response.headers.get('Content-Security-Policy') || '';
+
+    // Service Worker pre-caching needs a clean HTML shell: preserve the page's
+    // static CSP and security headers, but do not add a nonce or advertising.
+    if (request.headers.get('X-Hayyiz-Offline-Shell') === '1') {
+        const baseDirectives = mergeCspPolicies(cspMeta.policy, responsePolicy);
+        if (!baseDirectives) return response;
+
+        const headers = new Headers(response.headers);
+        headers.set('Content-Security-Policy', serializeCsp(baseDirectives));
+        applySiteSecurityHeaders(headers, url.hostname);
+
+        return new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers
+        });
+    }
+
+    const nonce = createNonce();
     const csp = buildAdSenseCsp(cspMeta.policy, responsePolicy, nonce);
     if (!csp) return response;
 
@@ -144,20 +173,7 @@ export async function onRequest({ request, next }) {
     // Used only by the Service Worker to rebuild a clean offline shell.
     // The live page receives the nonce-bearing policy above.
     headers.set('X-Hayyiz-Offline-CSP', csp.offlinePolicy);
-
-    // Pages Functions responses do not receive the repository's _headers file.
-    // Preserve its security headers explicitly on every transformed document.
-    headers.set('X-Content-Type-Options', 'nosniff');
-    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    headers.set('X-Frame-Options', 'DENY');
-    headers.set('Strict-Transport-Security', 'max-age=31536000');
-    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (!headers.has('Access-Control-Allow-Origin')) {
-        headers.set('Access-Control-Allow-Origin', '*');
-    }
-    if (url.hostname !== 'hayyze.pages.dev') {
-        headers.set('X-Robots-Tag', 'noindex');
-    }
+    applySiteSecurityHeaders(headers, url.hostname);
 
     const withoutMetaPolicy = html.replace(cspMeta.tag, '');
     const injectAds = url.hostname === 'hayyze.pages.dev' &&
