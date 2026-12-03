@@ -11,7 +11,7 @@
 * **GitHub Repository Account:** `hayyze` (technical account associated with this repository; not proof of the legal operator or copyright owner)
 * **Public Project References:** `just-C` and `Hayiz` appear in historical repository documentation and commit metadata; neither is treated here as a verified legal identity.
 * **Legal Operator Name:** مشاري علي محمد عسيري
-* **Legal Operator Address:** [يُستكمل من المشغّل]
+
 * **Legal Rights Holder / Copyright Owner:** مشاري علي محمد عسيري
 * **Public Contact Email:** `hayyze.privacy@gmail.com` (Project support contact)
 * **Project Description:** A free Arabic student productivity platform with guest-accessible browser tools, optional Supabase accounts and cloud synchronization, a login-gated AI study assistant, Web Push timer notifications, and consent-based optional analytics.
@@ -47,7 +47,7 @@ The intellectual property associated with original assets created specifically f
 * **Documentation:** `AGENTS.md` instructions, repository documentation, code comments, and this Intellectual Property & Brand Record document (`HAYYIZ-IP-AND-BRAND-RECORD.md`).
 * **Other Original Materials:** Proprietary LocalStorage schema keys prefixed with `hayyiz-` (e.g., `hayyiz-todos`, `hayyiz-focus-sessions-log`, `hayyiz-student-exams`) and platform data backup key arrays (`HAYYIZ_BACKUP_KEYS`).
 
-* **Identity completion required:** The legal operator name, operator address, and copyright/rightsholder name remain intentionally blank for completion by the responsible owner. GitHub account names, commit author labels, and repository ownership are technical identifiers and are not treated as proof of legal ownership.*
+* **Identity record:** The legal operator and copyright/rightsholder are identified above. No residential address is listed in this record.
 
 ## 4. Brand Identity
 

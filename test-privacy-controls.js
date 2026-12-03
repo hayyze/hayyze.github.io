@@ -26,8 +26,8 @@ assert.match(privacy, /حقوقك وكيفية ممارستها/, 'Privacy notic
 assert.match(privacy, /طوكيو/, 'Privacy notice identifies the current Supabase region');
 assert.match(privacy, /Google Analytics/, 'Privacy notice describes analytics processing');
 assert.match(privacy, /15 دقيقة/, 'Privacy notice states the AI operational event retention threshold');
-assert.match(privacy, /الاسم القانوني للمشغّل:.*يُستكمل من المشغّل/, 'Privacy notice leaves the legal operator name for the owner to complete');
-assert.match(privacy, /عنوان المشغّل:.*يُستكمل من المشغّل/, 'Privacy notice leaves the operator address for the owner to complete');
+assert.match(privacy, /مشاري علي محمد عسيري/, 'Privacy notice identifies the legal operator');
+assert.doesNotMatch(privacy, /عنوان المشغّل|يُستكمل من المشغّل/, 'Privacy notice does not expose an unfilled operator address placeholder');
 assert.match(privacy, /75 دقيقة/, 'Privacy notice explains the effective AI event retention under hourly cleanup');
 assert.match(privacy, /25 ساعة/, 'Privacy notice explains the effective rate-limit record retention');
 assert.match(privacy, /30 يومًا وساعة/, 'Privacy notice explains the hourly tombstone and push-job cleanup interval');
