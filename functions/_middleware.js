@@ -16,10 +16,10 @@ function createNonce() {
 }
 
 function readCspMeta(html) {
-    const tagMatch = /<meta\\b(?=[^>]*\\bhttp-equiv\\s*=\\s*(?:"Content-Security-Policy"|'Content-Security-Policy'))[^>]*>/i.exec(html);
+    const tagMatch = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:"Content-Security-Policy"|'Content-Security-Policy'))[^>]*>/i.exec(html);
     if (!tagMatch) return null;
 
-    const contentMatch = /\\bcontent\\s*=\\s*(["'])([\\s\\S]*?)\\1/i.exec(tagMatch[0]);
+    const contentMatch = /\bcontent\s*=\s*(["'])([\s\S]*?)\1/i.exec(tagMatch[0]);
     if (!contentMatch) return null;
 
     return { tag: tagMatch[0], policy: contentMatch[2] };
@@ -34,7 +34,7 @@ function buildAdSenseCsp(policy, nonce) {
     const directives = new Map();
 
     for (const part of policy.split(';')) {
-        const tokens = part.trim().split(/\\s+/).filter(Boolean);
+        const tokens = part.trim().split(/\s+/).filter(Boolean);
         if (!tokens.length) continue;
         const name = tokens.shift().toLowerCase();
         const existing = directives.get(name) || [];
@@ -77,12 +77,12 @@ export async function onRequest({ request, next }) {
     }
 
     const url = new URL(request.url);
-    const pathname = url.pathname.replace(/\\/$/, '') || '/';
+    const pathname = url.pathname.replace(/\/$/, '') || '/';
     if (AUTH_ONLY_PATHS.has(pathname)) return response;
 
     const html = await response.clone().text();
     const cspMeta = readCspMeta(html);
-    if (!cspMeta || !/<head\\b/i.test(html)) return response;
+    if (!cspMeta || !/<head\b/i.test(html)) return response;
 
     const nonce = createNonce();
     const csp = buildAdSenseCsp(cspMeta.policy, nonce);
