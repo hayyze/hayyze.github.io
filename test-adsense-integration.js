@@ -34,7 +34,7 @@ assert.match(common, /loader\.nonce = nonce/, 'AdSense script must inherit the p
 assert.match(common, /window\.location\.hostname !== 'hayyze\.pages\.dev'/, 'Ads must load only on the production hostname');
 assert.match(common, /document\.head\.appendChild\(loader\)/, 'AdSense loader must be attached to the document head');
 
-assert.match(serviceWorker, /heez-v1\.11\.16/, 'Service Worker cache must be versioned for the offline-shell migration');
+assert.match(serviceWorker, /heez-v1\.11\.17/, 'Service Worker cache must be versioned for the offline-shell migration');
 assert.ok(serviceWorker.includes("X-Hayyiz-Offline-Shell"), 'Precached HTML must bypass nonce and ad injection');
 assert.ok(serviceWorker.includes("offlineDocumentCopy"), 'Live document responses must be sanitized before caching');
 assert.ok(serviceWorker.includes("adsbygoogle\\.js"), 'The AdSense loader-removal expression must target the adsbygoogle script');
