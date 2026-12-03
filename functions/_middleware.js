@@ -15,10 +15,14 @@ function createNonce() {
     return btoa(binary);
 }
 
+const GLOBAL_STATIC_CSP = "form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests";
+
 function mergeCspPolicies(pagePolicy, responsePolicy) {
     const directives = new Map();
 
-    for (const policy of [pagePolicy, responsePolicy].filter(Boolean)) {
+    // Pages Functions responses do not inherit Cloudflare Pages _headers rules.
+    // Re-apply the repository's global static CSP as part of the merged policy.
+    for (const policy of [pagePolicy, responsePolicy, GLOBAL_STATIC_CSP].filter(Boolean)) {
         for (const part of policy.split(';')) {
             const tokens = part.trim().split(/\s+/).filter(Boolean);
             if (!tokens.length) continue;
@@ -140,6 +144,20 @@ export async function onRequest({ request, next }) {
     // Used only by the Service Worker to rebuild a clean offline shell.
     // The live page receives the nonce-bearing policy above.
     headers.set('X-Hayyiz-Offline-CSP', csp.offlinePolicy);
+
+    // Pages Functions responses do not receive the repository's _headers file.
+    // Preserve its security headers explicitly on every transformed document.
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('Strict-Transport-Security', 'max-age=31536000');
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (!headers.has('Access-Control-Allow-Origin')) {
+        headers.set('Access-Control-Allow-Origin', '*');
+    }
+    if (url.hostname !== 'hayyze.pages.dev') {
+        headers.set('X-Robots-Tag', 'noindex');
+    }
 
     const withoutMetaPolicy = html.replace(cspMeta.tag, '');
     const injectAds = url.hostname === 'hayyze.pages.dev' &&
