@@ -17,6 +17,13 @@ assert.match(middleware, /element\.append\(adsScript, \{ html: true \}\)/, 'AdSe
 assert.match(middleware, /headers\.set\('Content-Security-Policy'/, 'The combined CSP must be sent as a single HTTP response header');
 assert.match(middleware, /X-Hayyiz-Offline-CSP/, 'Middleware must expose the static CSP for offline cache reconstruction');
 assert.match(middleware, /X-Hayyiz-Offline-Shell/, 'Middleware must support clean precache requests');
+assert.match(middleware, /GLOBAL_STATIC_CSP/, 'Middleware must retain the static global CSP from _headers');
+assert.match(middleware, /X-Content-Type-Options', 'nosniff'/, 'Middleware must preserve nosniff');
+assert.match(middleware, /Referrer-Policy', 'strict-origin-when-cross-origin'/, 'Middleware must preserve Referrer-Policy');
+assert.match(middleware, /X-Frame-Options', 'DENY'/, 'Middleware must preserve frame protection');
+assert.match(middleware, /Strict-Transport-Security', 'max-age=31536000'/, 'Middleware must preserve HSTS');
+assert.match(middleware, /Permissions-Policy', 'camera=\(\), microphone=\(\), geolocation=\(\)'/, 'Middleware must preserve Permissions-Policy');
+assert.match(middleware, /X-Robots-Tag', 'noindex'/, 'Preview deployments must remain noindex');
 assert.match(middleware, /AUTH_ONLY_PATHS/, 'Password recovery pages must be excluded from ads');
 assert.match(middleware, /url\.hostname === 'hayyze\.pages\.dev'/, 'Ads must only load on the production Pages hostname');
 
