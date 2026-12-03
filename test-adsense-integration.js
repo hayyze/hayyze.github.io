@@ -38,10 +38,9 @@ assert.match(common, /document\.head\.appendChild\(loader\)/, 'AdSense loader mu
 
 assert.match(serviceWorker, /heez-v1\.11\.17/, 'Service Worker cache must be versioned for the offline-shell migration');
 assert.ok(serviceWorker.includes("X-Hayyiz-Offline-Shell"), 'Precached HTML must bypass nonce and ad injection');
-assert.ok(serviceWorker.includes("offlineDocumentCopy"), 'Live document responses must be sanitized before caching');
-assert.ok(serviceWorker.includes("adsbygoogle\\.js"), 'The AdSense loader-removal expression must target the adsbygoogle script');
-assert.ok(serviceWorker.includes("headers.set('Content-Security-Policy', offlineCsp)"), 'Offline HTML must use its static CSP');
-assert.ok(serviceWorker.includes("nonce\\s*="), 'Per-response script nonces must be removed from offline HTML');
+assert.match(serviceWorker, /if \(isDocument\) return/, 'Live HTML responses must never overwrite the pre-cached clean offline shell');
+assert.match(serviceWorker, /X-Hayyiz-Offline-Shell/, 'Install-time HTML precache must request the static CSP shell');
+assert.doesNotMatch(serviceWorker, /offlineDocumentCopy|\.replace\(\/<script/, 'Service Worker must not rewrite HTML with regex sanitizers');
 
 assert.equal(
     adsTxt.trim(),
