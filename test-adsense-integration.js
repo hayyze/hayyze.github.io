@@ -12,7 +12,6 @@ assert.match(middleware, /crypto\.getRandomValues/, 'CSP nonce must be generated
 assert.match(middleware, /'strict-dynamic'/, 'AdSense CSP must use strict-dynamic');
 assert.match(middleware, /'nonce-" \+ nonce \+ "'/, 'CSP must bind its policy to the response nonce');
 assert.match(middleware, /element\.setAttribute\('nonce', nonce\)/, 'Every page script must receive the matching nonce');
-assert.match(middleware, /element\.append\(adsScript, \{ html: true \}\)/, 'AdSense loader must be injected inside head');
 assert.match(middleware, /headers\.set\('Content-Security-Policy'/, 'The combined CSP must be sent as a single HTTP response header');
 assert.match(middleware, /X-Hayyiz-Offline-CSP/, 'Middleware must expose the static CSP for offline cache reconstruction');
 assert.match(middleware, /X-Hayyiz-Offline-Shell/, 'Middleware must support clean precache requests');
@@ -24,7 +23,16 @@ assert.match(middleware, /Strict-Transport-Security', 'max-age=31536000'/, 'Midd
 assert.match(middleware, /Permissions-Policy', 'camera=\(\), microphone=\(\), geolocation=\(\)'/, 'Middleware must preserve Permissions-Policy');
 assert.match(middleware, /X-Robots-Tag', 'noindex'/, 'Preview deployments must remain noindex');
 assert.match(middleware, /AUTH_ONLY_PATHS/, 'Password recovery pages must be excluded from ads');
-assert.match(middleware, /url\.hostname === 'hayyze\.pages\.dev'/, 'Ads must only load on the production Pages hostname');
+assert.match(middleware, /\.on\('script'/, 'Middleware must nonce existing page scripts');
+assert.doesNotMatch(middleware, /\.append\(adsScript/, 'Middleware must not inject ad markup as raw HTML');
+
+const common = fs.readFileSync('common.js', 'utf8');
+assert.match(common, /ca-pub-2025962823813270/, 'Common loader must use the supplied publisher ID');
+assert.match(common, /loader\.async = true/, 'AdSense loader must be asynchronous');
+assert.match(common, /loader\.crossOrigin = 'anonymous'/, 'AdSense loader must use anonymous CORS');
+assert.match(common, /loader\.nonce = nonce/, 'AdSense script must inherit the page nonce');
+assert.match(common, /window\.location\.hostname !== 'hayyze\.pages\.dev'/, 'Ads must load only on the production hostname');
+assert.match(common, /document\.head\.appendChild\(loader\)/, 'AdSense loader must be attached to the document head');
 
 assert.match(serviceWorker, /heez-v1\.11\.16/, 'Service Worker cache must be versioned for the offline-shell migration');
 assert.ok(serviceWorker.includes("X-Hayyiz-Offline-Shell"), 'Precached HTML must bypass nonce and ad injection');
