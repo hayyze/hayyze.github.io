@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       if ((count || 0) > 0) {
         return json({
-          error: "لديك مساحة مشتركة أنشأتها. حفاظًا على بيانات الأعضاء، اطلب نقل ملكيتها عبر adawati.support@gmail.com قبل حذف الحساب.",
+          error: "لديك مساحة مشتركة أنشأتها. حفاظًا على بيانات الأعضاء، اطلب نقل ملكيتها عبر hayyze.privacy@gmail.com قبل حذف الحساب.",
           code: "WORKSPACE_TRANSFER_REQUIRED",
         }, 409, origin);
       }
@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       if ((count || 0) > 0) {
         return json({
-          error: "أنشأت مهمة مشتركة يستخدمها أعضاء آخرون. اطلب نقل ملكية المهمة عبر adawati.support@gmail.com قبل حذف الحساب.",
+          error: "أنشأت مهمة مشتركة يستخدمها أعضاء آخرون. اطلب نقل ملكية المهمة عبر hayyze.privacy@gmail.com قبل حذف الحساب.",
           code: "SHARED_TASKS_TRANSFER_REQUIRED",
         }, 409, origin);
       }
@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       if ((count || 0) === 0) {
         return json({
-          error: "أنت المالك الوحيد لمساحة لا تملك صلاحية حذفها ضمن هذا الحساب. اطلب نقل الملكية عبر adawati.support@gmail.com قبل حذف الحساب.",
+          error: "أنت المالك الوحيد لمساحة لا تملك صلاحية حذفها ضمن هذا الحساب. اطلب نقل الملكية عبر hayyze.privacy@gmail.com قبل حذف الحساب.",
           code: "WORKSPACE_TRANSFER_REQUIRED",
         }, 409, origin);
       }
