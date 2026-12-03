@@ -125,6 +125,8 @@ async function offlineDocumentCopy(response) {
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
   headers.delete('ETag');
+  headers.delete('Cache-Control');
+  headers.delete('Pragma');
 
   return new Response(html, {
     status: response.status,
