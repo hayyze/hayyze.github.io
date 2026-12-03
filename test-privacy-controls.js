@@ -39,7 +39,7 @@ assert.doesNotMatch(privacy, /عدم جمع البيانات الشخصية/, 'P
 assert.match(terms, /15\. الحسابات والقاصرون/, 'Terms restrict account features to adults');
 assert.match(terms, /الجهة القضائية المختصة في المملكة/, 'Terms identify Saudi Arabia as the applicable jurisdiction without naming a specific court');
 assert.match(terms, /لا تغني عن مراجعة المعلم أو الرجوع إلى المصدر الرسمي/, 'Terms warn that AI replies require teacher or official-source review');
-assert.match(privacy, /بلغ 18 سنة ميلادية كاملة/, 'Privacy notice restricts accounts, sync and AI to adults');
+assert.match(privacy, /أتم 18 سنة هجرية كاملة/, 'Privacy notice restricts accounts, sync and AI to adults');
 assert.match(privacy, /إقرارًا ذاتيًا/, 'Privacy notice describes age confirmation as self-declaration');
 assert.match(privacy, /إذا اكتشفنا أن حسابًا يعود إلى قاصر/, 'Privacy notice explains deletion when a minor account is discovered or reported');
 assert.match(authUi, /id="auth-terms-privacy-accept" required/, 'Sign-up requires a separate terms/privacy checkbox');

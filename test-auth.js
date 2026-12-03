@@ -348,7 +348,7 @@ async function runAuthTests() {
     policyConsent.checked = true;
     await signupForm.listeners['submit'][0](submitEvt);
     consentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
-    assert(consentAlert.textContent === 'يجب الإقرار بأن عمرك 18 سنة أو أكثر لإنشاء الحساب.', 'Signup is blocked when age-18 acknowledgement is missing');
+    assert(consentAlert.textContent === 'يجب الإقرار بأنك أتممت 18 سنة هجرية أو أكثر لإنشاء الحساب.', 'Signup is blocked when age-18 acknowledgement is missing');
     assert(mockSignUpMetadata.length === 0, 'No registration request is sent without age-18 acknowledgement');
 
     ageConsent.checked = true;

@@ -20,7 +20,7 @@
 
 ## 2. Project Scope
 
-Hayyiz is a hybrid, local-first web platform built with HTML, CSS, and JavaScript. Guest tools use browser storage (LocalStorage/IndexedDB); account holders can use Supabase Auth and cloud synchronization for supported data. The deployed platform also contains a login-gated AI assistant, browser Web Push notifications, and optional analytics that load only after user consent. The current age policy reserves accounts, cloud sync, and the AI assistant for people aged 18 or older through a self-declaration at registration; it is not an independent age-verification system. The scope below describes features present in the current repository:
+Hayyiz is a hybrid, local-first web platform built with HTML, CSS, and JavaScript. Guest tools use browser storage (LocalStorage/IndexedDB); account holders can use Supabase Auth and cloud synchronization for supported data. The deployed platform also contains a login-gated AI assistant, browser Web Push notifications, and optional analytics that load only after user consent. The current age policy reserves accounts, cloud sync, and the AI assistant for people who have completed 18 Hijri years through a self-declaration at registration; it is not an independent age-verification system. The scope below describes features present in the current repository:
 
 * **Daily Summary Dashboard (`index.html`, `summary.js`):** Unified student dashboard integrating focus state, task recommendations, calendar countdowns, and academic goal progress.
 * **Focus Engine / Pomodoro Timer (`pomodoro.html`, `pomodoro.js`):** Timestamp-based session focus timer supporting inline duration editing, contextual task linking, streak tracking, and background tab reconciliation.

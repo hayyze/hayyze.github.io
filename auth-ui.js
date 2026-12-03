@@ -372,7 +372,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                             </label>
                             <label class="auth-consent-label" for="auth-age-18-accept">
                                 <input type="checkbox" id="auth-age-18-accept" required>
-                                أقر بأن عمري 18 سنة أو أكثر.
+                                أقر بأنني أتممت 18 سنة هجرية أو أكثر.
                             </label>
                         </div>
                         <button type="submit" id="auth-submit-btn" class="btn btn-primary width-full">
@@ -404,7 +404,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         return;
                     }
                     if (!form.querySelector('#auth-age-18-accept')?.checked) {
-                        showAuthAlert('يجب الإقرار بأن عمرك 18 سنة أو أكثر لإنشاء الحساب.', 'danger');
+                        showAuthAlert('يجب الإقرار بأنك أتممت 18 سنة هجرية أو أكثر لإنشاء الحساب.', 'danger');
                         return;
                     }
                     if (!password) {
