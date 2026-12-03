@@ -390,8 +390,12 @@ async function check(name, run) { await run(); checks++; console.log('PASS ' + n
         assert.equal(await navigate('/api/private', ''), null);
         assert.equal(writes.length, 0);
         offline = false;
-        await navigate('/pomodoro?task=PRIVATE'); await Promise.all(waits);
-        assert.deepEqual(writes, [origin + '/pomodoro.html']);
+        const liveResponse = await navigate('/pomodoro?task=PRIVATE');
+        assert.equal(await liveResponse.text(), '<main>fresh</main>');
+        await Promise.all(waits);
+        assert.deepEqual(writes, [], 'A live document response must not overwrite the pre-cached static offline shell');
+        assert.equal(entries.get(origin + '/pomodoro.html').text, '<main>' + origin + '/pomodoro.html</main>',
+            'The offline cache must retain the clean install-time document shell');
         assert(!Array.from(entries.keys()).some(url => url.includes('task=PRIVATE')));
     });
     console.log(checks + ' offline and backup integrity checks passed.');
