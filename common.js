@@ -5,10 +5,9 @@
     if (hasQuerySelector &&
         document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
 
-    const publisherId = 'ca-pub-2025962823813270';
     const loader = document.createElement('script');
     loader.async = true;
-    loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + publisherId;
+    loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2025962823813270';
     loader.crossOrigin = 'anonymous';
 
     // The current common.js tag is nonce-authorized by the Pages middleware.
