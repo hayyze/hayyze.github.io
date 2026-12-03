@@ -10,9 +10,9 @@
   * `heez` (Technical namespace prefix used in Service Worker cache versioning)
 * **GitHub Repository Account:** `hayyze` (technical account associated with this repository; not proof of the legal operator or copyright owner)
 * **Public Project References:** `just-C` and `Hayiz` appear in historical repository documentation and commit metadata; neither is treated here as a verified legal identity.
-* **Legal Operator Name:** [يُستكمل من المشغّل]
+* **Legal Operator Name:** مشاري علي محمد عسيري
 * **Legal Operator Address:** [يُستكمل من المشغّل]
-* **Legal Rights Holder / Copyright Owner:** [يُستكمل من مالك الحقوق؛ لا يُستنتج من اسم حساب GitHub]
+* **Legal Rights Holder / Copyright Owner:** مشاري علي محمد عسيري
 * **Public Contact Email:** `hayyze.privacy@gmail.com` (Project support contact)
 * **Project Description:** A free Arabic student productivity platform with guest-accessible browser tools, optional Supabase accounts and cloud synchronization, a login-gated AI study assistant, Web Push timer notifications, and consent-based optional analytics.
 * **Hosted URL:** `https://hayyze.pages.dev/`
