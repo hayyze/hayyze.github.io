@@ -1,5 +1,3 @@
-const ADSENSE_PUBLISHER_ID = 'ca-pub-2025962823813270';
-const ADSENSE_SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE_PUBLISHER_ID;
 const AUTH_ONLY_PATHS = new Set([
     '/forgot-password',
     '/forgot-password.html',
