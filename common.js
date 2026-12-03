@@ -1,6 +1,6 @@
 (function loadHayyizAdSense() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    if (window.location.hostname !== 'hayyze.pages.dev') return;
+    if (!window.location || window.location.hostname !== 'hayyze.pages.dev') return;
     if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
 
     const publisherId = 'ca-pub-2025962823813270';
