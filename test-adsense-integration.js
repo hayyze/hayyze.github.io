@@ -21,11 +21,11 @@ assert.match(middleware, /AUTH_ONLY_PATHS/, 'Password recovery pages must be exc
 assert.match(middleware, /url\.hostname === 'hayyze\.pages\.dev'/, 'Ads must only load on the production Pages hostname');
 
 assert.match(serviceWorker, /heez-v1\.11\.16/, 'Service Worker cache must be versioned for the offline-shell migration');
-assert.match(serviceWorker, /X-Hayyiz-Offline-Shell/, 'Precached HTML must bypass nonce and ad injection');
-assert.match(serviceWorker, /offlineDocumentCopy/, 'Live document responses must be sanitized before caching');
-assert.match(serviceWorker, /adsbygoogle\\\.js/, 'The AdSense loader must be removed from offline HTML copies');
-assert.match(serviceWorker, /headers\.set\('Content-Security-Policy', offlineCsp\)/, 'Offline HTML must use its static CSP');
-assert.match(serviceWorker, /nonce\\\\s\*=\\\\s\*/, 'Per-response script nonces must be removed from offline HTML');
+assert.ok(serviceWorker.includes("X-Hayyiz-Offline-Shell"), 'Precached HTML must bypass nonce and ad injection');
+assert.ok(serviceWorker.includes("offlineDocumentCopy"), 'Live document responses must be sanitized before caching');
+assert.ok(serviceWorker.includes("adsbygoogle\\.js"), 'The AdSense loader-removal expression must target the adsbygoogle script');
+assert.ok(serviceWorker.includes("headers.set('Content-Security-Policy', offlineCsp)"), 'Offline HTML must use its static CSP');
+assert.ok(serviceWorker.includes("nonce\\s*="), 'Per-response script nonces must be removed from offline HTML');
 
 assert.equal(
     adsTxt.trim(),
