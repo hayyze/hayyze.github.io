@@ -340,11 +340,14 @@ async function check(name, run) { await run(); checks++; console.log('PASS ' + n
         function key(request) { return new URL(typeof request === 'string' ? request : request.url, origin + '/').href; }
         const cache = {
             async addAll(assets) {
-                assets.forEach(asset => entries.set(key(asset), { text: '<main>' + key(asset) + '</main>', redirected: asset.endsWith('.html') }));
+                assets.forEach(asset => {
+                    const assetPath = new URL(typeof asset === 'string' ? asset : asset.url, origin + '/').pathname;
+                    entries.set(key(asset), { text: '<main>' + key(asset) + '</main>', redirected: assetPath.endsWith('.html') });
+                });
             },
             async put(request, response) { writes.push(key(request)); entries.set(key(request), { text: await response.text(), redirected: false }); }
         };
-        const context = vm.createContext({ console: { log() {} }, URL, Response,
+        const context = vm.createContext({ console: { log() {} }, URL, Request, Headers, Response, Uint8Array,
             self: { location: { href: origin + '/sw.js' }, addEventListener(name, fn) { handlers[name] = fn; }, async skipWaiting() {}, clients: { async claim() {} } },
             caches: { async open() { return cache; }, async keys() { return ['heez-v1.11.0']; }, async delete() {},
                 async match(request) {
@@ -354,7 +357,15 @@ async function check(name, run) { await run(); checks++; console.log('PASS ' + n
                     return response;
                 }
             },
-            async fetch(request) { if (offline) throw new Error('offline'); return new Response('<main>fresh</main>'); }
+            async fetch(request) {
+                if (offline) throw new Error('offline');
+                return new Response('<main>fresh</main>', {
+                    headers: {
+                        'Content-Type': 'text/html; charset=utf-8',
+                        'X-Hayyiz-Offline-CSP': "default-src 'self'"
+                    }
+                });
+            }
         });
         vm.runInContext(fs.readFileSync('sw.js', 'utf8'), context);
         let installation; handlers.install({ waitUntil(promise) { installation = promise; } }); await installation;
@@ -379,8 +390,12 @@ async function check(name, run) { await run(); checks++; console.log('PASS ' + n
         assert.equal(await navigate('/api/private', ''), null);
         assert.equal(writes.length, 0);
         offline = false;
-        await navigate('/pomodoro?task=PRIVATE'); await Promise.all(waits);
-        assert.deepEqual(writes, [origin + '/pomodoro.html']);
+        const liveResponse = await navigate('/pomodoro?task=PRIVATE');
+        assert.equal(await liveResponse.text(), '<main>fresh</main>');
+        await Promise.all(waits);
+        assert.deepEqual(writes, [], 'A live document response must not overwrite the pre-cached static offline shell');
+        assert.equal(entries.get(origin + '/pomodoro.html').text, '<main>' + origin + '/pomodoro.html</main>',
+            'The offline cache must retain the clean install-time document shell');
         assert(!Array.from(entries.keys()).some(url => url.includes('task=PRIVATE')));
     });
     console.log(checks + ' offline and backup integrity checks passed.');

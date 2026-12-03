@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.15';
+const CACHE_NAME = 'heez-v1.11.18';
 
 const ASSETS = [
   './',
@@ -109,10 +109,28 @@ function offlineResponse() {
   });
 }
 
-function keepCached(event, key, response) {
+function keepCached(event, key, response, isDocument) {
+  // HTML documents are cached only during install, through precacheRequest(),
+  // which asks the middleware for a static CSP shell with no ad script/nonce.
+  // Never overwrite that trusted shell with a live, nonce-bearing HTML response.
+  if (isDocument) return;
   if (!key || !response || response.status !== 200) return;
+
   const copy = response.clone();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(key, copy)).catch(() => {}));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.put(key, copy))
+      .catch(() => {})
+  );
+}
+
+function precacheRequest(asset) {
+  const request = new Request(new URL(asset, APP_BASE).href);
+  if (asset !== './' && !asset.toLowerCase().endsWith('.html')) return request;
+
+  const headers = new Headers(request.headers);
+  headers.set('X-Hayyiz-Offline-Shell', '1');
+  return new Request(request, { headers });
 }
 
 // تثبيت Service Worker وتخزين الملفات الأساسية
@@ -121,7 +139,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => {
         console.log('[SW] Caching app shell');
-        return cache.addAll(ASSETS);
+        return cache.addAll(ASSETS.map(precacheRequest));
       })
       .then(() => self.skipWaiting())
   );
@@ -166,7 +184,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          keepCached(event, documentKey || (ASSET_URLS.has(url.href) ? request : null), response);
+          keepCached(event, documentKey || (ASSET_URLS.has(url.href) ? request : null), response, Boolean(documentKey));
           return response;
         })
         .catch(async () => {
