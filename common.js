@@ -5,11 +5,6 @@
     if (hasQuerySelector &&
         document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
 
-    const loader = document.createElement('script');
-    loader.async = true;
-    loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2025962823813270';
-    loader.crossOrigin = 'anonymous';
-
     // The current common.js tag is nonce-authorized by the Pages middleware.
     // Copy that nonce so AdSense and its dynamically loaded child scripts are trusted.
     const currentScript = document.currentScript;
@@ -19,6 +14,10 @@
     const nonce = nonceScript && (nonceScript.nonce || nonceScript.getAttribute('nonce'));
     if (!nonce) return;
 
+    const loader = document.createElement('script');
+    loader.async = true;
+    loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2025962823813270';
+    loader.crossOrigin = 'anonymous';
     loader.nonce = nonce;
     document.head.appendChild(loader);
 })();
