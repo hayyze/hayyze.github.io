@@ -48,16 +48,17 @@ function addTokens(directives, name, tokens, fallback) {
 }
 
 function serializeCsp(directives) {
-    return {
-        policy: serializeCsp(directives),
-        offlinePolicy
-    };
+    return [...directives.entries()]
+        .map(([name, values]) => name + (values.length ? ' ' + values.join(' ') : ''))
+        .join('; ');
 }
 
 function buildAdSenseCsp(pagePolicy, responsePolicy, nonce) {
     const baseDirectives = mergeCspPolicies(pagePolicy, responsePolicy);
     if (!baseDirectives) return null;
 
+    // This baseline policy is kept for offline HTML after removing the live
+    // AdSense loader and per-response script nonces.
     const offlinePolicy = serializeCsp(baseDirectives);
     const directives = new Map(
         [...baseDirectives.entries()].map(([name, values]) => [name, [...values]])
@@ -85,9 +86,10 @@ function buildAdSenseCsp(pagePolicy, responsePolicy, nonce) {
     addTokens(directives, 'connect-src', ['https:'], directives.get('default-src') || ["'self'"]);
     addTokens(directives, 'media-src', ['https:'], directives.get('default-src') || ["'self'"]);
 
-    return [...directives.entries()]
-        .map(([name, values]) => name + (values.length ? ' ' + values.join(' ') : ''))
-        .join('; ');
+    return {
+        policy: serializeCsp(directives),
+        offlinePolicy
+    };
 }
 
 function readCspMeta(html) {
