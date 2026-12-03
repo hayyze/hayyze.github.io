@@ -343,13 +343,13 @@ async function runAuthTests() {
     await signupForm.listeners['submit'][0](submitEvt);
     let consentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(consentAlert.textContent === 'يجب قراءة الشروط وسياسة الخصوصية قبل إنشاء الحساب.', 'Signup is blocked when terms/privacy acknowledgement is missing');
-    assert.equal(mockSignUpMetadata.length, 0, 'No registration request is sent without terms/privacy acknowledgement');
+    assert(mockSignUpMetadata.length === 0, 'No registration request is sent without terms/privacy acknowledgement');
 
     policyConsent.checked = true;
     await signupForm.listeners['submit'][0](submitEvt);
     consentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(consentAlert.textContent === 'يجب الإقرار بأن عمرك 18 سنة أو أكثر لإنشاء الحساب.', 'Signup is blocked when age-18 acknowledgement is missing');
-    assert.equal(mockSignUpMetadata.length, 0, 'No registration request is sent without age-18 acknowledgement');
+    assert(mockSignUpMetadata.length === 0, 'No registration request is sent without age-18 acknowledgement');
 
     ageConsent.checked = true;
     await signupForm.listeners['submit'][0](submitEvt);
@@ -364,10 +364,10 @@ async function runAuthTests() {
     const alertConfirm = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(alertConfirm.textContent === 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد الحساب.', 'Test 4: Confirmation email message displayed as success notice');
     const recordedConsent = mockSignUpMetadata[mockSignUpMetadata.length - 1];
-    assert.equal(recordedConsent.hayyiz_age_confirmed_18, true, 'Sign-up metadata records the self-declared age confirmation');
-    assert.equal(new Date(recordedConsent.hayyiz_age_confirmed_18_at).toISOString(), recordedConsent.hayyiz_age_confirmed_18_at, 'Sign-up metadata records an ISO timestamp for the age declaration');
-    assert.equal(recordedConsent.hayyiz_terms_version, '2026-12-03', 'Sign-up metadata records the terms version');
-    assert.equal(recordedConsent.hayyiz_privacy_notice_version, '2026-12-03', 'Sign-up metadata records the privacy notice version');
+    assert(recordedConsent.hayyiz_age_confirmed_18 === true, 'Sign-up metadata records the self-declared age confirmation');
+    assert(Boolean(recordedConsent.hayyiz_age_confirmed_18_at) && new Date(recordedConsent.hayyiz_age_confirmed_18_at).toISOString() === recordedConsent.hayyiz_age_confirmed_18_at, 'Sign-up metadata records an ISO timestamp for the age declaration');
+    assert(recordedConsent.hayyiz_terms_version === '2026-12-03', 'Sign-up metadata records the terms version');
+    assert(recordedConsent.hayyiz_privacy_notice_version === '2026-12-03', 'Sign-up metadata records the privacy notice version');
 
     // Test 5: Rate limit 429 error produces friendly Arabic warning
     signupForm.querySelector('#auth-email').value = 'ratelimit@example.com';
