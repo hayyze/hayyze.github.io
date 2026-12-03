@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const adsTxt = fs.readFileSync('ads.txt', 'utf8');
+const homepage = fs.readFileSync('index.html', 'utf8');
 
 assert.match(middleware, /crypto\.getRandomValues/, 'CSP nonce must be generated cryptographically per response');
 assert.match(middleware, /'strict-dynamic'/, 'AdSense CSP must use strict-dynamic');
@@ -27,6 +28,7 @@ assert.doesNotMatch(middleware, /\.append\(adsScript/, 'Middleware must not inje
 
 const common = fs.readFileSync('common.js', 'utf8');
 assert.match(common, /ca-pub-2025962823813270/, 'Common loader must use the supplied publisher ID');
+assert.match(homepage, /<meta name="google-adsense-account" content="ca-pub-2025962823813270">/, 'Homepage must expose the AdSense publisher verification meta tag');
 assert.ok(common.includes("loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2025962823813270';"), 'AdSense script URL must be a fixed publisher URL');
 assert.match(common, /loader\.async = true/, 'AdSense loader must be asynchronous');
 assert.match(common, /loader\.crossOrigin = 'anonymous'/, 'AdSense loader must use anonymous CORS');
