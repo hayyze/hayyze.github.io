@@ -44,6 +44,7 @@ assert.match(privacy, /إقرارًا ذاتيًا/, 'Privacy notice describes a
 assert.match(privacy, /إذا اكتشفنا أن حسابًا يعود إلى قاصر/, 'Privacy notice explains deletion when a minor account is discovered or reported');
 assert.match(authUi, /id="auth-terms-privacy-accept" required/, 'Sign-up requires a separate terms/privacy checkbox');
 assert.match(authUi, /id="auth-age-18-accept" required/, 'Sign-up requires a separate age-18 checkbox');
+assert.match(authUi, /أقر بأنني أتممت 18 سنة هجرية أو أكثر/, 'Age acknowledgement uses the Saudi Hijri age-of-majority threshold');
 assert.match(authUi, /يمكن استخدام جميع أدوات حيز دون حساب/, 'Sign-up explains that guest tools remain available');
 assert.match(authUi, /!form\.querySelector\('#auth-terms-privacy-accept'\)\?\.checked/, 'Sign-up handler blocks submission without terms/privacy acknowledgement');
 assert.match(authUi, /!form\.querySelector\('#auth-age-18-accept'\)\?\.checked/, 'Sign-up handler blocks submission without age-18 acknowledgement');
