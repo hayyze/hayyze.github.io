@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.15';
+const CACHE_NAME = 'heez-v1.11.16';
 
 const ASSETS = [
   './',
@@ -109,10 +109,53 @@ function offlineResponse() {
   });
 }
 
-function keepCached(event, key, response) {
+async function offlineDocumentCopy(response) {
+  const offlineCsp = response.headers.get('X-Hayyiz-Offline-CSP');
+  if (!offlineCsp) return null;
+
+  let html = await response.clone().text();
+  // Never persist the live AdSense loader or a response-specific nonce.
+  html = html
+    .replace(/<script\\b(?=[^>]*\\bsrc\\s*=\\s*["'][^"']*adsbygoogle\\.js[^"']*["'])[^>]*>\\s*<\\/script>/gi, '')
+    .replace(/(<script\\b[^>]*?)\\s+nonce\\s*=\\s*(["'])[^"']*\\2/gi, '$1');
+
+  const headers = new Headers(response.headers);
+  headers.set('Content-Security-Policy', offlineCsp);
+  headers.delete('X-Hayyiz-Offline-CSP');
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+
+  return new Response(html, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+function keepCached(event, key, response, isDocument) {
   if (!key || !response || response.status !== 200) return;
   const copy = response.clone();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(key, copy)).catch(() => {}));
+
+  event.waitUntil((async () => {
+    let cacheResponse = copy;
+    if (isDocument) {
+      cacheResponse = await offlineDocumentCopy(copy);
+      // A document without the middleware's offline policy is not safe to cache.
+      if (!cacheResponse) return;
+    }
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(key, cacheResponse);
+  })().catch(() => {}));
+}
+
+function precacheRequest(asset) {
+  const request = new Request(new URL(asset, APP_BASE).href);
+  if (asset !== './' && !asset.toLowerCase().endsWith('.html')) return request;
+
+  const headers = new Headers(request.headers);
+  headers.set('X-Hayyiz-Offline-Shell', '1');
+  return new Request(request, { headers });
 }
 
 // تثبيت Service Worker وتخزين الملفات الأساسية
@@ -121,7 +164,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => {
         console.log('[SW] Caching app shell');
-        return cache.addAll(ASSETS);
+        return cache.addAll(ASSETS.map(precacheRequest));
       })
       .then(() => self.skipWaiting())
   );
@@ -166,7 +209,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          keepCached(event, documentKey || (ASSET_URLS.has(url.href) ? request : null), response);
+          keepCached(event, documentKey || (ASSET_URLS.has(url.href) ? request : null), response, Boolean(documentKey));
           return response;
         })
         .catch(async () => {
