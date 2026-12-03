@@ -15,14 +15,31 @@ function createNonce() {
     return btoa(binary);
 }
 
-function readCspMeta(html) {
-    const tagMatch = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:"Content-Security-Policy"|'Content-Security-Policy'))[^>]*>/i.exec(html);
-    if (!tagMatch) return null;
+function mergeCspPolicies(pagePolicy, responsePolicy) {
+    const directives = new Map();
 
-    const contentMatch = /\bcontent\s*=\s*(["'])([\s\S]*?)\1/i.exec(tagMatch[0]);
-    if (!contentMatch) return null;
+    for (const policy of [pagePolicy, responsePolicy].filter(Boolean)) {
+        for (const part of policy.split(';')) {
+            const tokens = part.trim().split(/\s+/).filter(Boolean);
+            if (!tokens.length) continue;
 
-    return { tag: tagMatch[0], policy: contentMatch[2] };
+            const name = tokens.shift().toLowerCase();
+            const existing = directives.get(name);
+            if (!existing) {
+                directives.set(name, [...new Set(tokens)]);
+                continue;
+            }
+
+            // The current Cloudflare _headers policy repeats three directives
+            // from the page policy with identical values. Fail closed rather
+            // than silently widening a directive if a future policy differs.
+            const previous = [...existing].sort();
+            const incoming = [...new Set(tokens)].sort();
+            if (previous.join(' ') !== incoming.join(' ')) return null;
+        }
+    }
+
+    return directives;
 }
 
 function addTokens(directives, name, tokens, fallback) {
@@ -30,16 +47,9 @@ function addTokens(directives, name, tokens, fallback) {
     directives.set(name, [...new Set([...current, ...tokens])]);
 }
 
-function buildAdSenseCsp(policy, nonce) {
-    const directives = new Map();
-
-    for (const part of policy.split(';')) {
-        const tokens = part.trim().split(/\s+/).filter(Boolean);
-        if (!tokens.length) continue;
-        const name = tokens.shift().toLowerCase();
-        const existing = directives.get(name) || [];
-        directives.set(name, [...new Set([...existing, ...tokens])]);
-    }
+function buildAdSenseCsp(pagePolicy, responsePolicy, nonce) {
+    const directives = mergeCspPolicies(pagePolicy, responsePolicy);
+    if (!directives) return null;
 
     const nonceSource = "'nonce-" + nonce + "'";
     const strictScriptSources = [
@@ -68,6 +78,16 @@ function buildAdSenseCsp(policy, nonce) {
         .join('; ');
 }
 
+function readCspMeta(html) {
+    const tagMatch = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:"Content-Security-Policy"|'Content-Security-Policy'))[^>]*>/i.exec(html);
+    if (!tagMatch) return null;
+
+    const contentMatch = /\bcontent\s*=\s*(["'])([\s\S]*?)\1/i.exec(tagMatch[0]);
+    if (!contentMatch) return null;
+
+    return { tag: tagMatch[0], policy: contentMatch[2] };
+}
+
 export async function onRequest({ request, next }) {
     const response = await next();
     const contentType = response.headers.get('Content-Type') || '';
@@ -85,7 +105,10 @@ export async function onRequest({ request, next }) {
     if (!cspMeta || !/<head\b/i.test(html)) return response;
 
     const nonce = createNonce();
-    const csp = buildAdSenseCsp(cspMeta.policy, nonce);
+    const responsePolicy = response.headers.get('Content-Security-Policy') || '';
+    const csp = buildAdSenseCsp(cspMeta.policy, responsePolicy, nonce);
+    if (!csp) return response;
+
     const headers = new Headers(response.headers);
 
     // The response body is rewritten, so its original validators/encoding no
@@ -96,7 +119,7 @@ export async function onRequest({ request, next }) {
     headers.delete('ETag');
     headers.set('Cache-Control', 'private, no-store, max-age=0');
     headers.set('Pragma', 'no-cache');
-    headers.append('Content-Security-Policy', csp);
+    headers.set('Content-Security-Policy', csp);
 
     const withoutMetaPolicy = html.replace(cspMeta.tag, '');
     const injectAds = url.hostname === 'hayyze.pages.dev' &&
