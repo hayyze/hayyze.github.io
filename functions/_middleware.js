@@ -176,28 +176,18 @@ export async function onRequest({ request, next }) {
     applySiteSecurityHeaders(headers, url.hostname);
 
     const withoutMetaPolicy = html.replace(cspMeta.tag, '');
-    const injectAds = url.hostname === 'hayyze.pages.dev' &&
-        !withoutMetaPolicy.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js');
-
-    const adsScript = injectAds
-        ? '<script async nonce="' + nonce + '" src="' + ADSENSE_SCRIPT_URL + '" crossorigin="anonymous"></script>'
-        : '';
-
     const rewrittenResponse = new Response(withoutMetaPolicy, {
         status: response.status,
         statusText: response.statusText,
         headers
     });
 
+    // Nonce every existing script. common.js uses its own nonce to create the
+    // AdSense loader as a script element, avoiding raw HTML insertion here.
     return new HTMLRewriter()
         .on('script', {
             element(element) {
                 element.setAttribute('nonce', nonce);
-            }
-        })
-        .on('head', {
-            element(element) {
-                if (adsScript) element.append(adsScript, { html: true });
             }
         })
         .transform(rewrittenResponse);
