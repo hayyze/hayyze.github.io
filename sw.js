@@ -116,8 +116,8 @@ async function offlineDocumentCopy(response) {
   let html = await response.clone().text();
   // Never persist the live AdSense loader or a response-specific nonce.
   html = html
-    .replace(/<script\\b(?=[^>]*\\bsrc\\s*=\\s*["'][^"']*adsbygoogle\\.js[^"']*["'])[^>]*>\\s*<\\/script>/gi, '')
-    .replace(/(<script\\b[^>]*?)\\s+nonce\\s*=\\s*(["'])[^"']*\\2/gi, '$1');
+    .replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*adsbygoogle\.js[^"']*["'])[^>]*>\s*<\/script>/gi, '')
+    .replace(/(<script\b[^>]*?)\s+nonce\s*=\s*(["'])[^"']*\2/gi, '$1');
 
   const headers = new Headers(response.headers);
   headers.set('Content-Security-Policy', offlineCsp);
