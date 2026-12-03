@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.17';
+const CACHE_NAME = 'heez-v1.11.18';
 
 const ASSETS = [
   './',
@@ -109,46 +109,19 @@ function offlineResponse() {
   });
 }
 
-async function offlineDocumentCopy(response) {
-  const offlineCsp = response.headers.get('X-Hayyiz-Offline-CSP');
-  if (!offlineCsp) return null;
-
-  let html = await response.clone().text();
-  // Never persist the live AdSense loader or a response-specific nonce.
-  html = html
-    .replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*adsbygoogle\.js[^"']*["'])[^>]*>\s*<\/script>/gi, '')
-    .replace(/(<script\b[^>]*?)\s+nonce\s*=\s*(["'])[^"']*\2/gi, '$1');
-
-  const headers = new Headers(response.headers);
-  headers.set('Content-Security-Policy', offlineCsp);
-  headers.delete('X-Hayyiz-Offline-CSP');
-  headers.delete('Content-Length');
-  headers.delete('Content-Encoding');
-  headers.delete('ETag');
-  headers.delete('Cache-Control');
-  headers.delete('Pragma');
-
-  return new Response(html, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
-  });
-}
-
 function keepCached(event, key, response, isDocument) {
+  // HTML documents are cached only during install, through precacheRequest(),
+  // which asks the middleware for a static CSP shell with no ad script/nonce.
+  // Never overwrite that trusted shell with a live, nonce-bearing HTML response.
+  if (isDocument) return;
   if (!key || !response || response.status !== 200) return;
-  const copy = response.clone();
 
-  event.waitUntil((async () => {
-    let cacheResponse = copy;
-    if (isDocument) {
-      cacheResponse = await offlineDocumentCopy(copy);
-      // A document without the middleware's offline policy is not safe to cache.
-      if (!cacheResponse) return;
-    }
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(key, cacheResponse);
-  })().catch(() => {}));
+  const copy = response.clone();
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.put(key, copy))
+      .catch(() => {})
+  );
 }
 
 function precacheRequest(asset) {
