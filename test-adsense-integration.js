@@ -27,7 +27,7 @@ assert.doesNotMatch(middleware, /\.append\(adsScript/, 'Middleware must not inje
 
 const common = fs.readFileSync('common.js', 'utf8');
 assert.match(common, /ca-pub-2025962823813270/, 'Common loader must use the supplied publisher ID');
-assert.match(common, /loader\.src = 'https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-2025962823813270'/, 'AdSense script URL must be a fixed publisher URL');
+assert.ok(common.includes("loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2025962823813270';"), 'AdSense script URL must be a fixed publisher URL');
 assert.match(common, /loader\.async = true/, 'AdSense loader must be asynchronous');
 assert.match(common, /loader\.crossOrigin = 'anonymous'/, 'AdSense loader must use anonymous CORS');
 assert.match(common, /loader\.nonce = nonce/, 'AdSense script must inherit the page nonce');
