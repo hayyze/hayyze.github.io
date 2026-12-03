@@ -599,6 +599,7 @@ export async function onRequestPost({ request, env }) {
     let geminiFailure = null;
 
     // External Gemini is opt-in separately; Workers AI remains the zero-cost default.
+    // لا تفعّل Gemini المجاني مع جمهور قد يضم قاصرين دون مراجعة شروط Google.
     if (env.GEMINI_ENABLED === 'true' && env.GEMINI_ALLOW_EXTERNAL_PROVIDER === 'true') {
         if (!env.GEMINI_API_KEY) {
             geminiFailure = 'missing_api_key';

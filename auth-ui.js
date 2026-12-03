@@ -364,10 +364,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                                 <button type="button" class="auth-password-toggle" aria-controls="auth-confirm-password" aria-label="إظهار تأكيد كلمة المرور" aria-pressed="false">إظهار</button>
                             </div>
                         </div>
+                        <p class="auth-age-notice" role="note">يمكن استخدام جميع أدوات حيز دون حساب. الحسابات والمزامنة والمساعد الذكي لمن بلغ 18 فقط.</p>
                         <div class="auth-field-group auth-legal-acceptance">
-                            <label class="auth-consent-label" for="auth-legal-accept">
-                                <input type="checkbox" id="auth-legal-accept" required>
-                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a>. وإذا كانت أهليتي القانونية غير مكتملة، فسأستخدم الخدمة بعد موافقة وليي والتحقق منها عند الحاجة.
+                            <label class="auth-consent-label" for="auth-terms-privacy-accept">
+                                <input type="checkbox" id="auth-terms-privacy-accept" required>
+                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق عليهما.
+                            </label>
+                            <label class="auth-consent-label" for="auth-age-18-accept">
+                                <input type="checkbox" id="auth-age-18-accept" required>
+                                أقر بأنني أتممت 18 سنة هجرية أو أكثر.
                             </label>
                         </div>
                         <button type="submit" id="auth-submit-btn" class="btn btn-primary width-full">
@@ -394,8 +399,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     const confirmPassword = form.querySelector('#auth-confirm-password').value;
 
                     if (!validateEmail(form, email)) return;
-                    if (!form.querySelector('#auth-legal-accept')?.checked) {
-                        showAuthAlert('يجب الاطلاع على الشروط وسياسة الخصوصية وتأكيد الموافقة قبل إنشاء الحساب.', 'danger');
+                    if (!form.querySelector('#auth-terms-privacy-accept')?.checked) {
+                        showAuthAlert('يجب قراءة الشروط وسياسة الخصوصية قبل إنشاء الحساب.', 'danger');
+                        return;
+                    }
+                    if (!form.querySelector('#auth-age-18-accept')?.checked) {
+                        showAuthAlert('يجب الإقرار بأنك أتممت 18 سنة هجرية أو أكثر لإنشاء الحساب.', 'danger');
                         return;
                     }
                     if (!password) {
@@ -421,13 +430,19 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     try {
                         let res = null;
                         if (typeof hayyizSignUp === 'function') {
-                            res = await hayyizSignUp(email, password);
+                            res = await hayyizSignUp(email, password, true);
                         } else if (typeof supabaseClient !== 'undefined' && supabaseClient.auth) {
                             res = await supabaseClient.auth.signUp({
                                 email,
                                 password,
                                 options: {
-                                    emailRedirectTo: 'https://hayyze.pages.dev/'
+                                    emailRedirectTo: 'https://hayyze.pages.dev/',
+                                    data: {
+                                        hayyiz_age_confirmed_18: true,
+                                        hayyiz_age_confirmed_18_at: new Date().toISOString(),
+                                        hayyiz_terms_version: '2026-12-03',
+                                        hayyiz_privacy_notice_version: '2026-12-03'
+                                    }
                                 }
                             });
                         }

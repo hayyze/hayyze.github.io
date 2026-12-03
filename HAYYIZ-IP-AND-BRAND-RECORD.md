@@ -5,20 +5,22 @@
 * **Arabic Project / Brand Identity:** حيز
 * **Primary Latin Spelling Currently Used by Project:** `Hayyiz`
 * **Repository & Technical Identity Variants:**
-  * `Hayiz` (Commit author metadata name in repository Git history)
-  * `adawati` (Repository directory name and live URL slug)
+  * `Hayiz` (Commit author metadata name recorded in Git history; not proof of legal identity)
+  * `adawati` (Legacy project/repository naming retained in historical URLs and technical artifacts)
   * `heez` (Technical namespace prefix used in Service Worker cache versioning)
-* **Public Project / Developer Identity:** `just-C` (Public GitHub username / handle referenced in project documentation and founder story)
-* **Repository Commit Identity:** `Hayiz` (Recorded in Git commit metadata)
-* **Legal Rights Holder:** Not publicly identified in this repository
-* **Public Contact Email:** `adawati.support@gmail.com` (Official project contact / support email)
-* **Project Description:** A free Arabic student productivity and academic management web platform containing an integrated suite of study tools: Pomodoro Focus Engine, Todo Action Engine, GPA Calculator ecosystem, Student Timeline & Calendar, Free Writing & Notes Workspace, Habit Tracker, Letter Game, and Educational Blog.
-* **Hosted URL:** `https://just-c.github.io/adawati/`
-* **GitHub Repository:** `just-c/adawati` (URL: `https://github.com/just-c/adawati`)
+* **GitHub Repository Account:** `hayyze` (technical account associated with this repository; not proof of the legal operator or copyright owner)
+* **Public Project References:** `just-C` and `Hayiz` appear in historical repository documentation and commit metadata; neither is treated here as a verified legal identity.
+* **Legal Operator Name:** مشاري علي محمد عسيري
+* **Legal Operator Address:** [يُستكمل من المشغّل]
+* **Legal Rights Holder / Copyright Owner:** مشاري علي محمد عسيري
+* **Public Contact Email:** `hayyze.privacy@gmail.com` (Project support contact)
+* **Project Description:** A free Arabic student productivity platform with guest-accessible browser tools, optional Supabase accounts and cloud synchronization, a login-gated AI study assistant, Web Push timer notifications, and consent-based optional analytics.
+* **Hosted URL:** `https://hayyze.pages.dev/`
+* **GitHub Repository:** `hayyze/hayyze.github.io` (URL: `https://github.com/hayyze/hayyze.github.io`)
 
 ## 2. Project Scope
 
-Hayyiz is a client-side digital student productivity platform operating entirely within the web browser using vanilla HTML, CSS, JavaScript, and LocalStorage/IndexedDB browser storage. The platform's scope is strictly limited to the tools and services physically present in the repository:
+Hayyiz is a hybrid, local-first web platform built with HTML, CSS, and JavaScript. Guest tools use browser storage (LocalStorage/IndexedDB); account holders can use Supabase Auth and cloud synchronization for supported data. The deployed platform also contains a login-gated AI assistant, browser Web Push notifications, and optional analytics that load only after user consent. The current age policy reserves accounts, cloud sync, and the AI assistant for people who have completed 18 Hijri years through a self-declaration at registration; it is not an independent age-verification system. The scope below describes features present in the current repository:
 
 * **Daily Summary Dashboard (`index.html`, `summary.js`):** Unified student dashboard integrating focus state, task recommendations, calendar countdowns, and academic goal progress.
 * **Focus Engine / Pomodoro Timer (`pomodoro.html`, `pomodoro.js`):** Timestamp-based session focus timer supporting inline duration editing, contextual task linking, streak tracking, and background tab reconciliation.
@@ -32,20 +34,20 @@ Hayyiz is a client-side digital student productivity platform operating entirely
 * **Educational Blog (`blog.html`, `blog-1.html` through `blog-15.html`):** Educational articles on study techniques, time management, and academic strategy.
 * **Platform Information Pages:** Founder narrative (`founder.html`), About page (`about.html`), Contact (`contact.html`), Terms of Use (`terms.html`), and Privacy Policy (`privacy.html`).
 
-No external services, social networks, user accounts, server-side databases, or AI chatbots exist within the project scope.
+The current platform does use external services: Supabase Auth and Postgres-backed cloud synchronization; Cloudflare Pages/Functions and Workers AI; Supabase Edge Functions supporting account-linked Web Push operations; Google Analytics 4 only after analytics consent; and optional Google Gemini integration only when its explicit environment flags are enabled. These services are separate from the original Hayyiz source code and brand assets.
 
 ## 3. Intellectual Property Ownership
 
 The intellectual property associated with original assets created specifically for Hayyiz encompasses the following categories, subject to applicable copyright law and excluding third-party components detailed in Section 8:
 
-* **Source Code:** All original JavaScript files (`common.js`, `gpa.js`, `pomodoro.js`, `todo.js`, `summary.js`, `calculator.js`, `game.js`, `notes.js`, `habits.js`, `sw.js`), HTML markup across all 35+ page templates, custom CSS stylesheets (`style.css`), and automated test suites (`test-all.js`, `test-gpa.js`, `test-regression.js`).
+* **Source Code:** Original client-side JavaScript (including `auth-ui.js`, `supabase.js`, `sync.js`, `common.js`, the study tools, and `sw.js`), HTML page templates, custom CSS (`style.css`), Cloudflare Pages Functions (including `functions/api/assistant.js`), Supabase Edge Functions and SQL migrations, and automated Node/browser/database test suites.
 * **Original Content:** All Arabic UI text, microcopy, blog articles (`blog-1.html` through `blog-15.html`), founder narrative (`founder.html`), terms and privacy text (`terms.html`, `privacy.html`), structured JSON-LD schemas, and the Arabic vocabulary dictionary (`words.json`).
 * **UI/UX and Design:** Visual layout, responsive RTL design, CSS variable themes (dark/light mode logic), component hierarchy, card design system, and custom user interaction patterns.
 * **Original Graphics & Brand Assets:** Custom favicons (`favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`), Apple touch icon (`apple-touch-icon.png`), and PWA icon assets (`android-chrome-192x192.png`, `android-chrome-512x512.png`).
 * **Documentation:** `AGENTS.md` instructions, repository documentation, code comments, and this Intellectual Property & Brand Record document (`HAYYIZ-IP-AND-BRAND-RECORD.md`).
 * **Other Original Materials:** Proprietary LocalStorage schema keys prefixed with `hayyiz-` (e.g., `hayyiz-todos`, `hayyiz-focus-sessions-log`, `hayyiz-student-exams`) and platform data backup key arrays (`HAYYIZ_BACKUP_KEYS`).
 
-*Note: The real-world legal identity of the underlying rights holder is not publicly identified in this repository.*
+* **Identity completion required:** The legal operator name, operator address, and copyright/rightsholder name remain intentionally blank for completion by the responsible owner. GitHub account names, commit author labels, and repository ownership are technical identifiers and are not treated as proof of legal ownership.*
 
 ## 4. Brand Identity
 
@@ -100,7 +102,7 @@ The following chronological timeline documents project events and recorded refer
 | :--- | :--- | :--- | :--- | :--- |
 | **Git Commit Log (`3444247` to `c33c649`)** | Aug 18–24, 2026 | Repository Git history | Proves directly observable repository history, commit timestamps, and file additions. | **Strong** (as internal repository record) |
 | **PWA Web Manifest (`manifest.webmanifest`)** | Aug 18, 2026 | Repository root file | Corroborates project name ("حيز"), short name, description, and PWA metadata configuration. | **Moderate** (corroborates project identity) |
-| **Terms of Use (`terms.html`)** | Aug 2026 | Repository file content | Corroborates public terms dated "أغسطس 2026", public support email `adawati.support@gmail.com`, and IP rights assertions. | **Moderate** (corroborates public usage) |
+| **Terms of Use (`terms.html`)** | Aug 2026 | Repository file content | Corroborates public terms dated "أغسطس 2026", public support email `hayyze.privacy@gmail.com`, and IP rights assertions. | **Moderate** (corroborates public usage) |
 | **Founder Story (`founder.html`)** | Aug 2026 | Repository file content | Corroborates narrative origin of "حيز", explanation of name choice, and public developer username `just-C`. | **Moderate** (corroborates brand narrative) |
 | **Service Worker Cache Namespace (`sw.js`)** | Aug 18–24, 2026 | `sw.js` code | Proves technical cache versioning string `heez-v1.5.2` and offline asset caching implementation. | **Strong** (as observable technical code record) |
 | **Trademark Registration Certificate** | N/A | None in repository | Confirms absence of official registered trademark certificate or legal registration documents within the repository. | **Not Evidence of Trademark Registration** |
@@ -115,7 +117,11 @@ The Hayyiz platform incorporates third-party software libraries and external ser
 * **PDF.js (Mozilla):** The online PDF parser is pinned to `pdfjs-dist` v6.4.299 (`pdf.mjs` / `pdf.worker.mjs`) from jsDelivr. The repository retains a v3.11.174 local fallback for offline operation; `draw.html` explicitly disables eval and PDF scripting when invoking either runtime. Licensed under Apache License, Version 2.0.
 
 ### External Third-Party Services
-* **Google Analytics & Google Tag Manager (`gtag.js`):** External website analytics tracking (`G-F94Z3H2D3S`). Operating as a third-party service subject to applicable Google Terms of Service and Privacy Policy, rather than an open-source software library.
+* **Supabase Auth and Postgres:** Authentication and cloud database services used for accounts and supported-data synchronization. The privacy notice identifies the current database region as Tokyo, Japan.
+* **Cloudflare Pages / Pages Functions / Workers AI:** Website hosting, server-side assistant endpoint, and the currently implemented AI provider.
+* **Supabase Edge Functions and Web Push:** Server-side account deletion and push-subscription operations; browser push delivery uses the Web Push infrastructure associated with each subscription endpoint.
+* **Google Analytics 4 & Google Tag Manager (`gtag.js`):** Optional website analytics, loaded only after the visitor grants analytics consent (`G-F94Z3H2D3S`).
+* **Google Gemini:** An optional external AI provider. Source code requires both `GEMINI_ENABLED` and `GEMINI_ALLOW_EXTERNAL_PROVIDER` to equal `true`; it is not the default provider.
 
 ## 9. Usage Restrictions
 
@@ -127,8 +133,8 @@ The Hayyiz platform incorporates third-party software libraries and external ser
 
 The hosted platform's public interaction terms and privacy policies are defined in two primary root files:
 
-* **`terms.html` (Terms of Use / شروط الاستخدام):** Defines acceptable and prohibited uses of the website, outlines user responsibility for LocalStorage data, affirms IP rights over original materials, and disclaims academic warranties.
-* **`privacy.html` (Privacy Policy / سياسة الخصوصية):** Outlines client-side browser storage architecture (LocalStorage/IndexedDB), confirms no personal account collection, and details third-party analytics usage.
+* **`terms.html` (Terms of Use / شروط الاستخدام):** Defines permitted use, the 18+ eligibility condition for accounts/synchronization/AI assistant, AI-response limitations, applicable Saudi law, and the competent Saudi judicial system without naming a specific court.
+* **`privacy.html` (Privacy Policy / سياسة الخصوصية):** Describes guest-local browser storage, Supabase accounts and supported cloud synchronization, AI processing, Web Push, optional consent-based analytics, data rights and the 18+ self-declaration policy.
 
 These documents govern end-user website interaction, while standard copyright law governs source code rights and distribution.
 
@@ -161,7 +167,7 @@ For internal project maintenance, recommended monitoring areas include:
 * **Document Name:** HAYYIZ — Intellectual Property & Brand Record
 * **Project Name:** حيز (Hayyiz)
 * **Initial Creation Date:** 2026-08-24
-* **Last Reviewed Date:** 2026-08-24
-* **Repository:** `just-c/adawati`
+* **Last Reviewed Date:** 2026-12-03
+* **Repository:** `hayyze/hayyze.github.io`
 * **Document Purpose:** Internal documentary reference for brand identity, priority evidence, IP ownership categories, and third-party asset attribution.
 * **Document Status:** Active Internal Record

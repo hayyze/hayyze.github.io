@@ -5,6 +5,7 @@ global.window = global;
 
 const mockListeners = [];
 let mockUser = null;
+const mockSignUpMetadata = [];
 
 const elementsMap = new Map();
 
@@ -102,12 +103,14 @@ function parseHTMLToTree(parent, htmlStr) {
         parent.children.push(alertEl);
     }
 
-    // Extract required terms/privacy acknowledgement checkbox.
-    if (htmlStr.includes('id="auth-legal-accept"')) {
-        const consent = createMockElement('input');
-        consent.id = 'auth-legal-accept';
-        consent.type = 'checkbox';
-        parent.children.push(consent);
+    // Extract both required sign-up acknowledgements.
+    for (const id of ['auth-terms-privacy-accept', 'auth-age-18-accept']) {
+        if (htmlStr.includes('id="' + id + '"')) {
+            const consent = createMockElement('input');
+            consent.id = id;
+            consent.type = 'checkbox';
+            parent.children.push(consent);
+        }
     }
 
     // Extract account-deletion fields and action from the profile view.
@@ -246,7 +249,8 @@ global.supabaseClient = {
             if (!mockUser) return { data: { user: null }, error: { message: 'No user' } };
             return { data: { user: mockUser }, error: null };
         },
-        async signUp({ email, password }) {
+        async signUp({ email, password, options }) {
+            mockSignUpMetadata.push(options?.data || null);
             if (email === 'ratelimit@example.com') {
                 return { data: { user: null, session: null }, error: { message: 'over_email_send_rate_limit', status: 429, code: 'over_email_send_rate_limit' } };
             }
@@ -329,16 +333,25 @@ async function runAuthTests() {
     signupForm.querySelector('#auth-password').value = '123456';
     signupForm.querySelector('#auth-confirm-password').value = '654321';
 
-    // The acknowledgement is required before a signup request can be sent.
-    const policyConsent = signupForm.querySelector('#auth-legal-accept');
-    assert(policyConsent !== null, 'Signup exposes the required policy acknowledgement');
-    // Trigger submit listener
+    // Both acknowledgements are required before a signup request can be sent.
+    const policyConsent = signupForm.querySelector('#auth-terms-privacy-accept');
+    const ageConsent = signupForm.querySelector('#auth-age-18-accept');
+    assert(policyConsent !== null, 'Signup exposes a required terms/privacy acknowledgement');
+    assert(ageConsent !== null, 'Signup exposes a separate required age-18 acknowledgement');
     const submitEvt = { preventDefault: () => {} };
-    await signupForm.listeners['submit'][0](submitEvt);
-    const missingConsentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
-    assert(missingConsentAlert.textContent === 'يجب الاطلاع على الشروط وسياسة الخصوصية وتأكيد الموافقة قبل إنشاء الحساب.', 'Signup is blocked until policy acknowledgement');
-    policyConsent.checked = true;
 
+    await signupForm.listeners['submit'][0](submitEvt);
+    let consentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
+    assert(consentAlert.textContent === 'يجب قراءة الشروط وسياسة الخصوصية قبل إنشاء الحساب.', 'Signup is blocked when terms/privacy acknowledgement is missing');
+    assert(mockSignUpMetadata.length === 0, 'No registration request is sent without terms/privacy acknowledgement');
+
+    policyConsent.checked = true;
+    await signupForm.listeners['submit'][0](submitEvt);
+    consentAlert = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
+    assert(consentAlert.textContent === 'يجب الإقرار بأنك أتممت 18 سنة هجرية أو أكثر لإنشاء الحساب.', 'Signup is blocked when age-18 acknowledgement is missing');
+    assert(mockSignUpMetadata.length === 0, 'No registration request is sent without age-18 acknowledgement');
+
+    ageConsent.checked = true;
     await signupForm.listeners['submit'][0](submitEvt);
     const alertEl = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(alertEl.textContent === 'كلمات المرور غير متطابقة.', 'Test 3: Password mismatch error message is displayed in Arabic');
@@ -350,6 +363,11 @@ async function runAuthTests() {
     await signupForm.listeners['submit'][0](submitEvt);
     const alertConfirm = document.getElementById('hayyiz-auth-modal').querySelector('#auth-alert');
     assert(alertConfirm.textContent === 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد الحساب.', 'Test 4: Confirmation email message displayed as success notice');
+    const recordedConsent = mockSignUpMetadata[mockSignUpMetadata.length - 1];
+    assert(recordedConsent.hayyiz_age_confirmed_18 === true, 'Sign-up metadata records the self-declared age confirmation');
+    assert(Boolean(recordedConsent.hayyiz_age_confirmed_18_at) && new Date(recordedConsent.hayyiz_age_confirmed_18_at).toISOString() === recordedConsent.hayyiz_age_confirmed_18_at, 'Sign-up metadata records an ISO timestamp for the age declaration');
+    assert(recordedConsent.hayyiz_terms_version === '2026-12-03', 'Sign-up metadata records the terms version');
+    assert(recordedConsent.hayyiz_privacy_notice_version === '2026-12-03', 'Sign-up metadata records the privacy notice version');
 
     // Test 5: Rate limit 429 error produces friendly Arabic warning
     signupForm.querySelector('#auth-email').value = 'ratelimit@example.com';
