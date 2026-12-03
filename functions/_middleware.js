@@ -47,9 +47,21 @@ function addTokens(directives, name, tokens, fallback) {
     directives.set(name, [...new Set([...current, ...tokens])]);
 }
 
+function serializeCsp(directives) {
+    return {
+        policy: serializeCsp(directives),
+        offlinePolicy
+    };
+}
+
 function buildAdSenseCsp(pagePolicy, responsePolicy, nonce) {
-    const directives = mergeCspPolicies(pagePolicy, responsePolicy);
-    if (!directives) return null;
+    const baseDirectives = mergeCspPolicies(pagePolicy, responsePolicy);
+    if (!baseDirectives) return null;
+
+    const offlinePolicy = serializeCsp(baseDirectives);
+    const directives = new Map(
+        [...baseDirectives.entries()].map(([name, values]) => [name, [...values]])
+    );
 
     const nonceSource = "'nonce-" + nonce + "'";
     const strictScriptSources = [
@@ -90,6 +102,9 @@ function readCspMeta(html) {
 
 export async function onRequest({ request, next }) {
     const response = await next();
+    // Service Worker precache requests store the static shell without per-response
+    // nonces or ad scripts. Normal navigations still receive the AdSense version.
+    if (request.headers.get('X-Hayyiz-Offline-Shell') === '1') return response;
     const contentType = response.headers.get('Content-Type') || '';
     if (request.method !== 'GET' || response.status !== 200 ||
         !contentType.toLowerCase().includes('text/html')) {
@@ -119,7 +134,10 @@ export async function onRequest({ request, next }) {
     headers.delete('ETag');
     headers.set('Cache-Control', 'private, no-store, max-age=0');
     headers.set('Pragma', 'no-cache');
-    headers.set('Content-Security-Policy', csp);
+    headers.set('Content-Security-Policy', csp.policy);
+    // Used only by the Service Worker to rebuild a clean offline shell.
+    // The live page receives the nonce-bearing policy above.
+    headers.set('X-Hayyiz-Offline-CSP', csp.offlinePolicy);
 
     const withoutMetaPolicy = html.replace(cspMeta.tag, '');
     const injectAds = url.hostname === 'hayyze.pages.dev' &&
