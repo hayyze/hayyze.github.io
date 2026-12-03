@@ -70,7 +70,10 @@ if (typeof window !== 'undefined' && window.supabase && typeof window.supabase.c
 }
 
 // إنشاء حساب جديد عبر Supabase Auth مباشرة
-async function hayyizSignUp(email, password) {
+async function hayyizSignUp(email, password, ageConfirmed18) {
+    if (ageConfirmed18 !== true) {
+        throw new Error('يلزم الإقرار بأن عمرك 18 سنة أو أكثر قبل إنشاء الحساب.');
+    }
     const client = await ensureSupabaseLoaded();
     return await client.auth.signUp({
         email,
@@ -78,8 +81,10 @@ async function hayyizSignUp(email, password) {
         options: {
             emailRedirectTo: 'https://hayyze.pages.dev/',
             data: {
-                hayyiz_terms_version: '2026-12-02',
-                hayyiz_privacy_notice_version: '2026-12-02'
+                hayyiz_age_confirmed_18: true,
+                hayyiz_age_confirmed_18_at: new Date().toISOString(),
+                hayyiz_terms_version: '2026-12-03',
+                hayyiz_privacy_notice_version: '2026-12-03'
             }
         }
     });
