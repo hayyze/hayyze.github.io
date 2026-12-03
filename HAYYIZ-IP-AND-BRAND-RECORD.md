@@ -13,7 +13,7 @@
 * **Legal Operator Name:** [يُستكمل من المشغّل]
 * **Legal Operator Address:** [يُستكمل من المشغّل]
 * **Legal Rights Holder / Copyright Owner:** [يُستكمل من مالك الحقوق؛ لا يُستنتج من اسم حساب GitHub]
-* **Public Contact Email:** `adawati.support@gmail.com` (Project support contact)
+* **Public Contact Email:** `hayyze.privacy@gmail.com` (Project support contact)
 * **Project Description:** A free Arabic student productivity platform with guest-accessible browser tools, optional Supabase accounts and cloud synchronization, a login-gated AI study assistant, Web Push timer notifications, and consent-based optional analytics.
 * **Hosted URL:** `https://hayyze.pages.dev/`
 * **GitHub Repository:** `hayyze/hayyze.github.io` (URL: `https://github.com/hayyze/hayyze.github.io`)
@@ -102,7 +102,7 @@ The following chronological timeline documents project events and recorded refer
 | :--- | :--- | :--- | :--- | :--- |
 | **Git Commit Log (`3444247` to `c33c649`)** | Aug 18–24, 2026 | Repository Git history | Proves directly observable repository history, commit timestamps, and file additions. | **Strong** (as internal repository record) |
 | **PWA Web Manifest (`manifest.webmanifest`)** | Aug 18, 2026 | Repository root file | Corroborates project name ("حيز"), short name, description, and PWA metadata configuration. | **Moderate** (corroborates project identity) |
-| **Terms of Use (`terms.html`)** | Aug 2026 | Repository file content | Corroborates public terms dated "أغسطس 2026", public support email `adawati.support@gmail.com`, and IP rights assertions. | **Moderate** (corroborates public usage) |
+| **Terms of Use (`terms.html`)** | Aug 2026 | Repository file content | Corroborates public terms dated "أغسطس 2026", public support email `hayyze.privacy@gmail.com`, and IP rights assertions. | **Moderate** (corroborates public usage) |
 | **Founder Story (`founder.html`)** | Aug 2026 | Repository file content | Corroborates narrative origin of "حيز", explanation of name choice, and public developer username `just-C`. | **Moderate** (corroborates brand narrative) |
 | **Service Worker Cache Namespace (`sw.js`)** | Aug 18–24, 2026 | `sw.js` code | Proves technical cache versioning string `heez-v1.5.2` and offline asset caching implementation. | **Strong** (as observable technical code record) |
 | **Trademark Registration Certificate** | N/A | None in repository | Confirms absence of official registered trademark certificate or legal registration documents within the repository. | **Not Evidence of Trademark Registration** |
