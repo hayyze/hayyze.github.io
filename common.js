@@ -1,7 +1,9 @@
 (function loadHayyizAdSense() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (!window.location || window.location.hostname !== 'hayyze.pages.dev') return;
-    if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
+    const hasQuerySelector = typeof document.querySelector === 'function';
+    if (hasQuerySelector &&
+        document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
 
     const publisherId = 'ca-pub-2025962823813270';
     const loader = document.createElement('script');
@@ -14,7 +16,7 @@
     const currentScript = document.currentScript;
     const nonceScript = currentScript && currentScript.nonce
         ? currentScript
-        : document.querySelector('script[nonce]');
+        : (hasQuerySelector ? document.querySelector('script[nonce]') : null);
     const nonce = nonceScript && (nonceScript.nonce || nonceScript.getAttribute('nonce'));
     if (!nonce) return;
 
