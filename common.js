@@ -1,3 +1,27 @@
+(function loadHayyizAdSense() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window.location.hostname !== 'hayyze.pages.dev') return;
+    if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
+
+    const publisherId = 'ca-pub-2025962823813270';
+    const loader = document.createElement('script');
+    loader.async = true;
+    loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + publisherId;
+    loader.crossOrigin = 'anonymous';
+
+    // The current common.js tag is nonce-authorized by the Pages middleware.
+    // Copy that nonce so AdSense and its dynamically loaded child scripts are trusted.
+    const currentScript = document.currentScript;
+    const nonceScript = currentScript && currentScript.nonce
+        ? currentScript
+        : document.querySelector('script[nonce]');
+    const nonce = nonceScript && (nonceScript.nonce || nonceScript.getAttribute('nonce'));
+    if (!nonce) return;
+
+    loader.nonce = nonce;
+    document.head.appendChild(loader);
+})();
+
 var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (typeof localStorage !== 'undefined' ? localStorage : undefined);
 function getTodayLocal() {
     const now = new Date();
