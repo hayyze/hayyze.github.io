@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.16';
+const CACHE_NAME = 'heez-v1.11.17';
 
 const ASSETS = [
   './',
