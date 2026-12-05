@@ -101,11 +101,46 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
 
 // --- 4. SERVICE WORKER CACHE VERSION TEST ---
 {
-    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.18';"), 'Service Worker uses cache version heez-v1.11.18');
+    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.19';"), 'Service Worker uses cache version heez-v1.11.19');
     assert(swJs.includes("'./study-planner.html'") && swJs.includes("'./study-planner.css'") && swJs.includes("'./study-planner.js'"), 'Service Worker precaches all study planner V2 assets');
     assert(swJs.includes('.filter((key) => key !== CACHE_NAME)'), 'Service Worker activates clean deletion of old cache versions');
     assert(swJs.includes('./contact.html') && swJs.includes('./terms.html') && swJs.includes('./privacy.html') && swJs.includes('./founder.html'), 'Service Worker caches newly added static HTML pages for offline support');
     assert(swJs.includes('./legacy-domain-redirect.js'), 'Service Worker caches the legacy redirect asset');
+    assert(swJs.includes("'./assets/fonts/cairo/cairo.css'") && swJs.includes("'./assets/fonts/cairo/cairo-arabic-wght-normal.woff2'") && swJs.includes("'./assets/fonts/cairo/cairo-latin-wght-normal.woff2'"), 'Service Worker precaches self-hosted Cairo assets');
+    assert(swJs.includes("'./assets/fontawesome/6.4.0/css/all.min.css'") && swJs.includes("'./assets/fontawesome/6.4.0/webfonts/fa-solid-900.woff2'"), 'Service Worker precaches local Font Awesome CSS and fonts');
+    const typographyPages = fs.readdirSync('.').filter(file => file.toLowerCase().endsWith('.html'));
+    const externalTypographyPages = typographyPages.filter(file => /fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/6\.4\.0/i.test(fs.readFileSync('./' + file, 'utf8')));
+    assert(externalTypographyPages.length === 0, 'HTML pages do not load Cairo or Font Awesome from third-party CDNs');
+    const inlineIconLoaders = typographyPages.filter(file => /var fa = document\.createElement\(['"]link['"]\)/.test(fs.readFileSync('./' + file, 'utf8')));
+    assert(inlineIconLoaders.length === 0, 'Font Awesome is loaded through the same-origin loader instead of inline CDN scripts');
+    const homepageHtml = fs.readFileSync('./index.html', 'utf8');
+    assert(homepageHtml.includes('/assets/fonts/cairo/cairo.css'), 'Homepage loads Cairo from the local asset directory');
+    const pageHeaders = fs.readFileSync('./_headers', 'utf8');
+    function recoveryCspFor(pathname) {
+        let inTargetBlock = false;
+        for (const line of pageHeaders.split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('/') && !trimmed.startsWith('/*')) inTargetBlock = trimmed === pathname;
+            if (inTargetBlock && /^Content-Security-Policy:/i.test(trimmed)) {
+                return trimmed.slice('Content-Security-Policy:'.length).trim();
+            }
+        }
+        return null;
+    }
+    function cspSources(policy, directiveName) {
+        if (!policy) return [];
+        const directive = policy.split(';').map(part => part.trim())
+            .find(part => part.toLowerCase().startsWith(directiveName.toLowerCase() + ' '));
+        return directive ? directive.slice(directiveName.length).trim().split(/\s+/).filter(Boolean) : [];
+    }
+    for (const recoveryPage of ['/forgot-password.html', '/reset-password.html']) {
+        const policy = recoveryCspFor(recoveryPage);
+        assert(policy, 'Password recovery page has an explicit CSP policy: ' + recoveryPage);
+        const styleSources = cspSources(policy, 'style-src');
+        const fontSources = cspSources(policy, 'font-src');
+        assert(styleSources.length === 1 && styleSources[0] === "'self'", 'Password recovery styles load only from the site origin: ' + recoveryPage);
+        assert(fontSources.length === 1 && fontSources[0] === "'self'", 'Password recovery fonts load only from the site origin: ' + recoveryPage);
+    }
     assert(swJs.includes("./password-recovery.css") && swJs.includes("./password-recovery.js"), 'Service Worker caches password recovery assets');
     assert(!swJs.includes("./forgot-password.html") && !swJs.includes("./reset-password.html"), 'Service Worker never caches password recovery documents or callback URLs');
 }
