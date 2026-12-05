@@ -1007,13 +1007,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // Button states
         if (startBtn) {
             if (state.status === 'running') {
-                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> يعمل...';
+                startBtn.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i> يعمل...';
                 startBtn.disabled = true;
             } else if (state.status === 'paused') {
-                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> استئناف';
+                startBtn.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i> استئناف';
                 startBtn.disabled = false;
             } else {
-                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> تشغيل';
+                startBtn.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i> تشغيل';
                 startBtn.disabled = false;
             }
         }
@@ -1117,7 +1117,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const completeTaskBtn = document.createElement('button');
             completeTaskBtn.type = 'button';
             completeTaskBtn.className = 'btn btn-primary';
-            completeTaskBtn.innerHTML = '<i class="fa-solid fa-check"></i> المهمة مكتملة';
+            completeTaskBtn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> المهمة مكتملة';
             completeTaskBtn.addEventListener('click', async () => {
                 completeTaskBtn.disabled = true;
                 try {
@@ -1158,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     nextBtn.type = 'button';
                     nextBtn.className = 'btn btn-outline';
                     const truncatedText = nextRecTask.text.length > 25 ? nextRecTask.text.slice(0, 25) + '…' : nextRecTask.text;
-                    nextBtn.innerHTML = `<i class="fa-solid fa-forward"></i> المهمة التالية: ${escapeHtml(truncatedText)}`;
+                    nextBtn.innerHTML = `<i class="fa-solid fa-forward" aria-hidden="true"></i> المهمة التالية: ${escapeHtml(truncatedText)}`;
                     nextBtn.addEventListener('click', () => {
                         if (hayyizLaunchPlannedTask(nextRecTask.id)) closeModal();
                         else {
@@ -1175,7 +1175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const breakBtn = document.createElement('button');
         breakBtn.type = 'button';
         breakBtn.className = 'btn btn-outline';
-        breakBtn.innerHTML = `<i class="fa-solid fa-coffee"></i> استراحة (${breakMin} دقيقة)`;
+        breakBtn.innerHTML = `<i class="fa-solid fa-coffee" aria-hidden="true"></i> استراحة (${breakMin} دقيقة)`;
         breakBtn.addEventListener('click', () => {
             closeModal();
             startTimer();
@@ -1186,7 +1186,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const noteBtn = document.createElement('button');
         noteBtn.type = 'button';
         noteBtn.className = 'btn btn-outline';
-        noteBtn.innerHTML = '<i class="fa-solid fa-note-sticky"></i> تسجيل ملاحظة';
+        noteBtn.innerHTML = '<i class="fa-solid fa-note-sticky" aria-hidden="true"></i> تسجيل ملاحظة';
         noteBtn.addEventListener('click', () => {
             closeModal();
             let noteUrl = 'notes.html?title=' + encodeURIComponent(state.context.title);
@@ -1268,21 +1268,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (disableNotifBtn) disableNotifBtn.hidden = !pushEnabled;
         if (typeof Notification === 'undefined') {
             notifBtn.disabled = true;
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات غير مدعومة';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash" aria-hidden="true"></i> الإشعارات غير مدعومة';
             setNotificationStatus('هذا المتصفح لا يدعم إشعارات النظام.', true);
             return;
         }
 
         if (Notification.permission === 'denied') {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> الإشعارات محظورة';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell-slash" aria-hidden="true"></i> الإشعارات محظورة';
             notifBtn.disabled = true;
             notifBtn.style.opacity = '0.7';
         } else if (pushDeviceStorage.getItem(PUSH_ENABLED_KEY) === '1') {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> اختبار إشعار الخلفية';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell" aria-hidden="true"></i> اختبار إشعار الخلفية';
             notifBtn.disabled = false;
             notifBtn.style.opacity = '1';
         } else {
-            notifBtn.innerHTML = '<i class="fa-solid fa-bell"></i> تفعيل إشعارات الخلفية';
+            notifBtn.innerHTML = '<i class="fa-solid fa-bell" aria-hidden="true"></i> تفعيل إشعارات الخلفية';
             notifBtn.disabled = false;
             notifBtn.style.opacity = '1';
         }
