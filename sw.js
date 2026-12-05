@@ -40,6 +40,7 @@ const ASSETS = [
   './assets/fonts/cairo/cairo-latin-wght-normal.woff2',
   './assets/fonts/cairo/cairo-latin-ext-wght-normal.woff2',
   './assets/fontawesome/6.4.0/css/all.min.css',
+  './assets/fontawesome/6.4.0/load.js',
   './assets/fontawesome/6.4.0/webfonts/fa-solid-900.woff2',
   './assets/fontawesome/6.4.0/webfonts/fa-regular-400.woff2',
   './assets/fontawesome/6.4.0/webfonts/fa-brands-400.woff2',
