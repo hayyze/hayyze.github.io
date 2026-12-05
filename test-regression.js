@@ -136,8 +136,10 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     for (const recoveryPage of ['/forgot-password.html', '/reset-password.html']) {
         const policy = recoveryCspFor(recoveryPage);
         assert(policy, 'Password recovery page has an explicit CSP policy: ' + recoveryPage);
-        assert.deepEqual(cspSources(policy, 'style-src'), ["'self'"], 'Password recovery styles load only from the site origin: ' + recoveryPage);
-        assert.deepEqual(cspSources(policy, 'font-src'), ["'self'"], 'Password recovery fonts load only from the site origin: ' + recoveryPage);
+        const styleSources = cspSources(policy, 'style-src');
+        const fontSources = cspSources(policy, 'font-src');
+        assert(styleSources.length === 1 && styleSources[0] === "'self'", 'Password recovery styles load only from the site origin: ' + recoveryPage);
+        assert(fontSources.length === 1 && fontSources[0] === "'self'", 'Password recovery fonts load only from the site origin: ' + recoveryPage);
     }
     assert(swJs.includes("./password-recovery.css") && swJs.includes("./password-recovery.js"), 'Service Worker caches password recovery assets');
     assert(!swJs.includes("./forgot-password.html") && !swJs.includes("./reset-password.html"), 'Service Worker never caches password recovery documents or callback URLs');
