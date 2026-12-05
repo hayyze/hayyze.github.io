@@ -759,7 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const viewBtn = document.createElement('button');
             viewBtn.type = 'button';
             viewBtn.className = 'btn btn-secondary btn-xs';
-            viewBtn.innerHTML = '<i class="fa-solid fa-eye"></i> عرض';
+            viewBtn.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i> عرض';
             viewBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 openNoteViewModal(note.id);
@@ -768,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'btn btn-secondary btn-xs';
-            editBtn.innerHTML = '<i class="fa-solid fa-pen"></i> تعديل';
+            editBtn.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل';
             editBtn.title = 'تعديل الملاحظة';
             editBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -778,7 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
             copyBtn.className = 'btn btn-outline btn-xs';
-            copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> نسخ';
+            copyBtn.innerHTML = '<i class="fa-solid fa-copy" aria-hidden="true"></i> نسخ';
             copyBtn.title = 'نسخ محتوى الملاحظة';
             copyBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -788,7 +788,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const deleteBtn = document.createElement('button');
             deleteBtn.type = 'button';
             deleteBtn.className = 'btn btn-outline btn-xs btn-delete-note';
-            deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i> حذف';
+            deleteBtn.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i> حذف';
             deleteBtn.title = 'حذف الملاحظة';
             deleteBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
