@@ -111,6 +111,8 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     const typographyPages = fs.readdirSync('.').filter(file => file.toLowerCase().endsWith('.html'));
     const externalTypographyPages = typographyPages.filter(file => /fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/6\.4\.0/i.test(fs.readFileSync('./' + file, 'utf8')));
     assert(externalTypographyPages.length === 0, 'HTML pages do not load Cairo or Font Awesome from third-party CDNs');
+    const inlineIconLoaders = typographyPages.filter(file => /var fa = document\.createElement\(['"]link['"]\)/.test(fs.readFileSync('./' + file, 'utf8')));
+    assert(inlineIconLoaders.length === 0, 'Font Awesome is loaded through the same-origin loader instead of inline CDN scripts');
     const homepageHtml = fs.readFileSync('./index.html', 'utf8');
     assert(homepageHtml.includes('/assets/fonts/cairo/cairo.css'), 'Homepage loads Cairo from the local asset directory');
     const pageHeaders = fs.readFileSync('./_headers', 'utf8');
