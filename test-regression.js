@@ -116,7 +116,29 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     const homepageHtml = fs.readFileSync('./index.html', 'utf8');
     assert(homepageHtml.includes('/assets/fonts/cairo/cairo.css'), 'Homepage loads Cairo from the local asset directory');
     const pageHeaders = fs.readFileSync('./_headers', 'utf8');
-    assert(!pageHeaders.includes('https://fonts.googleapis.com') && !pageHeaders.includes('https://fonts.gstatic.com'), 'Password recovery CSP headers do not allow external font providers');
+    function recoveryCspFor(pathname) {
+        let inTargetBlock = false;
+        for (const line of pageHeaders.split(/\\r?\\n/)) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('/') && !trimmed.startsWith('/*')) inTargetBlock = trimmed === pathname;
+            if (inTargetBlock && /^Content-Security-Policy:/i.test(trimmed)) {
+                return trimmed.slice('Content-Security-Policy:'.length).trim();
+            }
+        }
+        return null;
+    }
+    function cspSources(policy, directiveName) {
+        if (!policy) return [];
+        const directive = policy.split(';').map(part => part.trim())
+            .find(part => part.toLowerCase().startsWith(directiveName.toLowerCase() + ' '));
+        return directive ? directive.slice(directiveName.length).trim().split(/\\s+/).filter(Boolean) : [];
+    }
+    for (const recoveryPage of ['/forgot-password.html', '/reset-password.html']) {
+        const policy = recoveryCspFor(recoveryPage);
+        assert(policy, 'Password recovery page has an explicit CSP policy: ' + recoveryPage);
+        assert.deepEqual(cspSources(policy, 'style-src'), ["'self'"], 'Password recovery styles load only from the site origin: ' + recoveryPage);
+        assert.deepEqual(cspSources(policy, 'font-src'), ["'self'"], 'Password recovery fonts load only from the site origin: ' + recoveryPage);
+    }
     assert(swJs.includes("./password-recovery.css") && swJs.includes("./password-recovery.js"), 'Service Worker caches password recovery assets');
     assert(!swJs.includes("./forgot-password.html") && !swJs.includes("./reset-password.html"), 'Service Worker never caches password recovery documents or callback URLs');
 }
