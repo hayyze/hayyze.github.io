@@ -118,7 +118,7 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     const pageHeaders = fs.readFileSync('./_headers', 'utf8');
     function recoveryCspFor(pathname) {
         let inTargetBlock = false;
-        for (const line of pageHeaders.split(/\\r?\\n/)) {
+        for (const line of pageHeaders.split(/\r?\n/)) {
             const trimmed = line.trim();
             if (trimmed.startsWith('/') && !trimmed.startsWith('/*')) inTargetBlock = trimmed === pathname;
             if (inTargetBlock && /^Content-Security-Policy:/i.test(trimmed)) {
@@ -131,7 +131,7 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
         if (!policy) return [];
         const directive = policy.split(';').map(part => part.trim())
             .find(part => part.toLowerCase().startsWith(directiveName.toLowerCase() + ' '));
-        return directive ? directive.slice(directiveName.length).trim().split(/\\s+/).filter(Boolean) : [];
+        return directive ? directive.slice(directiveName.length).trim().split(/\s+/).filter(Boolean) : [];
     }
     for (const recoveryPage of ['/forgot-password.html', '/reset-password.html']) {
         const policy = recoveryCspFor(recoveryPage);
