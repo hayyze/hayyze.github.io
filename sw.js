@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.18';
+const CACHE_NAME = 'heez-v1.11.19';
 
 const ASSETS = [
   './',
@@ -35,6 +35,15 @@ const ASSETS = [
   './privacy.html',
   './founder.html',
   './style.css',
+  './assets/fonts/cairo/cairo.css',
+  './assets/fonts/cairo/cairo-arabic-wght-normal.woff2',
+  './assets/fonts/cairo/cairo-latin-wght-normal.woff2',
+  './assets/fonts/cairo/cairo-latin-ext-wght-normal.woff2',
+  './assets/fontawesome/6.4.0/css/all.min.css',
+  './assets/fontawesome/6.4.0/webfonts/fa-solid-900.woff2',
+  './assets/fontawesome/6.4.0/webfonts/fa-regular-400.woff2',
+  './assets/fontawesome/6.4.0/webfonts/fa-brands-400.woff2',
+  './assets/fontawesome/6.4.0/webfonts/fa-v4compatibility.woff2',
   './common.js',
   './account-storage.js',
   './focus-history.js',
