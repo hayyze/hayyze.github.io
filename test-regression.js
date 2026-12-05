@@ -111,6 +111,10 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
     const typographyPages = fs.readdirSync('.').filter(file => file.toLowerCase().endsWith('.html'));
     const externalTypographyPages = typographyPages.filter(file => /fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/6\.4\.0/i.test(fs.readFileSync('./' + file, 'utf8')));
     assert(externalTypographyPages.length === 0, 'HTML pages do not load Cairo or Font Awesome from third-party CDNs');
+    const homepageHtml = fs.readFileSync('./index.html', 'utf8');
+    assert(homepageHtml.includes('/assets/fonts/cairo/cairo.css'), 'Homepage loads Cairo from the local asset directory');
+    const pageHeaders = fs.readFileSync('./_headers', 'utf8');
+    assert(!pageHeaders.includes('https://fonts.googleapis.com') && !pageHeaders.includes('https://fonts.gstatic.com'), 'Password recovery CSP headers do not allow external font providers');
     assert(swJs.includes("./password-recovery.css") && swJs.includes("./password-recovery.js"), 'Service Worker caches password recovery assets');
     assert(!swJs.includes("./forgot-password.html") && !swJs.includes("./reset-password.html"), 'Service Worker never caches password recovery documents or callback URLs');
 }
