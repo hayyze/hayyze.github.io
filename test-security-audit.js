@@ -204,13 +204,18 @@ runTest('Secret Audit: No service_role key present in client JavaScript files', 
     });
 });
 
-runTest('Supply-chain Security: browser SDK and PDF.js CDN URLs are version-pinned', () => {
+runTest('Supply-chain Security: browser SDK and local PDF.js artifacts are version-pinned', () => {
     const supabase = fs.readFileSync(path.join(__dirname, 'supabase.js'), 'utf8');
     const draw = fs.readFileSync(path.join(__dirname, 'draw.html'), 'utf8');
+    const core = fs.readFileSync(path.join(__dirname, 'pdf.min.mjs'), 'utf8');
+    const worker = fs.readFileSync(path.join(__dirname, 'pdf.worker.min.mjs'), 'utf8');
     assert.ok(supabase.includes('@supabase/supabase-js@2.118.0/dist/umd/supabase.js'),
         'Supabase SDK must be pinned to a tested release');
-    assert.ok(draw.includes("const PDFJS_CDN_VERSION = '6.4.299';"),
+    assert.match(draw, /PDFJS_VERSION\\s*=\\s*['"]6\\.4\\.299['"]/,
         'PDF.js ESM must be pinned to a patched upstream release');
+    assert.match(core, /6\\.4\\.299/, 'The vendored PDF.js core must match the pinned release');
+    assert.match(worker, /6\\.4\\.299/, 'The vendored PDF.js worker must match the pinned release');
+    assert.doesNotMatch(draw, /PDFJS_CDN|cdn\\.jsdelivr\\.net/, 'PDF.js must load locally, not from a CDN');
 });
 
 runTest('Client IP Audit: No reliance on client-supplied IP headers (x-forwarded-for / cf-connecting-ip)', () => {
