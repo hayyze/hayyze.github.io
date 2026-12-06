@@ -3,7 +3,15 @@ const fs = require('node:fs');
 
 // Valid, self-contained one-page PDF; all bytes stay in this isolated browser.
 function localPdf() {
-    const stream = 'BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET';
+    const arabicText = 'اختبار PDF عربي لحيز';
+    const arabicUtf16 = Buffer.from(arabicText, 'utf16le');
+    for (let i = 0; i < arabicUtf16.length; i += 2) {
+        [arabicUtf16[i], arabicUtf16[i + 1]] = [arabicUtf16[i + 1], arabicUtf16[i]];
+    }
+    const actualTextHex = 'FEFF' + arabicUtf16.toString('hex').toUpperCase();
+    const stream = \`/Span << /ActualText <\${actualTextHex}> >> BDC
+BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET
+EMC\`;
     const objects = [
         '<< /Type /Catalog /Pages 2 0 R >>',
         '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -221,10 +229,21 @@ module.exports = async function verifyUx(browser, base) {
 
         const drawing = await page('/draw.html');
         const pdf = localPdf();
-        await drawing.locator('#pdfFileInput').setInputFiles({ name: 'local-test.pdf', mimeType: 'application/pdf', buffer: pdf });
+        await drawing.locator('#pdfFileInput').setInputFiles({ name: 'arabic-test.pdf', mimeType: 'application/pdf', buffer: pdf });
         // All external requests are blocked in this context: PDF import must use the vendored ESM fallback.
         await drawing.waitForFunction(() => window.hayyizPdfJsLocalRuntime === true);
-        await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'local-test.pdf'));
+        await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'arabic-test.pdf'));
+        assert.equal(await drawing.evaluate(() => window.hayyizPdfJsVersion), '6.4.299', 'the expected patched PDF.js runtime is active');
+        const extractedArabic = await drawing.evaluate(async bytes => {
+            const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
+            const document = await loadingTask.promise;
+            const page = await document.getPage(1);
+            const textContent = await page.getTextContent();
+            const extracted = textContent.items.map(item => item.str || '').join(' ');
+            await loadingTask.destroy();
+            return extracted;
+        }, Array.from(pdf));
+        assert.match(extractedArabic, /اختبار PDF عربي لحيز/, 'PDF.js preserves Arabic Unicode ActualText');
         await drawing.evaluate(() => {
             window.__drawingSetItem = Storage.prototype.setItem;
             Storage.prototype.setItem = function (key, value) {
@@ -247,32 +266,53 @@ module.exports = async function verifyUx(browser, base) {
         await drawing.locator('#btnRetryDrawingSave').click();
         await drawing.locator('#draw-save-status').waitFor({ state: 'hidden' });
         assert.deepEqual(errors, []);
-        console.log('UX drawing PASSED: valid PDF import, visible quota failure, complete emergency local backup and zero Supabase file requests.');
-        // Run a separate online-path scenario that permits only the pinned jsDelivr origin.
-        const cdnContext = await browser.newContext({ viewport: { width: 1060, height: 900 }, serviceWorkers: 'block' });
-        const cdnErrors = [];
-        await cdnContext.addInitScript(() => {
+        console.log('UX drawing PASSED: local legacy PDF.js, Arabic PDF text extraction, visible quota failure, complete emergency backup and zero Supabase file requests.');
+        // Verify the precached local core and worker after the browser is taken offline.
+        const offlineContext = await browser.newContext({
+            viewport: { width: 1060, height: 900 },
+            serviceWorkers: 'allow'
+        });
+        await offlineContext.addInitScript(() => {
             try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
         });
-        await cdnContext.route('**/*', route => {
-            const url = new URL(route.request().url());
-            return url.origin === base || url.hostname === 'cdn.jsdelivr.net' ? route.continue() : route.abort();
+        await offlineContext.route('**/*', route => {
+            return new URL(route.request().url()).origin === base ? route.continue() : route.abort();
         });
         try {
-            const cdnDrawing = await cdnContext.newPage();
-            cdnDrawing.setDefaultTimeout(20000);
-            cdnDrawing.on('pageerror', error => cdnErrors.push(error.message));
-            await cdnDrawing.goto(base + '/draw.html');
-            await cdnDrawing.locator('#pdfFileInput').setInputFiles({ name: 'cdn-test.pdf', mimeType: 'application/pdf', buffer: pdf });
-            await cdnDrawing.waitForFunction(() =>
-                window.hayyizPdfJsLocalRuntime === false &&
+            const offlineDrawing = await offlineContext.newPage();
+            const offlineErrors = [];
+            offlineDrawing.setDefaultTimeout(20000);
+            offlineDrawing.on('pageerror', error => offlineErrors.push(error.message));
+            await offlineDrawing.goto(base + '/draw.html');
+            await offlineDrawing.waitForFunction(async () => {
+                const registration = await navigator.serviceWorker.getRegistration();
+                return Boolean(registration && registration.active);
+            });
+            await offlineDrawing.evaluate(() => navigator.serviceWorker.ready);
+            await offlineDrawing.reload();
+            await offlineDrawing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+            await offlineDrawing.waitForFunction(async () => {
+                const urls = ['pdf.min.mjs', 'pdf.worker.min.mjs'].map(file => new URL(file, location.href).href);
+                const responses = await Promise.all(urls.map(url => caches.match(url)));
+                return responses.every(Boolean);
+            });
+            await offlineContext.setOffline(true);
+            await offlineDrawing.locator('#pdfFileInput').setInputFiles({
+                name: 'arabic-offline-test.pdf',
+                mimeType: 'application/pdf',
+                buffer: pdf
+            });
+            await offlineDrawing.waitForFunction(() =>
+                window.hayyizPdfJsLocalRuntime === true &&
                 JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces
-                    .some(space => space.metadata?.pdf?.fileName === 'cdn-test.pdf')
+                    .some(space => space.metadata?.pdf?.fileName === 'arabic-offline-test.pdf')
             );
-            assert.deepEqual(cdnErrors, [], 'jsDelivr PDF.js core and worker import without uncaught browser errors');
-            console.log('UX drawing CDN PASSED: pinned jsDelivr ESM core and worker render a valid PDF.');
+            assert.equal(await offlineDrawing.evaluate(() => window.hayyizPdfJsVersion), '6.4.299');
+            assert.deepEqual(offlineErrors, [], 'the local PDF.js core and worker load with the browser offline');
+            console.log('UX drawing OFFLINE PASSED: Service Worker served both legacy ESM files while offline.');
         } finally {
-            await cdnContext.close();
+            await offlineContext.setOffline(false).catch(() => {});
+            await offlineContext.close();
         }
     } finally { await context.close(); }
 };
