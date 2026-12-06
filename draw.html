@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-ldPz5OWCrm2ya5CamYibpJfxwHKY71T1e6Myj2xFyTU=' 'sha256-gtCrwOizD/SSRDb9nDVnI49YVjnXa+mUJ6El4LXrgDo=' 'sha256-MIaL3Oz8Bi0/x1sX1QuLppTgeqa2bF1wxviFGheWTPE='; script-src-elem 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-ldPz5OWCrm2ya5CamYibpJfxwHKY71T1e6Myj2xFyTU=' 'sha256-gtCrwOizD/SSRDb9nDVnI49YVjnXa+mUJ6El4LXrgDo=' 'sha256-MIaL3Oz8Bi0/x1sX1QuLppTgeqa2bF1wxviFGheWTPE='; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; connect-src 'self'
+      content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-ldPz5OWCrm2ya5CamYibpJfxwHKY71T1e6Myj2xFyTU=' 'sha256-gtCrwOizD/SSRDb9nDVnI49YVjnXa+mUJ6El4LXrgDo=' 'sha256-lYopE3L388HjIFFXS0hMip/bKN2dd/z3gC/8gm3WS8Y='; script-src-elem 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-ldPz5OWCrm2ya5CamYibpJfxwHKY71T1e6Myj2xFyTU=' 'sha256-gtCrwOizD/SSRDb9nDVnI49YVjnXa+mUJ6El4LXrgDo=' 'sha256-MIaL3Oz8Bi0/x1sX1QuLppTgeqa2bF1wxviFGheWTPE='; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; connect-src 'self'
                            https://www.google-analytics.com
                            https://*.google-analytics.com
                            https://analytics.google.com
@@ -98,7 +98,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
@@ -453,38 +453,33 @@
         // ——— تحميل مكتبة PDF.js ديناميكياً عند الحاجة فقط (Lazy Loading) ———
         let pdfjsLoadingPromise = null;
 
-        // Pin the online build to a patched upstream release. The locally cached
-        // legacy build is retained only as an offline fallback and always runs
-        // with isEvalSupported=false and scripting disabled below.
+        // PDF.js 6.4.299 is loaded as an ES module in both paths. The local
+        // copy is precached by the service worker and is the complete offline fallback.
         const PDFJS_CDN_VERSION = '6.4.299';
         const PDFJS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_CDN_VERSION + '/build/pdf.mjs';
         const PDFJS_CDN_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_CDN_VERSION + '/build/pdf.worker.mjs';
-        const PDFJS_LOCAL_SRC = './pdf.min.js';
-        const PDFJS_LOCAL_WORKER = './pdf.worker.min.js';
+        const PDFJS_LOCAL_SRC = './pdf.min.mjs';
+        const PDFJS_LOCAL_WORKER = './pdf.worker.min.mjs';
 
-        function loadScript(src) {
-            return new Promise(function (resolve, reject) {
-                const script = document.createElement('script');
-                script.src = src;
-                script.onload = function () { resolve(); };
-                script.onerror = function () {
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                    reject(new Error('Script load error: ' + src));
-                };
-                document.head.appendChild(script);
-            });
+        function configurePdfJsModule(pdfjsModule, useLocalWorker) {
+            if (!pdfjsModule || typeof pdfjsModule.getDocument !== 'function' ||
+                !pdfjsModule.GlobalWorkerOptions) {
+                throw new Error('PDF.js ESM module did not initialize');
+            }
+
+            window.pdfjsLib = pdfjsModule;
+            window.hayyizPdfJsLocalRuntime = Boolean(useLocalWorker);
+            pdfjsModule.GlobalWorkerOptions.workerSrc = useLocalWorker
+                ? PDFJS_LOCAL_WORKER
+                : PDFJS_CDN_WORKER;
+            return pdfjsModule;
         }
 
-        function loadLegacyPdfJs() {
-            // Full-runtime fallback: never pair a modern PDF.js core with an old worker.
+        function loadLocalPdfJs() {
+            // Do not retain a partially initialized CDN module when falling back.
             window.pdfjsLib = null;
-            return loadScript(PDFJS_LOCAL_SRC).then(function () {
-                if (!window.pdfjsLib || typeof window.pdfjsLib.getDocument !== 'function') {
-                    throw new Error('تعذر تحميل مكتبة PDF.js المحلية.');
-                }
-                window.hayyizPdfJsLegacyRuntime = true;
-                window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_LOCAL_WORKER;
-                return window.pdfjsLib;
+            return import(PDFJS_LOCAL_SRC).then(function (pdfjsModule) {
+                return configurePdfJsModule(pdfjsModule, true);
             });
         }
 
@@ -496,17 +491,12 @@
                 return pdfjsLoadingPromise;
             }
             pdfjsLoadingPromise = import(PDFJS_CDN_SRC).then(function (pdfjsModule) {
-                if (!pdfjsModule || typeof pdfjsModule.getDocument !== 'function') {
-                    throw new Error('PDF.js ESM module did not initialize');
-                }
-                window.pdfjsLib = pdfjsModule;
-                window.hayyizPdfJsLegacyRuntime = false;
-                pdfjsModule.GlobalWorkerOptions.workerSrc = PDFJS_CDN_WORKER;
-                return pdfjsModule;
+                return configurePdfJsModule(pdfjsModule, false);
             }).catch(function () {
-                // The offline-cached legacy runtime is safer than leaving PDF import unavailable.
-                return loadLegacyPdfJs();
+                // CDN unavailable (or blocked): use the same patched ESM release locally.
+                return loadLocalPdfJs();
             }).catch(function () {
+                window.pdfjsLib = null;
                 pdfjsLoadingPromise = null;
                 throw new Error('فشل تحميل ملفات مكتبة PDF.js. تأكد من اتصال الإنترنت أو صحة الملفات.');
             });
@@ -547,11 +537,11 @@
 
                 let loadingTask = window.pdfjsLib.getDocument(getDocParams);
                 return loadingTask.promise.catch(function (err) {
-                    if (!window.hayyizPdfJsLegacyRuntime &&
+                    if (!window.hayyizPdfJsLocalRuntime &&
                         window.pdfjsLib.GlobalWorkerOptions.workerSrc === PDFJS_CDN_WORKER &&
                         isWorkerLoadingError(err)) {
-                        console.warn('CDN PDF.js worker failed; retrying with the complete local legacy runtime:', err);
-                        pdfjsLoadingPromise = loadLegacyPdfJs();
+                        console.warn('CDN PDF.js worker failed; retrying with the complete local ESM runtime:', err);
+                        pdfjsLoadingPromise = loadLocalPdfJs();
                         return pdfjsLoadingPromise.then(function () {
                             const retryParams = Object.assign({}, getDocParams, { data: buffer.slice(0) });
                             loadingTask = window.pdfjsLib.getDocument(retryParams);
