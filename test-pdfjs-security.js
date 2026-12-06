@@ -39,6 +39,6 @@ assert.ok(!fs.existsSync(path.join(root, 'pdf.min.js')), 'vulnerable classic cor
 assert.ok(!fs.existsSync(path.join(root, 'pdf.worker.min.js')), 'vulnerable classic worker must be removed');
 
 const faLink = draw.match(/<link\b(?=[^>]*cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome)[^>]*>/i)?.[0] || '';
-assert.match(faLink, /integrity\s*=\s*["']sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO\/H5+EGAkPGc6rk+V8i04oW\/K5xq0["']/i, 'cdnjs CSS integrity remains pinned');
+assert.ok(faLink.includes('integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"'), 'cdnjs CSS integrity remains pinned');
 assert.match(faLink, /crossorigin\s*=\s*["']anonymous["']/i, 'cdnjs CSS uses anonymous CORS for SRI');
 console.log('PDF.js legacy ESM security/offline regression checks passed.');
