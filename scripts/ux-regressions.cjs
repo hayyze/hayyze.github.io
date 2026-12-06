@@ -4,7 +4,11 @@ const fs = require('node:fs');
 // Valid one-page PDF with a Type0 font and ToUnicode CMap for Arabic extraction.
 function localPdf() {
     const arabicText = 'اختبار PDF عربي لحيز';
-    const codePoints = Array.from(arabicText);
+    // PDF text streams commonly store RTL glyphs in visual order.
+    const glyphOrderText = arabicText.split(' ').map(word =>
+        word === 'PDF' ? word : Array.from(word).reverse().join('')
+    ).join(' ');
+    const codePoints = Array.from(glyphOrderText);
     const unique = [...new Set(codePoints)];
     const cidByChar = new Map(unique.map((character, index) => [character, index + 1]));
     const pdfHex = codePoints.map(character => cidByChar.get(character).toString(16).padStart(4, '0')).join('');
@@ -271,7 +275,7 @@ module.exports = async function verifyUx(browser, base) {
             await loadingTask.destroy();
             return extracted;
         }, Array.from(pdf));
-        assert.match(extractedArabic, /اختبار PDF عربي لحيز/, 'PDF.js preserves Arabic Unicode ActualText');
+        assert.match(extractedArabic.replace(/\\s+/g, ' '), /اختبار PDF عربي لحيز/, 'PDF.js maps RTL visual glyph order to Arabic Unicode text');
         await drawing.evaluate(() => {
             window.__drawingSetItem = Storage.prototype.setItem;
             Storage.prototype.setItem = function (key, value) {
