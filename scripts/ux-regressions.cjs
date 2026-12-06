@@ -1,27 +1,56 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-// Valid, self-contained one-page PDF; all bytes stay in this isolated browser.
+// Valid one-page PDF with a Type0 font and ToUnicode CMap for Arabic extraction.
 function localPdf() {
     const arabicText = 'اختبار PDF عربي لحيز';
-    const arabicUtf16 = Buffer.from(arabicText, 'utf16le');
-    for (let i = 0; i < arabicUtf16.length; i += 2) {
-        [arabicUtf16[i], arabicUtf16[i + 1]] = [arabicUtf16[i + 1], arabicUtf16[i]];
-    }
-    const actualTextHex = 'FEFF' + arabicUtf16.toString('hex').toUpperCase();
-    const stream = '/Span << /ActualText <' + actualTextHex + '> >> BDC\n' +
-        'BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET\nEMC';
+    const codePoints = Array.from(arabicText);
+    const unique = [...new Set(codePoints)];
+    const cidByChar = new Map(unique.map((character, index) => [character, index + 1]));
+    const pdfHex = codePoints.map(character => cidByChar.get(character).toString(16).padStart(4, '0')).join('');
+    const cmapEntries = unique.map(character => {
+        const cid = cidByChar.get(character).toString(16).padStart(4, '0');
+        const unicode = character.codePointAt(0).toString(16).padStart(4, '0');
+        return '<' + cid + '> <' + unicode + '>';
+    });
+    const cmap = [
+        '/CIDInit /ProcSet findresource begin',
+        '12 dict begin',
+        'begincmap',
+        '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def',
+        '/CMapName /Adobe-Identity-UCS def',
+        '/CMapType 2 def',
+        '1 begincodespacerange',
+        '<0000> <FFFF>',
+        'endcodespacerange',
+        cmapEntries.length + ' beginbfchar',
+        ...cmapEntries,
+        'endbfchar',
+        'endcmap',
+        'CMapName currentdict /CMap defineresource pop',
+        'end',
+        'end'
+    ].join('\n');
+    const stream = 'BT /F1 12 Tf 20 180 Td <' + pdfHex + '> Tj ET';
     const objects = [
         '<< /Type /Catalog /Pages 2 0 R >>',
         '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 240] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 240] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+        '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
+        '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 8 0 R >>',
+        '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 7 0 R /DW 1000 >>',
+        '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>',
+        '<< /Length ' + Buffer.byteLength(cmap) + ' >>\nstream\n' + cmap + '\nendstream'
     ];
     let text = '%PDF-1.4\n', offsets = [0];
-    objects.forEach((object, index) => { offsets.push(Buffer.byteLength(text)); text += `${index + 1} 0 obj\n${object}\nendobj\n`; });
+    objects.forEach((object, index) => {
+        offsets.push(Buffer.byteLength(text));
+        text += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    });
     const xref = Buffer.byteLength(text);
-    text += `xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n ').join('\n')}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    text += 'xref\n0 9\n0000000000 65535 f \n' +
+        offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n ').join('\n') +
+        '\ntrailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
     return Buffer.from(text);
 }
 
