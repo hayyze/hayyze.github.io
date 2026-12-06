@@ -275,7 +275,7 @@ module.exports = async function verifyUx(browser, base) {
             await loadingTask.destroy();
             return extracted;
         }, Array.from(pdf));
-        assert.match(extractedArabic.replace(/\\s+/g, ' '), /اختبار PDF عربي لحيز/, 'PDF.js maps RTL visual glyph order to Arabic Unicode text');
+        assert.match(extractedArabic.replace(/\s+/g, ' '), /اختبار PDF عربي لحيز/, 'PDF.js maps RTL visual glyph order to Arabic Unicode text');
         await drawing.evaluate(() => {
             window.__drawingSetItem = Storage.prototype.setItem;
             Storage.prototype.setItem = function (key, value) {
