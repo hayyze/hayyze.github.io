@@ -36,7 +36,7 @@ assert.match(common, /loader\.nonce = nonce/, 'AdSense script must inherit the p
 assert.match(common, /window\.location\.hostname !== 'hayyze\.pages\.dev'/, 'Ads must load only on the production hostname');
 assert.match(common, /document\.head\.appendChild\(loader\)/, 'AdSense loader must be attached to the document head');
 
-assert.match(serviceWorker, /heez-v1\.11\.18/, 'Service Worker cache must be versioned for the offline-shell migration');
+assert.match(serviceWorker, /heez-v1\.11\.19/, 'Service Worker cache must be versioned for the offline-shell migration');
 assert.ok(serviceWorker.includes("X-Hayyiz-Offline-Shell"), 'Precached HTML must bypass nonce and ad injection');
 assert.match(serviceWorker, /if \(isDocument\) return/, 'Live HTML responses must never overwrite the pre-cached clean offline shell');
 assert.match(serviceWorker, /X-Hayyiz-Offline-Shell/, 'Install-time HTML precache must request the static CSP shell');
