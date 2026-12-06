@@ -489,6 +489,7 @@
                     data: buffer.slice(0),
                     disableAutoFetch: true,
                     disableStream: true,
+                    enableXfa: false,
                     docBaseUrl: ''
                 });
                 return window.pdfjsLib.getDocument(getDocParams).promise;
