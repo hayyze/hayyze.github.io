@@ -152,10 +152,16 @@ runTest('SQL Security: profile emails are not granted to authenticated users', (
         'Do not grant email visibility through another column-level grant');
 });
 
-runTest('PDF Security: malicious PDF script execution mitigations remain enabled', () => {
+runTest('PDF Security: patched PDF.js runtime does not enable document scripting', () => {
     const draw = fs.readFileSync(path.join(__dirname, 'draw.html'), 'utf8');
-    assert.ok(draw.includes('isEvalSupported: false'), 'PDF.js eval support must remain disabled');
-    assert.ok(draw.includes('enableScripting: false'), 'PDF document scripting must remain disabled');
+    const core = fs.readFileSync(path.join(__dirname, 'pdf.min.mjs'), 'utf8');
+    const worker = fs.readFileSync(path.join(__dirname, 'pdf.worker.min.mjs'), 'utf8');
+    assert.match(draw, /PDFJS_VERSION\\s*=\\s*['"]6\\.4\\.299['"]/, 'The pinned PDF.js release must be newer than the security fix');
+    assert.match(draw, /enableXfa\\s*:\\s*false/, 'XFA document support must remain disabled explicitly');
+    assert.match(draw, /GlobalWorkerOptions\\.workerSrc\\s*=\\s*PDFJS_LOCAL_WORKER/, 'The patched same-origin worker must be selected');
+    assert.match(core, /6\\.4\\.299/, 'The core artifact must match the pinned patched release');
+    assert.match(worker, /6\\.4\\.299/, 'The worker artifact must match the pinned patched release');
+    assert.doesNotMatch(draw, /isEvalSupported\\s*:|enableScripting\\s*:|disableScripting\\s*:/, 'Do not rely on obsolete or unsupported PDF.js loading parameters');
 });
 
 runTest('SQL Security: All SECURITY DEFINER functions set search_path = \'\'', () => {
