@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
     if (!path.extname(file) && fs.existsSync(file + '.html')) file += '.html';
     fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404).end(); return; }
-        const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.png':'image/png' };
+        const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.png':'image/png' };
         res.writeHead(200, {'Content-Type':types[path.extname(file)] || 'application/octet-stream'}); res.end(data);
     });
 });

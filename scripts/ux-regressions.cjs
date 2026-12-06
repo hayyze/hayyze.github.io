@@ -1,20 +1,60 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-// Valid, self-contained one-page PDF; all bytes stay in this isolated browser.
+// Valid one-page PDF with a Type0 font and ToUnicode CMap for Arabic extraction.
 function localPdf() {
-    const stream = 'BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET';
+    const arabicText = 'اختبار PDF عربي لحيز';
+    // PDF text streams commonly store RTL glyphs in visual order.
+    const glyphOrderText = arabicText.split(' ').map(word =>
+        word === 'PDF' ? word : Array.from(word).reverse().join('')
+    ).join(' ');
+    const codePoints = Array.from(glyphOrderText);
+    const unique = [...new Set(codePoints)];
+    const cidByChar = new Map(unique.map((character, index) => [character, index + 1]));
+    const pdfHex = codePoints.map(character => cidByChar.get(character).toString(16).padStart(4, '0')).join('');
+    const cmapEntries = unique.map(character => {
+        const cid = cidByChar.get(character).toString(16).padStart(4, '0');
+        const unicode = character.codePointAt(0).toString(16).padStart(4, '0');
+        return '<' + cid + '> <' + unicode + '>';
+    });
+    const cmap = [
+        '/CIDInit /ProcSet findresource begin',
+        '12 dict begin',
+        'begincmap',
+        '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def',
+        '/CMapName /Adobe-Identity-UCS def',
+        '/CMapType 2 def',
+        '1 begincodespacerange',
+        '<0000> <FFFF>',
+        'endcodespacerange',
+        cmapEntries.length + ' beginbfchar',
+        ...cmapEntries,
+        'endbfchar',
+        'endcmap',
+        'CMapName currentdict /CMap defineresource pop',
+        'end',
+        'end'
+    ].join('\n');
+    const stream = 'BT /F1 12 Tf 20 180 Td <' + pdfHex + '> Tj ET';
     const objects = [
         '<< /Type /Catalog /Pages 2 0 R >>',
         '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 240] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 240] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+        '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
+        '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 8 0 R >>',
+        '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 7 0 R /DW 1000 >>',
+        '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>',
+        '<< /Length ' + Buffer.byteLength(cmap) + ' >>\nstream\n' + cmap + '\nendstream'
     ];
     let text = '%PDF-1.4\n', offsets = [0];
-    objects.forEach((object, index) => { offsets.push(Buffer.byteLength(text)); text += `${index + 1} 0 obj\n${object}\nendobj\n`; });
+    objects.forEach((object, index) => {
+        offsets.push(Buffer.byteLength(text));
+        text += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    });
     const xref = Buffer.byteLength(text);
-    text += `xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n ').join('\n')}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    text += 'xref\n0 9\n0000000000 65535 f \n' +
+        offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n ').join('\n') +
+        '\ntrailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
     return Buffer.from(text);
 }
 
@@ -221,8 +261,21 @@ module.exports = async function verifyUx(browser, base) {
 
         const drawing = await page('/draw.html');
         const pdf = localPdf();
-        await drawing.locator('#pdfFileInput').setInputFiles({ name: 'local-test.pdf', mimeType: 'application/pdf', buffer: pdf });
-        await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'local-test.pdf'));
+        await drawing.locator('#pdfFileInput').setInputFiles({ name: 'arabic-test.pdf', mimeType: 'application/pdf', buffer: pdf });
+        // All external requests are blocked: PDF.js must load its same-origin legacy ESM files.
+        await drawing.waitForFunction(() => window.hayyizPdfJsLocalRuntime === true);
+        await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'arabic-test.pdf'));
+        assert.equal(await drawing.evaluate(() => window.hayyizPdfJsVersion), '6.4.299', 'the expected patched PDF.js runtime is active');
+        const extractedArabic = await drawing.evaluate(async bytes => {
+            const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
+            const document = await loadingTask.promise;
+            const page = await document.getPage(1);
+            const textContent = await page.getTextContent();
+            const extracted = textContent.items.map(item => item.str || '').join(' ');
+            await loadingTask.destroy();
+            return extracted;
+        }, Array.from(pdf));
+        assert.match(extractedArabic.replace(/\s+/g, ' '), /اختبار PDF عربي لحيز/, 'PDF.js maps RTL visual glyph order to Arabic Unicode text');
         await drawing.evaluate(() => {
             window.__drawingSetItem = Storage.prototype.setItem;
             Storage.prototype.setItem = function (key, value) {
@@ -245,6 +298,53 @@ module.exports = async function verifyUx(browser, base) {
         await drawing.locator('#btnRetryDrawingSave').click();
         await drawing.locator('#draw-save-status').waitFor({ state: 'hidden' });
         assert.deepEqual(errors, []);
-        console.log('UX drawing PASSED: valid PDF import, visible quota failure, complete emergency local backup and zero Supabase file requests.');
+        console.log('UX drawing PASSED: local legacy PDF.js, Arabic PDF text extraction, visible quota failure, complete emergency backup and zero Supabase file requests.');
+        // Verify the precached local core and worker after the browser is taken offline.
+        const offlineContext = await browser.newContext({
+            viewport: { width: 1060, height: 900 },
+            serviceWorkers: 'allow'
+        });
+        await offlineContext.addInitScript(() => {
+            try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
+        });
+        await offlineContext.route('**/*', route => {
+            return new URL(route.request().url()).origin === base ? route.continue() : route.abort();
+        });
+        try {
+            const offlineDrawing = await offlineContext.newPage();
+            const offlineErrors = [];
+            offlineDrawing.setDefaultTimeout(20000);
+            offlineDrawing.on('pageerror', error => offlineErrors.push(error.message));
+            await offlineDrawing.goto(base + '/draw.html');
+            await offlineDrawing.waitForFunction(async () => {
+                const registration = await navigator.serviceWorker.getRegistration();
+                return Boolean(registration && registration.active);
+            });
+            await offlineDrawing.evaluate(() => navigator.serviceWorker.ready);
+            await offlineDrawing.reload();
+            await offlineDrawing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+            await offlineDrawing.waitForFunction(async () => {
+                const urls = ['pdf.min.mjs', 'pdf.worker.min.mjs'].map(file => new URL(file, location.href).href);
+                const responses = await Promise.all(urls.map(url => caches.match(url)));
+                return responses.every(Boolean);
+            });
+            await offlineContext.setOffline(true);
+            await offlineDrawing.locator('#pdfFileInput').setInputFiles({
+                name: 'arabic-offline-test.pdf',
+                mimeType: 'application/pdf',
+                buffer: pdf
+            });
+            await offlineDrawing.waitForFunction(() =>
+                window.hayyizPdfJsLocalRuntime === true &&
+                JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces
+                    .some(space => space.metadata?.pdf?.fileName === 'arabic-offline-test.pdf')
+            );
+            assert.equal(await offlineDrawing.evaluate(() => window.hayyizPdfJsVersion), '6.4.299');
+            assert.deepEqual(offlineErrors, [], 'the local PDF.js core and worker load with the browser offline');
+            console.log('UX drawing OFFLINE PASSED: Service Worker served both legacy ESM files while offline.');
+        } finally {
+            await offlineContext.setOffline(false).catch(() => {});
+            await offlineContext.close();
+        }
     } finally { await context.close(); }
 };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.18';
+const CACHE_NAME = 'heez-v1.11.19';
 
 const ASSETS = [
   './',
@@ -50,8 +50,8 @@ const ASSETS = [
   './workspaces.html',
   './spaces.js',
   './spaces-realtime-runtime.js',
-  './pdf.min.js',
-  './pdf.worker.min.js',
+  './pdf.min.mjs',
+  './pdf.worker.min.mjs',
   './supabase.js',
   './sync.js',
   './auth-ui.js',
