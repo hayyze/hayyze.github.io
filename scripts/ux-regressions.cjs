@@ -9,9 +9,8 @@ function localPdf() {
         [arabicUtf16[i], arabicUtf16[i + 1]] = [arabicUtf16[i + 1], arabicUtf16[i]];
     }
     const actualTextHex = 'FEFF' + arabicUtf16.toString('hex').toUpperCase();
-    const stream = \`/Span << /ActualText <\${actualTextHex}> >> BDC
-BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET
-EMC\`;
+    const stream = '/Span << /ActualText <' + actualTextHex + '> >> BDC\n' +
+        'BT /F1 12 Tf 20 180 Td (Local PDF test) Tj ET\nEMC';
     const objects = [
         '<< /Type /Catalog /Pages 2 0 R >>',
         '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -230,7 +229,7 @@ module.exports = async function verifyUx(browser, base) {
         const drawing = await page('/draw.html');
         const pdf = localPdf();
         await drawing.locator('#pdfFileInput').setInputFiles({ name: 'arabic-test.pdf', mimeType: 'application/pdf', buffer: pdf });
-        // All external requests are blocked in this context: PDF import must use the vendored ESM fallback.
+        // All external requests are blocked: PDF.js must load its same-origin legacy ESM files.
         await drawing.waitForFunction(() => window.hayyizPdfJsLocalRuntime === true);
         await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'arabic-test.pdf'));
         assert.equal(await drawing.evaluate(() => window.hayyizPdfJsVersion), '6.4.299', 'the expected patched PDF.js runtime is active');
