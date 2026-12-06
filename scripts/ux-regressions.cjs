@@ -222,6 +222,8 @@ module.exports = async function verifyUx(browser, base) {
         const drawing = await page('/draw.html');
         const pdf = localPdf();
         await drawing.locator('#pdfFileInput').setInputFiles({ name: 'local-test.pdf', mimeType: 'application/pdf', buffer: pdf });
+        // All external requests are blocked in this context: PDF import must use the vendored ESM fallback.
+        await drawing.waitForFunction(() => window.hayyizPdfJsLocalRuntime === true);
         await drawing.waitForFunction(() => JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces.some(space => space.metadata?.pdf?.fileName === 'local-test.pdf'));
         await drawing.evaluate(() => {
             window.__drawingSetItem = Storage.prototype.setItem;
@@ -246,5 +248,31 @@ module.exports = async function verifyUx(browser, base) {
         await drawing.locator('#draw-save-status').waitFor({ state: 'hidden' });
         assert.deepEqual(errors, []);
         console.log('UX drawing PASSED: valid PDF import, visible quota failure, complete emergency local backup and zero Supabase file requests.');
+        // Run a separate online-path scenario that permits only the pinned jsDelivr origin.
+        const cdnContext = await browser.newContext({ viewport: { width: 1060, height: 900 }, serviceWorkers: 'block' });
+        const cdnErrors = [];
+        await cdnContext.addInitScript(() => {
+            try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
+        });
+        await cdnContext.route('**/*', route => {
+            const url = new URL(route.request().url());
+            return url.origin === base || url.hostname === 'cdn.jsdelivr.net' ? route.continue() : route.abort();
+        });
+        try {
+            const cdnDrawing = await cdnContext.newPage();
+            cdnDrawing.setDefaultTimeout(20000);
+            cdnDrawing.on('pageerror', error => cdnErrors.push(error.message));
+            await cdnDrawing.goto(base + '/draw.html');
+            await cdnDrawing.locator('#pdfFileInput').setInputFiles({ name: 'cdn-test.pdf', mimeType: 'application/pdf', buffer: pdf });
+            await cdnDrawing.waitForFunction(() =>
+                window.hayyizPdfJsLocalRuntime === false &&
+                JSON.parse((window.hayyizStorage || localStorage).getItem('hayyiz-free-spaces-v1') || '{"spaces":[]}').spaces
+                    .some(space => space.metadata?.pdf?.fileName === 'cdn-test.pdf')
+            );
+            assert.deepEqual(cdnErrors, [], 'jsDelivr PDF.js core and worker import without uncaught browser errors');
+            console.log('UX drawing CDN PASSED: pinned jsDelivr ESM core and worker render a valid PDF.');
+        } finally {
+            await cdnContext.close();
+        }
     } finally { await context.close(); }
 };

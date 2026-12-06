@@ -11,7 +11,7 @@ assert.ok(draw.includes("PDFJS_LOCAL_SRC = './pdf.min.mjs'"), 'local core must b
 assert.ok(draw.includes("PDFJS_LOCAL_WORKER = './pdf.worker.min.mjs'"), 'local worker must be ESM');
 assert.ok(draw.includes('import(PDFJS_CDN_SRC)'), 'CDN core must use dynamic import');
 assert.ok(draw.includes('import(PDFJS_LOCAL_SRC)'), 'offline core must use dynamic import');
-assert.ok(draw.includes('useLocalWorker ?\n                PDFJS_LOCAL_WORKER\n                : PDFJS_CDN_WORKER'), 'core and worker must use matching origins');
+assert.ok(draw.includes('workerSrc = useLocalWorker\n                ? PDFJS_LOCAL_WORKER\n                : PDFJS_CDN_WORKER'), 'core and worker must use matching origins');
 assert.ok(draw.includes('isEvalSupported: false'), 'eval support must remain disabled');
 assert.ok(draw.includes('enableScripting: false'), 'PDF scripting must remain disabled');
 assert.ok(draw.includes('disableScripting: true'), 'PDF JavaScript must remain explicitly disabled');
