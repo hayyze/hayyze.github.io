@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-console.log('=== RUNNING STUDY PLANNER PAGE VALIDATION SUITE ===\\n');
+console.log('=== RUNNING STUDY PLANNER PAGE VALIDATION SUITE ===\n');
 
 // 1. Verify File Existence
 assert(fs.existsSync('study-planner.html'), 'study-planner.html must exist');
@@ -16,7 +16,7 @@ console.log('✅ PASS: study-planner.html, study-planner.css, and study-planner.
 const htmlContent = fs.readFileSync('study-planner.html', 'utf8');
 
 // Check H1 Count
-const h1Matches = htmlContent.match(/<h1[^>]*>[\\s\\S]*?<\\/h1>/gi);
+const h1Matches = htmlContent.match(/<h1[^>]*>[\s\S]*?<\/h1>/gi);
 assert(h1Matches && h1Matches.length === 1, `Expected exactly 1 <h1> tag, found ${h1Matches ? h1Matches.length : 0}`);
 console.log('✅ PASS: Exactly 1 <h1> heading present in study-planner.html.');
 
