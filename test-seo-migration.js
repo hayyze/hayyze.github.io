@@ -28,7 +28,7 @@ htmlFiles.forEach(file => {
     const normalizedContent = content.replace(/\s+/g, ' ');
 
     // 2. Canonical URL validation
-    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file}`;
+    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file.replace(/\.html$/i, '')}`;
     const canonicalMatch = normalizedContent.match(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?>/i) ||
                            normalizedContent.match(/<link\s+href="([^"]+)"\s+rel="canonical"\s*\/?>/i);
     assert(canonicalMatch, `[${file}] Missing canonical tag.`);
