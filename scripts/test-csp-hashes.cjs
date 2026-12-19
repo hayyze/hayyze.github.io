@@ -114,7 +114,23 @@ function readInlineScriptBodies(source) {
         const closingEnd = findTagEnd(source, closingStart + 8);
         if (closingEnd < 0) break;
         const body = source.slice(bodyStart, closingStart);
-        if (!hasAttribute(attributes, 'src') && body.trim()) bodies.push(body);
+        const typeMatch = /\\btype\\s*=\\s*(?:["']([^"']*)["']|([^\\s>]+))/i.exec(attributes);
+        const scriptType = (typeMatch ? (typeMatch[1] || typeMatch[2] || '') : '').trim().toLowerCase().split(';')[0];
+        const executableScriptTypes = new Set([
+            '',
+            'module',
+            'text/javascript',
+            'application/javascript',
+            'text/ecmascript',
+            'application/ecmascript'
+        ]);
+        if (
+            !hasAttribute(attributes, 'src') &&
+            executableScriptTypes.has(scriptType) &&
+            body.trim()
+        ) {
+            bodies.push(body);
+        }
         cursor = closingEnd + 1;
     }
     return bodies;
