@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-console.log('=== RUNNING STUDY PLANNER PAGE VALIDATION SUITE ===\n');
+console.log('=== RUNNING STUDY PLANNER PAGE VALIDATION SUITE ===\\n');
 
 // 1. Verify File Existence
 assert(fs.existsSync('study-planner.html'), 'study-planner.html must exist');
@@ -16,13 +16,13 @@ console.log('✅ PASS: study-planner.html, study-planner.css, and study-planner.
 const htmlContent = fs.readFileSync('study-planner.html', 'utf8');
 
 // Check H1 Count
-const h1Matches = htmlContent.match(/<h1[^>]*>[\s\S]*?<\/h1>/gi);
+const h1Matches = htmlContent.match(/<h1[^>]*>[\\s\\S]*?<\\/h1>/gi);
 assert(h1Matches && h1Matches.length === 1, `Expected exactly 1 <h1> tag, found ${h1Matches ? h1Matches.length : 0}`);
 console.log('✅ PASS: Exactly 1 <h1> heading present in study-planner.html.');
 
 // Check Canonical Tag
-assert(htmlContent.includes('<link rel="canonical" href="https://hayyze.pages.dev/study-planner.html">'), 'Canonical URL tag must point to study-planner.html');
-console.log('✅ PASS: Canonical tag correctly set to https://hayyze.pages.dev/study-planner.html.');
+assert(htmlContent.includes('<link rel="canonical" href="https://hayyze.pages.dev/study-planner">'), 'Canonical URL tag must point to the Cloudflare clean URL /study-planner');
+console.log('✅ PASS: Canonical tag correctly set to https://hayyze.pages.dev/study-planner.');
 
 // Check CSS Import
 assert(htmlContent.includes('study-planner.css'), 'study-planner.html must import study-planner.css');
