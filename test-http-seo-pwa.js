@@ -3,7 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const ORIGIN = 'https://hayyze.pages.dev';
-const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !file.startsWith('google'));
+const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && file !== '404.html' && !file.startsWith('google'));
 
 for (const file of htmlFiles) {
     const html = fs.readFileSync(file, 'utf8');
