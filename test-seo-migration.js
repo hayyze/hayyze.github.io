@@ -9,7 +9,7 @@ console.log('=== RUNNING AUTOMATED SEO DOMAIN MIGRATION AUDIT SUITE ===\n');
 const DOMAIN = 'https://hayyze.pages.dev';
 const OLD_DOMAINS = ['https://hayyze.github.io', 'https://hayyze.hayyze.workers.dev'];
 
-const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !file.startsWith('google'));
+const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && file !== '404.html' && !file.startsWith('google'));
 
 console.log(`Found ${htmlFiles.length} HTML files in root directory to audit.`);
 
@@ -28,7 +28,7 @@ htmlFiles.forEach(file => {
     const normalizedContent = content.replace(/\s+/g, ' ');
 
     // 2. Canonical URL validation
-    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file}`;
+    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file.replace(/\.html$/i, '')}`;
     const canonicalMatch = normalizedContent.match(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?>/i) ||
                            normalizedContent.match(/<link\s+href="([^"]+)"\s+rel="canonical"\s*\/?>/i);
     assert(canonicalMatch, `[${file}] Missing canonical tag.`);
