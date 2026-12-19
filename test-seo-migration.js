@@ -9,7 +9,7 @@ console.log('=== RUNNING AUTOMATED SEO DOMAIN MIGRATION AUDIT SUITE ===\n');
 const DOMAIN = 'https://hayyze.pages.dev';
 const OLD_DOMAINS = ['https://hayyze.github.io', 'https://hayyze.hayyze.workers.dev'];
 
-const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !file.startsWith('google'));
+const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && file !== '404.html' && !file.startsWith('google'));
 
 console.log(`Found ${htmlFiles.length} HTML files in root directory to audit.`);
 
