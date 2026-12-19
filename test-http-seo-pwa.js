@@ -7,18 +7,18 @@ const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !
 
 for (const file of htmlFiles) {
     const html = fs.readFileSync(file, 'utf8');
-    const canonicalTags = [...html.matchAll(/<link\\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["'][^>]*>/gi)];
-    const ogTags = [...html.matchAll(/<meta\\b[^>]*property=["']og:url["'][^>]*content=["']([^"']+)["'][^>]*>/gi)];
+    const canonicalTags = [...html.matchAll(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["'][^>]*>/gi)];
+    const ogTags = [...html.matchAll(/<meta\b[^>]*property=["']og:url["'][^>]*content=["']([^"']+)["'][^>]*>/gi)];
     assert.equal(canonicalTags.length, 1, file + ': expected exactly one canonical tag');
     assert.equal(ogTags.length, 1, file + ': expected exactly one og:url tag');
-    const cleanPath = file === 'index.html' ? '/' : '/' + file.replace(/\\.html$/i, '');
+    const cleanPath = file === 'index.html' ? '/' : '/' + file.replace(/\.html$/i, '');
     const expected = ORIGIN + cleanPath;
     assert.equal(canonicalTags[0][1], expected, file + ': canonical must use the Cloudflare clean URL');
     assert.equal(ogTags[0][1], expected, file + ': og:url must match canonical');
 }
 
 const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
-const urls = [...sitemap.matchAll(/<loc>([^<]+)<\\/loc>/g)].map(match => match[1]);
+const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 assert.ok(urls.length > 0, 'sitemap.xml must contain URLs');
 assert.equal(new Set(urls).size, urls.length, 'sitemap.xml must not contain duplicate URLs');
 
@@ -45,8 +45,8 @@ for (const shortcut of manifest.shortcuts || []) {
 }
 const sw = fs.readFileSync('sw.js', 'utf8');
 const common = fs.readFileSync('common.js', 'utf8');
-assert.match(sw, /manifest\\.webmanifest/, 'Service Worker must precache the existing manifest');
-assert.match(common, /serviceWorker\\.register\\(['"]\\.\\/sw\\.js['"]\\)/, 'existing Service Worker registration must remain present');
+assert.match(sw, /manifest\.webmanifest/, 'Service Worker must precache the existing manifest');
+assert.match(common, /serviceWorker\.register\(['"]\.\/sw\.js['"]\)/, 'existing Service Worker registration must remain present');
 
 assert.ok(fs.existsSync('404.html'), 'Cloudflare Pages requires a root 404.html to disable SPA fallback');
 const notFound = fs.readFileSync('404.html', 'utf8');
