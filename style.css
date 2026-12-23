@@ -3583,7 +3583,7 @@ html.theme-dark .notes-dropdowns select {
     color: var(--color-primary);
     font-size: 1.55rem;
     font-weight: 800;
-    letter-spacing: -0.04em;
+    letter-spacing: normal;
     text-decoration: none;
 }
 
@@ -3627,7 +3627,7 @@ html.theme-dark .notes-dropdowns select {
 
 .home-page .nav-dropdown-menu {
     border-color: var(--color-border);
-    border-radius: 7px;
+    border-radius: 8px;
     box-shadow: 0 8px 22px rgba(42, 36, 32, 0.07);
 }
 
@@ -3654,12 +3654,18 @@ html.theme-dark .notes-dropdowns select {
 }
 
 .home-hero {
-    max-width: 790px;
-    padding: 56px 0 58px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+    align-items: center;
+    gap: clamp(28px, 5vw, 58px);
+    width: 100%;
+    max-width: none;
+    padding: 52px 0 54px;
 }
 
 .home-hero-copy {
-    max-width: 760px;
+    min-width: 0;
+    max-width: none;
 }
 
 .home-eyebrow {
@@ -3669,14 +3675,14 @@ html.theme-dark .notes-dropdowns select {
     font-weight: 700;
 }
 
-.home-title {
+.home-page .home-title {
     max-width: 760px;
     margin: 0 0 17px;
     color: var(--color-text);
     font-size: clamp(2.2rem, 4.4vw, 3.25rem);
     font-weight: 700;
     line-height: 1.42;
-    letter-spacing: -0.045em;
+    letter-spacing: normal;
 }
 
 .home-title span {
@@ -3693,10 +3699,10 @@ html.theme-dark .notes-dropdowns select {
 
 .home-hero-actions {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 22px;
-    margin-top: 25px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    margin-top: 24px;
 }
 
 .home-hero-actions .btn {
@@ -3724,6 +3730,126 @@ html.theme-dark .notes-dropdowns select {
     font-size: 0.82rem;
 }
 
+.home-plan-preview {
+    min-width: 0;
+    padding: 22px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.home-plan-preview-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-plan-preview-label {
+    color: var(--color-text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.home-plan-preview-head h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.home-plan-exam {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-plan-exam > span {
+    grid-column: 1 / -1;
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+}
+
+.home-plan-exam strong {
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.home-plan-exam small {
+    align-self: center;
+    color: var(--color-accent);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.home-plan-tasks {
+    padding-top: 15px;
+}
+
+.home-plan-tasks h3 {
+    margin: 0 0 8px;
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.home-plan-tasks ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-plan-tasks li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.home-plan-tasks li span {
+    min-width: 0;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.home-plan-tasks time {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+    white-space: nowrap;
+}
+
+.home-plan-focus-link {
+    display: inline-flex;
+    margin-top: 17px;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.home-plan-focus-link:hover {
+    color: var(--color-accent);
+}
+
+.home-plan-preview :focus-visible,
+.home-hero-actions :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
 .home-primary-tools,
 .home-more-tools,
 .home-faq {
@@ -3741,7 +3867,7 @@ html.theme-dark .notes-dropdowns select {
 .home-section-heading h2 {
     margin: 0;
     color: var(--color-text);
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.5;
 }
@@ -3793,7 +3919,7 @@ html.theme-dark .notes-dropdowns select {
     min-height: 80px;
     margin: 0 0 13px;
     color: var(--color-text-secondary);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     line-height: 1.85;
 }
 
@@ -4161,7 +4287,7 @@ html.theme-dark .notes-dropdowns select {
 .home-resource-group h3 {
     margin: 0 0 12px;
     color: var(--color-text);
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: 700;
 }
 
@@ -4198,7 +4324,7 @@ html.theme-dark .notes-dropdowns select {
 .home-about-note h2 {
     margin: 0 0 6px;
     color: var(--color-text);
-    font-size: 1.04rem;
+    font-size: 1rem;
     font-weight: 700;
 }
 
@@ -4302,6 +4428,21 @@ html.theme-dark .notes-dropdowns select {
     }
 }
 
+@media (min-width: 641px) and (max-width: 900px) {
+    .home-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 0.9fr);
+        gap: 24px;
+    }
+
+    .home-page .home-title {
+        font-size: clamp(2rem, 4.2vw, 2.65rem);
+    }
+
+    .home-plan-preview {
+        padding: 18px;
+    }
+}
+
 @media (max-width: 640px) {
     .home-page .nav-container {
         height: 64px;
@@ -4324,10 +4465,17 @@ html.theme-dark .notes-dropdowns select {
     }
 
     .home-hero {
-        padding: 43px 0 42px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+        padding: 38px 0 40px;
     }
 
-    .home-title {
+    .home-plan-preview {
+        width: 100%;
+        max-width: 520px;
+    }
+
+    .home-page .home-title {
         font-size: clamp(2rem, 8vw, 2.6rem);
         line-height: 1.45;
     }
@@ -4338,8 +4486,8 @@ html.theme-dark .notes-dropdowns select {
     }
 
     .home-hero-actions {
-        align-items: stretch;
-        gap: 15px;
+        align-items: flex-start;
+        gap: 13px;
     }
 
     .home-hero-actions .btn {
@@ -4348,7 +4496,7 @@ html.theme-dark .notes-dropdowns select {
     }
 
     .home-hero-actions .home-text-link {
-        align-self: center;
+        align-self: flex-start;
     }
 
     .home-primary-tools,
