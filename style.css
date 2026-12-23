@@ -3675,7 +3675,7 @@ html.theme-dark .notes-dropdowns select {
     font-weight: 700;
 }
 
-.home-title {
+.home-page .home-title {
     max-width: 760px;
     margin: 0 0 17px;
     color: var(--color-text);
