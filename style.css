@@ -4434,7 +4434,7 @@ html.theme-dark .notes-dropdowns select {
         gap: 24px;
     }
 
-    .home-title {
+    .home-page .home-title {
         font-size: clamp(2rem, 4.2vw, 2.65rem);
     }
 
@@ -4475,7 +4475,7 @@ html.theme-dark .notes-dropdowns select {
         max-width: 520px;
     }
 
-    .home-title {
+    .home-page .home-title {
         font-size: clamp(2rem, 8vw, 2.6rem);
         line-height: 1.45;
     }
