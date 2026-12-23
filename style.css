@@ -5246,3 +5246,12 @@ html.theme-dark .notes-dropdowns select {
         transition-duration: .01ms !important;
     }
 }
+
+.home-page .dash-rendered .dash-rendered-item {
+    animation: hayyiz-dashboard-enter .34s ease both;
+    animation-delay: calc(var(--dash-item-order, 0) * 35ms);
+}
+@keyframes hayyiz-dashboard-enter {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
