@@ -1058,6 +1058,15 @@ function hayyizRenderDailySummary() {
     quickSection.appendChild(quick);
     content.appendChild(quickSection);
 
+    // Progressive visual treatment for the generated dashboard.
+    // The summary remains fully usable when motion APIs are unavailable.
+    const dashboardItems = Array.from(content.children);
+    dashboardItems.forEach((item, index) => {
+        item.classList.add('dash-rendered-item');
+        item.style.setProperty('--dash-item-order', String(Math.min(index, 8)));
+    });
+    content.classList.add('dash-rendered');
+
     const startBtn = document.getElementById('start-focus-session-btn');
     if (startBtn) {
         startBtn.disabled = !!studentState && studentState.dailyBudget.remainingMinutes === 0;
