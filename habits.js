@@ -190,6 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         habits.push(newHabit);
 
         saveHabits(newHabit);
+        window.dispatchEvent(new Event('hayyiz:habit-created'));
 
         habitInput.value = '';
 
