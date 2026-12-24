@@ -1,6 +1,6 @@
 # Hayyiz usage analytics
 
-The collector writes daily aggregate counters only to Cloudflare D1. It does not store raw event rows, account IDs, visitor IDs, IP addresses, user agents, referrers, query strings, task text, note text, grades, or assistant prompts.
+When enabled, the collector is designed to write daily aggregate counters only to Cloudflare D1. It is currently disabled and does not write any data. It does not store raw event rows, account IDs, visitor IDs, IP addresses, user agents, referrers, query strings, task text, note text, grades, or assistant prompts.
 
 The aggregate table is keyed by UTC day, allowlisted page path, and allowlisted event name. Page time is accumulated in visible, active 15-second chunks. The collector attempts to delete aggregates older than 90 days in the same D1 batch as each accepted event. This is request-triggered cleanup, not a scheduled job, so old rows may remain until the next accepted event.
 
