@@ -12,7 +12,7 @@ function tick(){const now=Date.now();if(!consented()){active=0;last=now;return}i
 function flush(){if(!consented()){active=0;return}if(active>0){const n=Math.min(30,active);active-=n;send('page_time',n)}}
 const timer=setInterval(tick,5000);
 window.addEventListener('hayyiz:analytics-consent',e=>{if(e.detail&&e.detail.choice==='denied')active=0;last=Date.now()});
-window.addEventListener('storage',e=>{if(e.key==='hayyiz-analytics-consent-v1'&&!consented()){active=0;last=Date.now()}});
+window.addEventListener('storage',e=>{if(e.key!=='hayyiz-analytics-consent-v1')return;if(!consented())active=0;last=Date.now()});
 document.addEventListener('visibilitychange',()=>{tick();visible=document.visibilityState!=='hidden';if(!visible)flush();last=Date.now()});
 addEventListener('pagehide',()=>{tick();flush();clearInterval(timer)},{once:true});
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;if(!b)return;if(page==='/pomodoro.html'&&b.id==='timer-start-btn')send('pomodoro_start');if(page==='/draw.html'&&['btnExportDrawing','btnExportUnsaved'].includes(b.id))send('drawing_export');
