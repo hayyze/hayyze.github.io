@@ -7,7 +7,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
     const stream = 'G-F94Z3H2D3S';
     const CONSENT_KEY = 'hayyiz-analytics-consent-v1';
-    const pages = new Set(["/", "/about.html", "/blog-1.html", "/blog-10.html", "/blog-11.html", "/blog-12.html", "/blog-13.html", "/blog-14.html", "/blog-15.html", "/blog-16.html", "/blog-2.html", "/blog-3.html", "/blog-4.html", "/blog-5.html", "/blog-6.html", "/blog-7.html", "/blog-8.html", "/blog-9.html", "/blog.html", "/calculator.html", "/contact.html", "/cumulative.html", "/draw.html", "/first-intermediate.html", "/first-secondary.html", "/founder.html", "/game.html", "/gpa.html", "/habits.html", "/index.html", "/intermediate.html", "/notes.html", "/pomodoro.html", "/privacy.html", "/required-score.html", "/second-intermediate.html", "/second-secondary.html", "/secondary.html", "/third-intermediate.html", "/third-secondary.html", "/todo.html", "/university.html", "/weighted.html"]);
+    const pages = new Set(["/", "/about.html", "/blog-1.html", "/blog-10.html", "/blog-11.html", "/blog-12.html", "/blog-13.html", "/blog-14.html", "/blog-15.html", "/blog-16.html", "/blog-2.html", "/blog-3.html", "/blog-4.html", "/blog-5.html", "/blog-6.html", "/blog-7.html", "/blog-8.html", "/blog-9.html", "/blog.html", "/calculator.html", "/contact.html", "/cumulative.html", "/draw.html", "/first-intermediate.html", "/first-secondary.html", "/founder.html", "/game.html", "/gpa.html", "/habits.html", "/index.html", "/intermediate.html", "/notes.html", "/pomodoro.html", "/privacy.html", "/required-score.html", "/study-planner.html", "/workspaces.html", "/assistant.html", "/subject.html", "/draw.html", "/habits.html", "/secondary.html", "/intermediate.html", "/university.html", "/second-intermediate.html", "/second-secondary.html", "/secondary.html", "/third-intermediate.html", "/third-secondary.html", "/todo.html", "/university.html", "/weighted.html"]);
     for (const page of Array.from(pages)) if (page.endsWith('.html')) pages.add(page.slice(0, -5));
 
     const actions = new Set(['first_plan', 'plan_adopted', 'focus_started', 'focus_completed', 'task_completed', 'time_updated', 'day_reviewed', 'estimate_extended']);
@@ -15,6 +15,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     const title = document.title || 'حيز';
     let ready = false;
     let loaded = false;
+    let usageLoaded = false;
 
     function permitted() {
         const url = new URL(window.location.href);
@@ -93,6 +94,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function loadAnalytics() {
         if (loaded || !permitted() || currentChoice() !== 'granted') return;
         loaded = true;
+        if (!usageLoaded) {
+            usageLoaded = true;
+            const usageScript = document.createElement('script');
+            usageScript.src = '/usage-analytics.js';
+            usageScript.async = true;
+            usageScript.referrerPolicy = 'no-referrer';
+            usageScript.onerror = function () { usageLoaded = false; };
+            document.head.appendChild(usageScript);
+        }
         push('consent', 'update', {
             analytics_storage: 'granted',
             ad_storage: 'denied',
@@ -125,6 +135,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
     function setConsent(choice) {
         saveChoice(choice);
+        window.dispatchEvent(new CustomEvent('hayyiz:analytics-consent', { detail: { choice } }));
         if (choice === 'granted') {
             loadAnalytics();
         } else {
@@ -167,7 +178,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             banner.setAttribute('aria-modal', 'false');
             banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
             const message = document.createElement('p');
-            message.textContent = 'نستخدم Google Analytics لقياس زيارات الصفحات وتحسين حيز. لا نحمّل أداة التحليلات ولا نرسل بيانات الزيارة إلى Google حتى تختار السماح. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
+            message.textContent = 'نستخدم قياساً اختيارياً لزيارات الصفحات واستخدام الأدوات لتحسين حيز. لا يبدأ إرسال بيانات التحليلات إلى Google أو إلى نظامنا الداخلي قبل اختيار السماح. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
             const actionsRow = document.createElement('div');
             actionsRow.className = 'hayyiz-consent-actions';
             const accept = document.createElement('button');

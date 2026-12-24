@@ -313,14 +313,18 @@ module.exports = async function verifyUx(browser, base) {
         try {
             const offlineDrawing = await offlineContext.newPage();
             const offlineErrors = [];
-            offlineDrawing.setDefaultTimeout(20000);
+            // The Service Worker precaches the full 77-asset app shell; allow CI enough time
+            // for installation and activation on a cold browser profile.
+            offlineDrawing.setDefaultTimeout(60000);
             offlineDrawing.on('pageerror', error => offlineErrors.push(error.message));
             await offlineDrawing.goto(base + '/draw.html');
             await offlineDrawing.waitForFunction(async () => {
                 const registration = await navigator.serviceWorker.getRegistration();
                 return Boolean(registration && registration.active);
             });
-            await offlineDrawing.evaluate(() => navigator.serviceWorker.ready);
+            // The active-registration and controller checks below are bounded by Playwright's timeout.
+            // Avoid awaiting navigator.serviceWorker.ready directly: it can remain pending indefinitely
+            // in isolated browser contexts when activation is interrupted.
             await offlineDrawing.reload();
             await offlineDrawing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
             await offlineDrawing.waitForFunction(async () => {

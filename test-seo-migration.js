@@ -14,9 +14,9 @@ const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !
 console.log(`Found ${htmlFiles.length} HTML files in root directory to audit.`);
 
 let totalAuditedPages = 0;
+let excludedNoindexPages = 0;
 
 htmlFiles.forEach(file => {
-    totalAuditedPages++;
     const content = fs.readFileSync(file, 'utf8');
 
     // 1. Verify zero legacy domain references in HTML SEO blocks
@@ -26,6 +26,14 @@ htmlFiles.forEach(file => {
 
     // Normalized content without line breaks or multi-space formatting for tag checking
     const normalizedContent = content.replace(/\s+/g, ' ');
+
+    // Private/noindex utility pages are intentionally excluded from public SEO metadata requirements.
+    const robotsMeta = normalizedContent.match(/<meta\s+name=[\"']robots[\"'][^>]*>/i);
+    if (robotsMeta && /\bnoindex\b/i.test(robotsMeta[0])) {
+        excludedNoindexPages++;
+        return;
+    }
+    totalAuditedPages++;
 
     // 2. Canonical URL validation
     const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file}`;
@@ -68,7 +76,7 @@ htmlFiles.forEach(file => {
     });
 });
 
-console.log(`✅ PASS: All ${totalAuditedPages} HTML pages strictly verified for canonical, og:url, og:image, and JSON-LD structure.`);
+console.log(`✅ PASS: ${totalAuditedPages} indexable HTML pages verified for canonical, og:url, og:image, and JSON-LD structure; ${excludedNoindexPages} noindex pages correctly excluded.`);
 
 // 6. Sitemap.xml & robots.txt Validation
 console.log('Auditing the sitemap declared in robots.txt...');

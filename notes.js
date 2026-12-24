@@ -1192,6 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 created: current ? current.created : Date.now(), updated: Date.now()
             }), wasEditing ? editingBase : undefined);
             if (!saved) return;
+            window.dispatchEvent(new Event('hayyiz:note-saved'));
             if (typeof hayyizUploadNote === 'function') hayyizUploadNote(saved);
             if (editorRevision === submittedRevision) resetForm();
             else {

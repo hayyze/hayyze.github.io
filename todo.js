@@ -609,6 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (updatedTask && typeof hayyizUploadItem === 'function') {
                 hayyizUploadItem('todos', updatedTask.id, updatedTask);
             }
+            if (isChecked) window.dispatchEvent(new Event('hayyiz:task-completed'));
             announceToScreenReader(isChecked ? `تم إكمال المهمة: ${todo.text}` : `تمت إعادة المهمة: ${todo.text}`);
             renderTodos();
         });
@@ -774,6 +775,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         todos.unshift(newTask);
         saveTodos(newTask);
+        window.dispatchEvent(new Event('hayyiz:task-created'));
 
         todoInput.value = '';
         if (todoDate) todoDate.value = '';

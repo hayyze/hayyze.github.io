@@ -861,6 +861,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 playNotificationSound();
                 notifyCompletedSession(p, 'focus');
                 announceSR('انتهت جلسة التركيز بنجاح');
+                window.dispatchEvent(new Event('hayyiz:focus-completed'));
                 showCompletionModal(p.workMinJustDone, p.isLongBreak, p.breakMin);
 
                 delete reconciled.pendingCompletionModal;
