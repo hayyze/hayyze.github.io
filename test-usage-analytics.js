@@ -9,12 +9,10 @@ const privacy = fs.readFileSync('privacy.html', 'utf8');
 const migration = fs.readFileSync('migrations/0001_usage_daily.sql', 'utf8');
 const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
 
-assert.match(collect, /ALLOWED_PAGES/);
-assert.match(collect, /ALLOWED_EVENTS/);
-assert.match(collect, /request\.headers\.get\('Origin'\)/);
-assert.match(collect, /seconds>30/);
-assert.match(collect, /ON CONFLICT\(day,page,event\)/);
-assert.match(collect, /DELETE FROM usage_daily WHERE day < date\('now','-90 days'\)/);
+assert.match(collect, /onRequestPost/);
+assert.match(collect, /analytics_temporarily_disabled/);
+assert.match(collect, /503/);
+assert.doesNotMatch(collect, /USAGE_ANALYTICS|prepare\\(/, 'Paused collector must not access or write to D1');
 assert.match(report, /ANALYTICS_ADMIN_TOKEN/);
 assert.match(report, /Authorization/);
 assert.match(report, /date\('now','-30 days'\)/);
