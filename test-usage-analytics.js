@@ -7,6 +7,7 @@ const dashboard = fs.readFileSync('analytics-dashboard.js', 'utf8');
 const analytics = fs.readFileSync('analytics.js', 'utf8');
 const privacy = fs.readFileSync('privacy.html', 'utf8');
 const migration = fs.readFileSync('migrations/0001_usage_daily.sql', 'utf8');
+const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
 
 assert.match(collect, /ALLOWED_PAGES/);
 assert.match(collect, /ALLOWED_EVENTS/);
@@ -30,6 +31,9 @@ assert.match(analytics, /usage-analytics\.js/);
 assert.match(analytics, /currentChoice\(\) !== 'granted'/);
 assert.match(dashboard, /Authorization:'Bearer '\+token/);
 assert.match(dashboard, /sessionStorage/);
+assert.match(middleware, /pathname === '\/analytics-dashboard\.html'/);
+assert.match(middleware, /headers\.set\('Cache-Control', 'no-store'\)/);
+assert.match(middleware, /headers\.set\('X-Robots-Tag', 'noindex, nofollow, noarchive'\)/);
 assert.match(privacy, /90 يوماً/);
 assert.match(privacy, /لا يخزن جدول التحليلات معرف الحساب أو معرف زائر/);
 assert.match(migration, /PRIMARY KEY \(day, page, event\)/);
