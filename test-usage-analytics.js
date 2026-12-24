@@ -12,7 +12,7 @@ const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
 assert.match(collect, /onRequestPost/);
 assert.match(collect, /analytics_temporarily_disabled/);
 assert.match(collect, /503/);
-assert.doesNotMatch(collect, /USAGE_ANALYTICS|prepare\\(/, 'Paused collector must not access or write to D1');
+assert.doesNotMatch(collect, /USAGE_ANALYTICS|prepare\(/, 'Paused collector must not access or write to D1');
 assert.match(report, /ANALYTICS_ADMIN_TOKEN/);
 assert.match(report, /Authorization/);
 assert.match(report, /date\('now','-30 days'\)/);
