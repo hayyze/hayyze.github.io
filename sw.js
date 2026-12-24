@@ -36,6 +36,7 @@ const ASSETS = [
   './founder.html',
   './style.css',
   './common.js',
+  './pwa-register.js',
   './account-storage.js',
   './focus-history.js',
   './backup.js',
