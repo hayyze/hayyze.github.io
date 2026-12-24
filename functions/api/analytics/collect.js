@@ -13,7 +13,7 @@ export async function onRequestPost({request,env}){
  const seconds=data.event==='page_time'?Number(data.duration_seconds):0;
  if(data.event==='page_time'&&(!Number.isInteger(seconds)||seconds<1||seconds>30))return json({error:'invalid_duration'},400);
  try{
-  await env.USAGE_ANALYTICS.prepare('INSERT INTO usage_daily(day,page,event,event_count,duration_seconds,updated_at) VALUES(?,?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(day,page,event) DO UPDATE SET event_count=event_count+1,duration_seconds=duration_seconds+excluded.duration_seconds,updated_at=CURRENT_TIMESTAMP').bind(new Date().toISOString().slice(0,10),data.page,data.event,seconds).run();
+  await env.USAGE_ANALYTICS.batch([env.USAGE_ANALYTICS.prepare('INSERT INTO usage_daily(day,page,event,event_count,duration_seconds,updated_at) VALUES(?,?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(day,page,event) DO UPDATE SET event_count=event_count+1,duration_seconds=duration_seconds+excluded.duration_seconds,updated_at=CURRENT_TIMESTAMP').bind(new Date().toISOString().slice(0,10),data.page,data.event,seconds),env.USAGE_ANALYTICS.prepare(\"DELETE FROM usage_daily WHERE day < date('now','-90 days')\")]);
   return json({ok:true},202);
  }catch(_){return json({error:'storage_failed'},503)}
 }
