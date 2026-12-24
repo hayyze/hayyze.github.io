@@ -28,8 +28,8 @@ htmlFiles.forEach(file => {
     const normalizedContent = content.replace(/\s+/g, ' ');
 
     // Private/noindex utility pages are intentionally excluded from public SEO metadata requirements.
-    const robotsMeta = normalizedContent.match(/<meta\\s+name=[\"']robots[\"'][^>]*>/i);
-    if (robotsMeta && /\\bnoindex\\b/i.test(robotsMeta[0])) {
+    const robotsMeta = normalizedContent.match(/<meta\s+name=[\"']robots[\"'][^>]*>/i);
+    if (robotsMeta && /\bnoindex\b/i.test(robotsMeta[0])) {
         excludedNoindexPages++;
         return;
     }
