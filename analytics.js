@@ -135,6 +135,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
     function setConsent(choice) {
         saveChoice(choice);
+        window.dispatchEvent(new CustomEvent('hayyiz:analytics-consent', { detail: { choice } }));
         if (choice === 'granted') {
             loadAnalytics();
         } else {
