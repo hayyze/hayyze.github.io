@@ -34,7 +34,7 @@ assert.match(client, /hayyiz:habit-created/);
 assert.match(analytics, /usage-analytics\.js/);
 assert.match(analytics, /currentChoice\(\) !== 'granted'/);
 assert.match(dashboard, /Authorization:'Bearer '\+token/);
-assert.match(dashboard, /sessionStorage/);
+assert.doesNotMatch(dashboard, /sessionStorage|localStorage/, 'Admin bearer token must not be persisted in browser storage');
 assert.match(middleware, /pathname === '\/analytics-dashboard\.html'/);
 assert.match(middleware, /headers\.set\('Cache-Control', 'no-store'\)/);
 assert.match(middleware, /headers\.set\('X-Robots-Tag', 'noindex, nofollow, noarchive'\)/);
