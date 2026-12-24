@@ -34,13 +34,13 @@ function device(href='https://hayyze.pages.dev/pomodoro.html', options={}) {
         querySelectorAll(){return [];},
         cookieWrites,_cookie:options.cookie||'',
         get cookie(){return this._cookie;},set cookie(value){this.cookieWrites.push(String(value));}};
-    const c=vm.createContext({console,Date,URL,URLSearchParams,Event,
+    const c=vm.createContext({console,Date,URL,URLSearchParams,Event,CustomEvent:class CustomEvent{constructor(type,init={}){this.type=type;this.detail=init.detail}},
         setTimeout(fn){timers.push(fn);},clearTimeout(){},
         navigator:{doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc},
         location:new URL(href),document,
         localStorage:{data:{},getItem(k){return this.data[k]??null;},setItem(k,v){this.data[k]=String(v);},removeItem(k){delete this.data[k];}}
     });
-    c.window=c;c.addEventListener=(name,fn)=>listeners[name]=fn;
+    c.window=c;c.dispatchEvent=event=>{if(listeners[event.type])listeners[event.type](event);return true};c.addEventListener=(name,fn)=>listeners[name]=fn;
     if(options.optIn)c.localStorage.setItem('hayyiz-planning-metrics','enabled');
     if(options.consent)c.localStorage.setItem('hayyiz-analytics-consent-v1',options.consent);
     if(options.legacy)c.gtag=options.legacy;
