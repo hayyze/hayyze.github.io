@@ -2,7 +2,8 @@ const AUTH_ONLY_PATHS = new Set([
     '/forgot-password',
     '/forgot-password.html',
     '/reset-password',
-    '/reset-password.html'
+    '/reset-password.html',
+    '/analytics-dashboard.html'
 ]);
 
 function createNonce() {
