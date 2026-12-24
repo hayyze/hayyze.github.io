@@ -1,0 +1,18 @@
+(function(){
+'use strict';if(window.__hayyizUsageAnalyticsLoaded)return;window.__hayyizUsageAnalyticsLoaded=true;
+const endpoint='/api/analytics/collect',page=location.pathname.replace(/\/$/,'')||'/';
+const pages=new Set(['/','/index.html','/about.html','/blog.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
+const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','pdf_export','habit_create','calendar_event_create']);
+if(!pages.has(page)||navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true)return;
+function send(event,seconds){if(!events.has(event)||location.pathname!==page)return;const data={page,event};if(event==='page_time')data.duration_seconds=seconds;const body=JSON.stringify(data);try{if(navigator.sendBeacon&&navigator.sendBeacon(endpoint,new Blob([body],{type:'application/json'})))return}catch(_){}fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}
+send('page_view');let active=0,last=Date.now(),visible=document.visibilityState!=='hidden';
+function tick(){const now=Date.now();if(visible)active+=Math.max(0,Math.min(15,Math.floor((now-last)/1000)));last=now;if(active>=15)flush()}
+function flush(){if(active>0){const n=Math.min(30,active);active-=n;send('page_time',n)}}
+const timer=setInterval(tick,5000);
+document.addEventListener('visibilitychange',()=>{tick();visible=document.visibilityState!=='hidden';if(!visible)flush();last=Date.now()});
+addEventListener('pagehide',()=>{tick();flush();clearInterval(timer)},{once:true});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;if(!b)return;if(page==='/pomodoro.html'&&b.id==='timer-start-btn')send('pomodoro_start');if(page==='/draw.html'&&b.id==='btnExportDrawing')send('pdf_export');if(page==='/study-planner.html'&&['sp2-export-json','sp2-export-calendar'].includes(b.id))send('study_plan_export');if(page==='/calculator.html'&&b.id==='save-event-submit-btn')send('calendar_event_create')},true);
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!f.id)return;if(page==='/todo.html'&&f.id==='todo-form')send('task_create');if(page==='/notes.html'&&f.id==='notes-form')send('note_save');if(page==='/habits.html'&&f.id==='habit-form')send('habit_create')},true);
+addEventListener('hayyiz:focus-completed',()=>send('pomodoro_complete'));
+addEventListener('hayyiz:gpa-calculated',()=>send('gpa_calculate'));
+})();
