@@ -41,8 +41,8 @@ async function incrementWindow(db,bucket,windowStart) {
  return Number(row.request_count);
 }
 
-function tooMany(retryAfter) {
- return json({error:'rate_limited'},429,{'Retry-After':String(retryAfter)});
+function tooMany(retryAfter,origin) {
+ return json({error:'rate_limited'},429,{'Retry-After':String(retryAfter),'Access-Control-Allow-Origin':origin});
 }
 
 export async function onRequestGet({request,env}) {
@@ -68,7 +68,7 @@ export async function onRequestGet({request,env}) {
  try {
   const ipHash=await hashClientIp(expected,clientIp);
   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
-  if(globalCount>120) return tooMany(retryAfter);
+  if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart);
   if(ipCount>8) return tooMany(retryAfter);
 
