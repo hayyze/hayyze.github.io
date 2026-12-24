@@ -131,7 +131,8 @@ export async function onRequest({ request, next }) {
     const pathname = url.pathname.replace(/\/$/, '') || '/';
     if (pathname === '/analytics-dashboard.html') {
         const headers = new Headers(response.headers);
-        const dashboardCsp = readCspMeta(html);
+        const dashboardHtml = await response.clone().text();
+        const dashboardCsp = readCspMeta(dashboardHtml);
         if (dashboardCsp) headers.set('Content-Security-Policy', dashboardCsp.policy);
         headers.set('Cache-Control', 'no-store');
         headers.set('Pragma', 'no-cache');
