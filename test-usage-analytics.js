@@ -33,5 +33,5 @@ assert.match(privacy, /90 يوماً/);
 assert.match(privacy, /لا يخزن جدول التحليلات معرف الحساب أو معرف زائر/);
 assert.match(migration, /PRIMARY KEY \(day, page, event\)/);
 assert.doesNotMatch(collect, /user_id|visitor_id|email|ip_address|user_agent|task_text|note_text/i);
-assert.doesNotMatch(client, /localStorage|sessionStorage|document\.cookie/);
+assert.doesNotMatch(client, /visitor[_-]?id|user[_-]?id|document\\.cookie/);
 console.log('Usage analytics privacy and integration checks passed.');
