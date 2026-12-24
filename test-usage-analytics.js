@@ -15,7 +15,7 @@ assert.match(collect, /503/);
 assert.doesNotMatch(collect, /USAGE_ANALYTICS|prepare\(/, 'Paused collector must not access or write to D1');
 assert.match(report, /ANALYTICS_ADMIN_TOKEN/);
 assert.match(report, /Authorization/);
-assert.match(report, /date\\('now','-30 days'\\)/);
+assert.match(report, /date\('now','-30 days'\)/);
 assert.match(report, /analytics_admin_rate_limits/);
 assert.match(report, /CF-Connecting-IP/);
 assert.match(report, /Retry-After/);
