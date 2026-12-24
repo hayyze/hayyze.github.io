@@ -1056,9 +1056,11 @@ async function runAsyncScenarios() {
                 classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} }
             };
         }
-        const elements = new Map(), data = new Map();
+        const elements = new Map(), data = new Map(), dispatchedEvents = [];
         const browser = vm.createContext({
             console, navigator: {}, URLSearchParams, setTimeout, clearTimeout,
+            Event: class Event { constructor(type) { this.type = type; } },
+            dispatchEvent(event) { dispatchedEvents.push(event.type); return true; },
             location: { search: '' }, addEventListener() {}, alert(message) { alerts.push(message); },
             ensureSupabaseLoaded: async () => client, hayyizUploadItem() {},
             localStorage: {
@@ -1095,6 +1097,7 @@ async function runAsyncScenarios() {
                               dbProg && dbProg.completed === true && browser.hayyizGetTodos()[0].completed === true;
 
         assert(successResult, '38b. Real todo.js and common.js invoke the workspace RPC and persist local completion after success');
+        assert(dispatchedEvents.includes('hayyiz:task-completed'), '38b. Successful task completion dispatches the browser event');
 
         rpcShouldFail = true;
         realCheckboxEl.checked = false;
