@@ -17,6 +17,7 @@ assert.match(collect, /DELETE FROM usage_daily WHERE day < date\('now','-90 days
 assert.match(report, /ANALYTICS_ADMIN_TOKEN/);
 assert.match(report, /Authorization/);
 assert.match(report, /date\('now','-30 days'\)/);
+assert.match(client, /function consented\(\)/);
 assert.match(client, /navigator\.doNotTrack==='1'/);
 assert.match(client, /navigator\.globalPrivacyControl===true/);
 assert.match(client, /visibilitychange/);
