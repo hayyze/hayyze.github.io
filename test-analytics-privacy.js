@@ -126,7 +126,9 @@ for(const prefs of [{dnt:'1'},{gpc:true}]) {
 const d=device(undefined,{optIn:true,consent:'granted'});
 d.c.hayyizTrackPlanningEvent('focus_started'); assert.deepEqual(pending(d.c),['focus_started']);
 d.load();assert.equal(d.scripts.length,2);assert.equal(d.scripts[0].referrerPolicy,'no-referrer');
-assert(d.scripts[0].src.startsWith('https://www.googletagmanager.com/gtag/js?id='));
+const googleScript=d.scripts.find(script=>script.src.startsWith('https://www.googletagmanager.com/gtag/js?id='));
+assert(googleScript,'Google Analytics SDK loads only after consent');
+assert(d.scripts.some(script=>script.src==='/usage-analytics.js'),'First-party usage collector loads after consent');
 const config=d.c.dataLayer.find(args=>args[0]==='config')[2];
 assert.equal(config.send_page_view,false,'Only one explicit page view per document');
 assert.equal(config.page_location,'https://hayyze.pages.dev/pomodoro.html');
