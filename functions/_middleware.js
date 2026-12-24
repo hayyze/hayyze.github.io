@@ -129,6 +129,22 @@ export async function onRequest({ request, next }) {
 
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/$/, '') || '/';
+    if (pathname === '/analytics-dashboard.html') {
+        const headers = new Headers(response.headers);
+        const dashboardCsp = readCspMeta(html);
+        if (dashboardCsp) headers.set('Content-Security-Policy', dashboardCsp.policy);
+        headers.set('Cache-Control', 'no-store');
+        headers.set('Pragma', 'no-cache');
+        headers.set('Referrer-Policy', 'no-referrer');
+        headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        headers.set('X-Frame-Options', 'DENY');
+        return new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers
+        });
+    }
     if (AUTH_ONLY_PATHS.has(pathname)) return response;
 
     const html = await response.clone().text();
