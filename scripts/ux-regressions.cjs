@@ -320,7 +320,9 @@ module.exports = async function verifyUx(browser, base) {
                 const registration = await navigator.serviceWorker.getRegistration();
                 return Boolean(registration && registration.active);
             });
-            await offlineDrawing.evaluate(() => navigator.serviceWorker.ready);
+            // The active-registration and controller checks below are bounded by Playwright's timeout.
+            // Avoid awaiting navigator.serviceWorker.ready directly: it can remain pending indefinitely
+            // in isolated browser contexts when activation is interrupted.
             await offlineDrawing.reload();
             await offlineDrawing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
             await offlineDrawing.waitForFunction(async () => {
