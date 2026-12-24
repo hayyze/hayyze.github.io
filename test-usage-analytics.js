@@ -11,7 +11,7 @@ const migration = fs.readFileSync('migrations/0001_usage_daily.sql', 'utf8');
 assert.match(collect, /ALLOWED_PAGES/);
 assert.match(collect, /ALLOWED_EVENTS/);
 assert.match(collect, /request\.headers\.get\('Origin'\)/);
-assert.match(collect, /duration>30/);
+assert.match(collect, /seconds>30/);
 assert.match(collect, /ON CONFLICT\(day,page,event\)/);
 assert.match(collect, /DELETE FROM usage_daily WHERE day < date\('now','-90 days'\)/);
 assert.match(report, /ANALYTICS_ADMIN_TOKEN/);
