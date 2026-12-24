@@ -1,6 +1,7 @@
 (function(){
 'use strict';if(window.__hayyizUsageAnalyticsLoaded)return;window.__hayyizUsageAnalyticsLoaded=true;
 const endpoint='/api/analytics/collect',page=location.pathname.replace(/\/$/,'')||'/';
+function consented(){try{return window.localStorage.getItem('hayyiz-analytics-consent-v1')==='granted'}catch(_){return false}}
 const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html','/blog-2.html','/blog-3.html','/blog-4.html','/blog-5.html','/blog-6.html','/blog-7.html','/blog-8.html','/blog-9.html','/blog-10.html','/blog-11.html','/blog-12.html','/blog-13.html','/blog-14.html','/blog-15.html','/blog-16.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
