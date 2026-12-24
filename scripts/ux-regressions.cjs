@@ -313,7 +313,9 @@ module.exports = async function verifyUx(browser, base) {
         try {
             const offlineDrawing = await offlineContext.newPage();
             const offlineErrors = [];
-            offlineDrawing.setDefaultTimeout(20000);
+            // The Service Worker precaches the full 77-asset app shell; allow CI enough time
+            // for installation and activation on a cold browser profile.
+            offlineDrawing.setDefaultTimeout(60000);
             offlineDrawing.on('pageerror', error => offlineErrors.push(error.message));
             await offlineDrawing.goto(base + '/draw.html');
             await offlineDrawing.waitForFunction(async () => {
