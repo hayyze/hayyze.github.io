@@ -19,7 +19,7 @@ function equal(a,b) {
 }
 
 async function hashClientIp(secret,ip) {
- const bytes=new TextEncoder().encode(secret+'\\0'+ip);
+ const bytes=new TextEncoder().encode(secret+':'+ip);
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
@@ -54,7 +54,7 @@ export async function onRequestGet({request,env}) {
 
  const expected=env.ANALYTICS_ADMIN_TOKEN;
  const authorization=request.headers.get('Authorization')||'';
- const match=/^Bearer ([^\\s]{24,512})$/i.exec(authorization);
+ const match=/^Bearer ([^\s]{24,512})$/i.exec(authorization);
  const supplied=match?match[1]:'';
  if(!expected||!env.USAGE_ANALYTICS) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
 
