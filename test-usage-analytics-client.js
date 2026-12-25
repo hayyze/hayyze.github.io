@@ -28,9 +28,9 @@ function run(options={}){
 (()=>{
  const rootPage=run({url:'https://hayyze.pages.dev/'});assert.equal(rootPage.events()[0].page,'/','Root page path is normalized and tracked');
  const d=run();assert.equal(d.events().length,1,'First page_view is sent without consent or browser storage');
- d.advance(60);d.tick();let events=d.events();
+ for(let i=0;i<12;i++){d.advance(5);d.tick()}let events=d.events();
  assert.equal(events[1].event,'page_time');assert.equal(events[1].duration_seconds,60);
- d.advance(17);d.document.visibilityState='hidden';d.documentListeners.visibilitychange();
+ d.advance(10);d.tick();d.advance(7);d.document.visibilityState='hidden';d.documentListeners.visibilitychange();
  events=d.events();assert.equal(events[2].duration_seconds,17,'The remainder is sent when the page becomes hidden');
  const dynamic=run();dynamic.location.search='?task=private';dynamic.advance(60);dynamic.tick();assert.equal(dynamic.events().length,1,'Adding sensitive query data after load suppresses later events');
  const closing=run();closing.advance(23);closing.fireWindow('pagehide');
@@ -41,6 +41,8 @@ function run(options={}){
   assert.equal(request.init.referrerPolicy,'no-referrer');
  }
  const sleeping=run();sleeping.advance(8*60*60);sleeping.tick();
+ assert.equal(sleeping.events().length,1,'No burst after an eight-hour gap');
+ sleeping.fireWindow('pagehide');
  assert.equal(sleeping.events().length,2,'An eight-hour suspended-tab gap must produce one bounded request, not a burst');
  assert.equal(sleeping.events()[1].event,'page_time');
  assert.equal(sleeping.events()[1].duration_seconds,15,'A single delayed tick can contribute at most 15 seconds');
@@ -54,7 +56,8 @@ function run(options={}){
  assert.equal(restored.intervals.size,initialTimerCount,'pageshow restarts the interval after bfcache restoration');
  restored.tick();
  assert.equal(restored.events().length,beforeRestore,'The suspended bfcache interval is not counted on restore');
- restored.advance(5);restored.tick();
+ restored.advance(5);restored.tick();restored.fireWindow('pagehide');
+ restored.fireWindow('pageshow',{persisted:true});
  const restoredEvents=restored.events();
  assert.equal(restoredEvents.length,beforeRestore+1,'The restored interval resumes normal active-time reporting');
  assert.equal(restoredEvents.at(-1).duration_seconds,5,'The restored timer starts from a fresh timestamp');
