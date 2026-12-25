@@ -72,6 +72,8 @@ jobs:
         run: node scripts/run-tests.cjs
       - name: Verify strict CSP hashes and block inline event handlers
         run: node scripts/test-csp-hashes.cjs
+      - name: Verify analytics write accounting with local D1
+        run: node scripts/test-analytics-d1-local.cjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
