@@ -7,7 +7,8 @@ const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html'
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
-if(!pages.has(page)||location.search||location.hash||location.username||location.password||privacySignal())return;
+const currentUrl=new URL(location.href);
+if(!pages.has(page)||currentUrl.search||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
 function send(event,seconds){
  if(privacySignal()||!events.has(event)||location.pathname.replace(/\/$/,'')!==page)return;
  const data={page,event};
