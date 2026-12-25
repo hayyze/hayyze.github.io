@@ -11,9 +11,7 @@ const assert = require('node:assert/strict');
     const db = {
       buckets,
       prepare(sql) {
-        return {
-          bind(...args) {
-            return {
+        const statement = (args = []) => ({
               async first() {
                 if (sql.includes('INSERT INTO analytics_admin_rate_limits')) {
                   const [bucket, windowStart] = args;
@@ -42,9 +40,8 @@ const assert = require('node:assert/strict');
                 }
                 throw new Error('Unexpected run() query: ' + sql);
               }
-            };
-          }
-        };
+            });
+        return { ...statement(), bind: (...args) => statement(args) };
       }
     };
     return db;
