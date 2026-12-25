@@ -42,7 +42,7 @@ function runWrangler(args){
   assert.equal(first.minuteCounterRowsWritten,1,'Minute INTEGER PRIMARY KEY counter costs one D1 row write');
   assert.equal(first.cleanupClaimRowsWritten,1,'The once-daily cleanup claim costs one D1 row write');
   assert(first.usageUpsertRowsWritten>0);
-  assert.equal(first.cleanupRowsWritten,3,'Deleting one expired aggregate writes its table row and two index entries');
+  assert.equal(first.cleanupRowsWritten,1,'D1 meta.rows_written counts one deleted aggregate row');
   const second=await post('/__record',{data,now});
   assert.equal(second.status,202);
   assert.equal(second.usageUpsertRowsWritten,1,'Updating an existing aggregate writes its table row only');
@@ -68,7 +68,7 @@ function runWrangler(args){
   console.log(JSON.stringify({
    first:{dayCounter:first.dayCounterRowsWritten,minuteCounter:first.minuteCounterRowsWritten,cleanupClaim:first.cleanupClaimRowsWritten,aggregateTableAndIndexes:first.usageUpsertRowsWritten,expiredDeleteTableAndIndexes:first.cleanupRowsWritten,total:first.rowsWritten},
    repeated:{dayCounter:second.dayCounterRowsWritten,minuteCounter:second.minuteCounterRowsWritten,cleanupClaim:second.cleanupClaimRowsWritten,aggregateTableOnly:second.usageUpsertRowsWritten,total:second.rowsWritten},
-   derivedIndexWrites:{newAggregateIndexes:first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,expiredDeleteIndexes:first.cleanupRowsWritten-1}
+   derivedIndexWrites:{newAggregateInsertIndexes:first.usageUpsertRowsWritten-second.usageUpsertRowsWritten},expiredDeleteRows:first.cleanupRowsWritten
   },null,2));
   console.log('Local D1 analytics limits and 1–60 second collector validation passed.');
  }finally{
