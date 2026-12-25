@@ -6,7 +6,7 @@ const client = fs.readFileSync('usage-analytics.js', 'utf8');
 const dashboard = fs.readFileSync('analytics-dashboard.js', 'utf8');
 const analytics = fs.readFileSync('analytics.js', 'utf8');
 const privacy = fs.readFileSync('privacy.html', 'utf8');
-const migration = fs.readFileSync('migrations/0001_usage_daily.sql', 'utf8');
+const migration = fs.readFileSync('migrations/0001_usage_daily.sql', 'utf8');\nconst rateMigration = fs.readFileSync('migrations/0003_analytics_ingest_rate_limits.sql', 'utf8');
 const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
 
 assert.match(collect, /onRequestPost/);
