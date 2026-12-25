@@ -60,9 +60,9 @@ export async function onRequestGet({request,env}) {
 
  const expected=env.ANALYTICS_ADMIN_TOKEN;
  const authorization=request.headers.get('Authorization')||'';
- const match=/^Bearer ([^\\s]{24,512})$/i.exec(authorization);
+ const match=/^Bearer ([^\s]{24,512})$/i.exec(authorization);
  const supplied=match?match[1]:'';
- if(typeof expected!=='string'||expected.length<24||expected.length>512||/\\s/.test(expected)||!env.USAGE_ANALYTICS) {
+ if(typeof expected!=='string'||expected.length<24||expected.length>512||/\s/.test(expected)||!env.USAGE_ANALYTICS) {
   return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
  }
 
