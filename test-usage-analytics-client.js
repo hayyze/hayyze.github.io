@@ -24,7 +24,7 @@ function run(options={}){
   assert.equal(request.init.keepalive,true,'Small event requests can finish during page exit');
   assert.equal(request.init.referrerPolicy,'no-referrer');
  }
- for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
+ for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
   const blocked=run(options);assert.equal(blocked.events().length,0,'No event is sent for DNT/GPC or a sensitive URL');
  }
  console.log('Usage analytics client tests passed: no consent/cookies/storage, 60-second chunks, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
