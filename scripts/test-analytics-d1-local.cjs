@@ -41,11 +41,13 @@ function runWrangler(args){
   assert.equal(first.dayCounterRowsWritten,1,'Daily INTEGER PRIMARY KEY counter costs one D1 row write');
   assert.equal(first.minuteCounterRowsWritten,1,'Minute INTEGER PRIMARY KEY counter costs one D1 row write');
   assert.equal(first.cleanupClaimRowsWritten,1,'The once-daily cleanup claim costs one D1 row write');
-  assert(first.usageUpsertRowsWritten>0);
+  assert.equal(first.usageUpsertRowsWritten,3,'A new aggregate writes one table row and two index entries');
+  assert.equal(first.rowsWritten,7,'First event includes both counters, cleanup claim, aggregate and one cleanup delete');
   assert.equal(first.cleanupRowsWritten,1,'D1 meta.rows_written counts one deleted aggregate row');
   const second=await post('/__record',{data,now});
   assert.equal(second.status,202);
   assert.equal(second.usageUpsertRowsWritten,1,'Updating an existing aggregate writes its table row only');
+  assert.equal(second.rowsWritten,3,'Repeated event writes two counters and one aggregate row');
   assert.equal(first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,2,'A new aggregate key adds its primary-key and day-index writes');
   assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per UTC day');
   const tooLong=await post('/__collect-limit-test',{seconds:61});
