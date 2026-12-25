@@ -156,7 +156,7 @@ failed.c.localStorage.setItem('hayyiz-planning-pending-events',JSON.stringify(['
 failed.ready();assert.deepEqual(pending(failed.c),[]);assert(!JSON.stringify(failed.c.dataLayer).includes('PRIVATE'));
 const bounded=device('https://hayyze.pages.dev/pomodoro.html?task=PRIVATE',{optIn:true,consent:'granted'});
 for(let i=0;i<75;i++)bounded.c.hayyizTrackPlanningEvent('focus_started');assert.equal(pending(bounded.c).length,50);
-const delayed=device('https://hayyze.pages.dev/index.html',{optIn:true,consent:'granted'});delayed.c.location=new URL('https://hayyze.pages.dev/pomodoro.html?task=PRIVATE');delayed.load();assert.equal(delayed.scripts.length,0,'Recheck privacy immediately before loading');
+const delayed=device('https://hayyze.pages.dev/index.html',{optIn:true,consent:'granted'});delayed.c.location=new URL('https://hayyze.pages.dev/pomodoro.html?task=PRIVATE');delayed.load();assert.equal(delayed.scripts.length,1,'Only the first-party script was injected while the original URL was safe');assert.equal(delayed.scripts[0].src,'/usage-analytics.js','Google Analytics must recheck privacy before loading');
 const credential=device('https://PRIVATE:PRIVATE@hayyze.pages.dev/pomodoro.html',{optIn:true,consent:'granted'});credential.load();assert.equal(credential.scripts.length,0);
 let imports=0;
 for(const file of fs.readdirSync('.').filter(f=>f.endsWith('.html'))) {
