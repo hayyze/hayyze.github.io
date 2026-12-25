@@ -46,7 +46,7 @@ assert.doesNotMatch(dashboard, /sessionStorage|localStorage/, 'Admin bearer toke
 assert.match(middleware, /pathname === '\/analytics-dashboard\.html'/);
 assert.match(middleware, /headers\.set\('Cache-Control', 'no-store'\)/);
 assert.match(middleware, /headers\.set\('X-Robots-Tag', 'noindex, nofollow, noarchive'\)/);
-assert.match(privacy, /90 يوماً/);
+assert.match(privacy, /قياس حيز الداخلي متوقف مؤقتاً/);\nassert.doesNotMatch(privacy, /أما قياس حيز الداخلي فيرسل/);
 assert.match(privacy, /لا يخزن جدول التحليلات معرف الحساب أو معرف زائر/);
 assert.match(migration, /PRIMARY KEY \(day, page, event\)/);
 assert.doesNotMatch(collect, /user_id|visitor_id|email|ip_address|user_agent|task_text|note_text/i);
