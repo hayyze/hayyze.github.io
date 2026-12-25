@@ -35,6 +35,8 @@ const fs=require('node:fs');
  assert.equal(tooLong.status,400,'Durations above 60 seconds are rejected');
  const invalidPage=await onRequestPost({request:request({page:'/login.html',event:'page_view'}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(invalidPage.status,400,'Sensitive login routes are not allowlisted');
+ const recoveryPage=await onRequestPost({request:request({page:'/forgot-password.html',event:'page_view'}),env:{USAGE_ANALYTICS:database()}});
+ assert.equal(recoveryPage.status,400,'Password recovery routes are not allowlisted');
  const missingOrigin=await onRequestPost({request:request({page:'/',event:'page_view'},{origin:null}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(missingOrigin.status,403);
  const foreignOrigin=await onRequestPost({request:request({page:'/',event:'page_view'},{origin:'https://attacker.example'}),env:{USAGE_ANALYTICS:database()}});
