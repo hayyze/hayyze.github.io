@@ -7,9 +7,10 @@ function run(options={}){
  class FakeDate extends Date{static now(){return now}}
  const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
- const context=vm.createContext({window:null,location:new URL(options.url||'https://hayyze.pages.dev/pomodoro.html'),navigator,document,Date:FakeDate,URL,fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},setInterval(fn){interval=fn;return 1},clearInterval(){},addEventListener(name,fn){windowListeners[name]=fn},console});
+ const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
+ const context=vm.createContext({window:null,location,navigator,document,Date:FakeDate,URL,fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},setInterval(fn){interval=fn;return 1},clearInterval(){},addEventListener(name,fn){windowListeners[name]=fn},console});
  context.window=context;vm.runInContext(source,context);
- return{requests,document,documentListeners,windowListeners,tick(){interval?.()},advance(seconds){now+=seconds*1000},events(){return requests.map(r=>JSON.parse(r.init.body))}};
+ return{requests,location,document,documentListeners,windowListeners,tick(){interval?.()},advance(seconds){now+=seconds*1000},events(){return requests.map(r=>JSON.parse(r.init.body))}};
 }
 (()=>{
  const rootPage=run({url:'https://hayyze.pages.dev/'});assert.equal(rootPage.events()[0].page,'/','Root page path is normalized and tracked');
@@ -18,6 +19,7 @@ function run(options={}){
  assert.equal(events[1].event,'page_time');assert.equal(events[1].duration_seconds,60);
  d.advance(17);d.document.visibilityState='hidden';d.documentListeners.visibilitychange();
  events=d.events();assert.equal(events[2].duration_seconds,17,'The remainder is sent when the page becomes hidden');
+ const dynamic=run();dynamic.location.search='?task=private';dynamic.advance(60);dynamic.tick();assert.equal(dynamic.events().length,1,'Adding sensitive query data after load suppresses later events');
  const closing=run();closing.advance(23);closing.windowListeners.pagehide();
  const closeEvents=closing.events();assert.equal(closeEvents[1].duration_seconds,23,'The remainder is sent on pagehide');
  for(const request of d.requests.concat(closing.requests)){
