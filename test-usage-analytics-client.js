@@ -7,7 +7,7 @@ function run(options={}){
  class FakeDate extends Date{static now(){return now}}
  const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
- const context=vm.createContext({window:null,location:new URL(options.url||'https://hayyze.pages.dev/pomodoro.html'),navigator,document,Date:FakeDate,fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},setInterval(fn){interval=fn;return 1},clearInterval(){},addEventListener(name,fn){windowListeners[name]=fn},console});
+ const context=vm.createContext({window:null,location:new URL(options.url||'https://hayyze.pages.dev/pomodoro.html'),navigator,document,Date:FakeDate,URL,fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},setInterval(fn){interval=fn;return 1},clearInterval(){},addEventListener(name,fn){windowListeners[name]=fn},console});
  context.window=context;vm.runInContext(source,context);
  return{requests,document,documentListeners,windowListeners,tick(){interval?.()},advance(seconds){now+=seconds*1000},events(){return requests.map(r=>JSON.parse(r.init.body))}};
 }
