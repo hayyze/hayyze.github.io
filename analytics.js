@@ -1,5 +1,5 @@
 var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (typeof localStorage !== 'undefined' ? localStorage : undefined);
-/* Analytics is not loaded until the visitor explicitly opts in. */
+/* Google Analytics is loaded only after explicit visitor opt-in. */
 (function () {
     'use strict';
     if (window.__hayyizAnalyticsInitialized) return;
@@ -105,7 +105,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function loadAnalytics() {
         if (loaded || !permitted() || currentChoice() !== 'granted') return;
         loaded = true;
-        // First-party usage collection is intentionally disabled while its server-side abuse controls are reviewed.
+        // First-party aggregate measurement is loaded independently of Google Analytics consent.
         push('consent', 'update', {
             analytics_storage: 'granted',
             ad_storage: 'denied',
@@ -179,7 +179,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             banner.className = 'hayyiz-consent-banner';
             banner.setAttribute('role', 'dialog');
             banner.setAttribute('aria-modal', 'false');
-            banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
+            banner.setAttribute('aria-label', 'خيارات Google Analytics');
             const message = document.createElement('p');
             message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع. لن يبدأ Google Analytics إلا بعد موافقتك، ويمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
             const actionsRow = document.createElement('div');
