@@ -15,6 +15,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     const title = document.title || 'حيز';
     let ready = false;
     let loaded = false;
+    let usageLoaded = false;
 
     function permitted() {
         const url = new URL(window.location.href);
@@ -89,6 +90,17 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         if (command !== 'event' || typeof name !== 'string' || !name.startsWith('planning_')) return false;
         return window.hayyizSendPlanningEvent(name.slice(9));
     };
+
+    function loadUsageAnalytics() {
+        if (usageLoaded || !permitted()) return;
+        usageLoaded = true;
+        const script = document.createElement('script');
+        script.src = '/usage-analytics.js';
+        script.async = true;
+        script.referrerPolicy = 'no-referrer';
+        script.onerror = function () { usageLoaded = false; };
+        document.head.appendChild(script);
+    }
 
     function loadAnalytics() {
         if (loaded || !permitted() || currentChoice() !== 'granted') return;
@@ -169,7 +181,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             banner.setAttribute('aria-modal', 'false');
             banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
             const message = document.createElement('p');
-            message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع بعد موافقتك. التحليلات الداخلية متوقفة حالياً، ولا تُرسل بياناتها. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
+            message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع. لن يبدأ Google Analytics إلا بعد موافقتك، ويمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
             const actionsRow = document.createElement('div');
             actionsRow.className = 'hayyiz-consent-actions';
             const accept = document.createElement('button');
@@ -210,6 +222,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     }
 
     if (!permitted()) return;
+    loadUsageAnalytics();
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
         saveChoice('denied');
         clearAnalyticsCookies();
