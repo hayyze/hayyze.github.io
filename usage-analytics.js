@@ -21,7 +21,7 @@ send('page_view');
 let active=0,last=Date.now(),visible=document.visibilityState!=='hidden';
 function tick(){
  const now=Date.now();
- if(visible)active+=Math.max(0,Math.floor((now-last)/1000));
+ if(visible)active+=Math.min(15,Math.max(0,Math.floor((now-last)/1000)));
  last=now;
  while(active>=60){active-=60;send('page_time',60)}
 }
@@ -29,14 +29,17 @@ function flushRemainder(){
  tick();
  if(active>0){const seconds=Math.min(60,active);active-=seconds;send('page_time',seconds)}
 }
-const timer=setInterval(tick,5000);
+let timer=setInterval(tick,5000);
+function stopTimer(){if(timer!==null){clearInterval(timer);timer=null}}
+function startTimer(){if(timer===null)timer=setInterval(tick,5000)}
 document.addEventListener('visibilitychange',()=>{
  tick();
  visible=document.visibilityState!=='hidden';
  if(!visible&&active>0){const seconds=Math.min(60,active);active-=seconds;send('page_time',seconds)}
  last=Date.now();
 });
-addEventListener('pagehide',()=>{flushRemainder();clearInterval(timer)},{once:true});
+addEventListener('pagehide',()=>{flushRemainder();stopTimer()});
+addEventListener('pageshow',()=>{last=Date.now();visible=document.visibilityState!=='hidden';startTimer()});
 document.addEventListener('click',e=>{
  const b=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;
  if(!b)return;
