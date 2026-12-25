@@ -42,6 +42,8 @@ assert.doesNotMatch(analytics, /usage-analytics\.js/, 'Paused first-party analyt
 assert.match(analytics, /googletagmanager\.com\/gtag\/js/, 'Google Analytics integration must remain');
 assert.match(analytics, /currentChoice\(\) !== 'granted'/);
 assert.match(dashboard, /Authorization:'Bearer '\+token/);
+assert.match(dashboard, /credentials:'same-origin'/, 'Preview access cookies must be sent to the same-origin report endpoint');
+assert.doesNotMatch(dashboard, /credentials:'omit'/, 'Do not suppress Cloudflare Access cookies on protected previews');
 assert.doesNotMatch(dashboard, /sessionStorage|localStorage/, 'Admin bearer token must not be persisted in browser storage');
 assert.match(middleware, /pathname === '\/analytics-dashboard\.html'/);
 assert.match(middleware, /headers\.set\('Cache-Control', 'no-store'\)/);
