@@ -46,6 +46,10 @@ function runWrangler(args){
   assert.equal(cleanup.status,202);
   assert(cleanup.cleanupRowsWritten>=3,'Deleting an expired aggregate must count its table and index writes');
   assert.equal(cleanup.rowsWritten,cleanup.counterRowsWritten+cleanup.usageUpsertRowsWritten+cleanup.cleanupRowsWritten);
+  const tooLong=await post('/__collect-limit-test',{seconds:61});
+  assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
+  const maxDuration=await post('/__collect-limit-test',{seconds:60});
+  assert.equal(maxDuration.status,202,'Collector accepts a 60-second page_time');
   const counters=await post('/__seed-counters',{dayCount:14999,minuteCount:0,now});
   assert(Number(counters.rows_written)>0);
   const lastDailySlot=await post('/__record',{data,now});
@@ -58,10 +62,6 @@ function runWrangler(args){
   const minuteBlocked=await post('/__record',{data,now});
   assert.equal(minuteBlocked.status,429,'The 121st event in a UTC minute is rejected');
   assert.equal(minuteBlocked.usageRowsWritten,0,'Minute limit rejection must not write usage_daily');
-  const tooLong=await post('/__collect-limit-test',{seconds:61});
-  assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
-  const maxDuration=await post('/__collect-limit-test',{seconds:60});
-  assert.equal(maxDuration.status,202,'Collector accepts a 60-second page_time');
   console.log('Local D1 meta.rows_written verified:');
   console.log(JSON.stringify({
    first:{counter:first.counterRowsWritten,aggregate:first.usageUpsertRowsWritten,cleanup:first.cleanupRowsWritten,total:first.rowsWritten},
