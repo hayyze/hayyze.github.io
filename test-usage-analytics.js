@@ -9,6 +9,7 @@ const privacy=fs.readFileSync('privacy.html','utf8');
 const migration=fs.readFileSync('migrations/0001_usage_daily.sql','utf8');
 const rateMigration=fs.readFileSync('migrations/0003_analytics_ingest_rate_limits.sql','utf8');
 const middleware=fs.readFileSync('functions/_middleware.js','utf8');
+const terms=fs.readFileSync('terms.html','utf8');
 
 assert.match(collect,/LIMITS=Object\.freeze\(\{minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200\}\)/);
 assert.match(collect,/ALLOWED_PAGES/);
@@ -36,6 +37,7 @@ assert.match(analytics,/script\.src = '\/usage-analytics\.js'/);
 assert.match(analytics,/googletagmanager\.com\/gtag\/js/);
 assert.match(analytics,/currentChoice\(\) !== 'granted'/);
 assert.match(analytics,/Google Analytics/);
+assert.match(terms,/usage-analytics\.js/,'The terms page is allowlisted but does not load the Google Analytics consent manager');
 assert.match(dashboard,/Authorization:'Bearer '\+token/);
 assert.doesNotMatch(dashboard,/sessionStorage|localStorage/);
 assert.match(middleware,/X-Robots-Tag/);
