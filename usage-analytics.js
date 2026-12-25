@@ -10,7 +10,8 @@ function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPriv
 const currentUrl=new URL(location.href);
 if(!pages.has(page)||currentUrl.search||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
 function send(event,seconds){
- if(privacySignal()||!events.has(event)||(location.pathname.replace(/\/$/,'')||'/')!==page)return;
+ const activeUrl=new URL(location.href);
+ if(privacySignal()||!events.has(event)||(activeUrl.pathname.replace(/\/$/,'')||'/')!==page||activeUrl.search||activeUrl.hash||activeUrl.username||activeUrl.password)return;
  const data={page,event};
  if(event==='page_time')data.duration_seconds=seconds;
  const body=JSON.stringify(data);
