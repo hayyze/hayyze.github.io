@@ -1,6 +1,6 @@
 # Hayyiz usage analytics
 
-The first-party collector stores daily aggregate counters in Cloudflare D1 only. It does not store raw event rows, account IDs, visitor IDs, IP addresses, user agents, referrers, query strings, task text, note text, grades, or assistant prompts. The browser-side measurement uses no cookies, localStorage, sessionStorage, or visitor/device identifier.
+The first-party collector stores daily aggregate counters in Cloudflare D1 only. It does not store raw event rows, account IDs, visitor IDs, IP addresses, user agents, referrers, query strings, task text, note text, grades, or assistant prompts. The browser-side measurement uses no cookies, localStorage, sessionStorage, or visitor/device identifier. The separate Google Analytics consent manager may store the visitor's GA choice in browser storage; the internal measurement script never reads that choice or relies on it.
 
 The aggregate table is keyed by UTC day, allowlisted page path, and allowlisted event name. Page time is sent in visible, active 60-second chunks; when a page becomes hidden or is closed, the remaining active seconds (1–60) are sent once. The collector accepts page_time durations from 1 through 60 seconds. The collector attempts to delete aggregates older than 90 days at most once per UTC day, in the same D1 batch as an accepted event, deleting at most 1,200 old rows per day. This is request-triggered cleanup, not a scheduled job. If more than 1,200 rows are overdue, the backlog is removed gradually on later days; old rows can therefore remain beyond 90 days.
 
