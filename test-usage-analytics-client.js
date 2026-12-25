@@ -3,14 +3,27 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('usage-analytics.js','utf8');
 function run(options={}){
- let now=100000,interval,requests=[],documentListeners={},windowListeners={};
+ let now=100000,nextTimer=0,requests=[],documentListeners={},windowListeners={},intervals=new Map();
  class FakeDate extends Date{static now(){return now}}
  const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
- const context=vm.createContext({window:null,location,navigator,document,Date:FakeDate,URL,fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},setInterval(fn){interval=fn;return 1},clearInterval(){},addEventListener(name,fn){windowListeners[name]=fn},console});
+ const context=vm.createContext({
+  window:null,location,navigator,document,Date:FakeDate,URL,
+  fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},
+  setInterval(fn,delay){const id=++nextTimer;intervals.set(id,{fn,delay});return id},
+  clearInterval(id){intervals.delete(id)},
+  addEventListener(name,fn,listenerOptions){windowListeners[name]={fn,options:listenerOptions}},
+  console
+ });
  context.window=context;vm.runInContext(source,context);
- return{requests,location,document,documentListeners,windowListeners,tick(){interval?.()},advance(seconds){now+=seconds*1000},events(){return requests.map(r=>JSON.parse(r.init.body))}};
+ return{
+  requests,location,document,documentListeners,windowListeners,intervals,
+  tick(){for(const timer of [...intervals.values()])timer.fn()},
+  advance(seconds){now+=seconds*1000},
+  fireWindow(name,event={}){windowListeners[name]?.fn(event)},
+  events(){return requests.map(r=>JSON.parse(r.init.body))}
+ };
 }
 (()=>{
  const rootPage=run({url:'https://hayyze.pages.dev/'});assert.equal(rootPage.events()[0].page,'/','Root page path is normalized and tracked');
@@ -20,15 +33,39 @@ function run(options={}){
  d.advance(17);d.document.visibilityState='hidden';d.documentListeners.visibilitychange();
  events=d.events();assert.equal(events[2].duration_seconds,17,'The remainder is sent when the page becomes hidden');
  const dynamic=run();dynamic.location.search='?task=private';dynamic.advance(60);dynamic.tick();assert.equal(dynamic.events().length,1,'Adding sensitive query data after load suppresses later events');
- const closing=run();closing.advance(23);closing.windowListeners.pagehide();
- const closeEvents=closing.events();assert.equal(closeEvents[1].duration_seconds,23,'The remainder is sent on pagehide');
+ const closing=run();closing.advance(23);closing.fireWindow('pagehide');
+ const closeEvents=closing.events();assert.equal(closeEvents[1].duration_seconds,15,'A delayed pagehide tick is capped at 15 seconds');
  for(const request of d.requests.concat(closing.requests)){
   assert.equal(request.init.credentials,'omit','Internal analytics requests must never send cookies or HTTP credentials');
   assert.equal(request.init.keepalive,true,'Small event requests can finish during page exit');
   assert.equal(request.init.referrerPolicy,'no-referrer');
  }
+ const sleeping=run();sleeping.advance(8*60*60);sleeping.tick();
+ assert.equal(sleeping.events().length,2,'An eight-hour suspended-tab gap must produce one bounded request, not a burst');
+ assert.equal(sleeping.events()[1].event,'page_time');
+ assert.equal(sleeping.events()[1].duration_seconds,15,'A single delayed tick can contribute at most 15 seconds');
+
+ const restored=run();const initialTimerCount=restored.intervals.size;
+ restored.advance(12);restored.fireWindow('pagehide');
+ assert.equal(restored.intervals.size,0,'pagehide stops the interval while the page is in bfcache');
+ const beforeRestore=restored.events().length;
+ restored.advance(8*60*60);
+ restored.document.visibilityState='visible';restored.fireWindow('pageshow',{persisted:true});
+ assert.equal(restored.intervals.size,initialTimerCount,'pageshow restarts the interval after bfcache restoration');
+ restored.tick();
+ assert.equal(restored.events().length,beforeRestore,'The suspended bfcache interval is not counted on restore');
+ restored.advance(5);restored.tick();
+ const restoredEvents=restored.events();
+ assert.equal(restoredEvents.length,beforeRestore+1,'The restored interval resumes normal active-time reporting');
+ assert.equal(restoredEvents.at(-1).duration_seconds,5,'The restored timer starts from a fresh timestamp');
+ assert.equal(restored.windowListeners.pagehide.options?.once,undefined,'pagehide listener must remain registered for repeated bfcache cycles');
+ restored.fireWindow('pagehide');
+ assert.equal(restored.intervals.size,0,'A second pagehide still stops the restarted interval');
+ restored.fireWindow('pageshow',{persisted:true});
+ assert.equal(restored.intervals.size,initialTimerCount,'A second pageshow can restart the interval again');
+
  for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
   const blocked=run(options);assert.equal(blocked.events().length,0,'No event is sent for DNT/GPC or a sensitive URL');
  }
- console.log('Usage analytics client tests passed: no consent/cookies/storage, 60-second chunks, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
+ console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies/storage, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
 })()
