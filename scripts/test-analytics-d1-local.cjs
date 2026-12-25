@@ -52,7 +52,7 @@ function runWrangler(args){
   assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
   const maxDuration=await post('/__collect-limit-test',{seconds:60});
   assert.equal(maxDuration.status,202,'Collector accepts a 60-second page_time');
-  const counters=await post('/__seed-counters',{dayCount:14999,minuteCount:0,now});
+  const counters=await post('/__seed-counters',{dayCount:14999,minuteCount:1,now});
   assert(Number(counters.rows_written)>0);
   const lastDailySlot=await post('/__record',{data,now});
   assert.equal(lastDailySlot.status,202,'The 15,000th valid event of the UTC day is allowed');
