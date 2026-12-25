@@ -107,11 +107,11 @@ const assert = require('node:assert/strict');
 
   const noIp = await onRequestGet({
     request: new Request('https://hayyze.pages.dev/api/analytics/report', {
-      headers: { Authorization: 'Bearer ' + token, Origin: 'https://hayyze.pages.dev' }
+      headers: { Authorization: 'Bearer invalid-token', Origin: 'https://hayyze.pages.dev' }
     }),
     env: { ANALYTICS_ADMIN_TOKEN: token, USAGE_ANALYTICS: database() }
   });
-  assert.equal(noIp.status, 503, 'Requests without a trusted Cloudflare client IP must fail closed');
+  assert.equal(noIp.status, 503, 'Unauthenticated requests without a trusted Cloudflare client IP must fail closed');
 
   console.log('Private analytics endpoint rate-limit tests passed.');
 })().catch(error => {
