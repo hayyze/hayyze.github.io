@@ -1,5 +1,5 @@
 var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (typeof localStorage !== 'undefined' ? localStorage : undefined);
-/* Analytics is not loaded until the visitor explicitly opts in. */
+/* Google Analytics is loaded only after explicit visitor opt-in. */
 (function () {
     'use strict';
     if (window.__hayyizAnalyticsInitialized) return;
@@ -15,6 +15,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     const title = document.title || 'حيز';
     let ready = false;
     let loaded = false;
+    let usageLoaded = false;
 
     function permitted() {
         const url = new URL(window.location.href);
@@ -90,10 +91,21 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         return window.hayyizSendPlanningEvent(name.slice(9));
     };
 
+    function loadUsageAnalytics() {
+        if (usageLoaded || !permitted()) return;
+        usageLoaded = true;
+        const script = document.createElement('script');
+        script.src = '/usage-analytics.js';
+        script.async = true;
+        script.referrerPolicy = 'no-referrer';
+        script.onerror = function () { usageLoaded = false; };
+        document.head.appendChild(script);
+    }
+
     function loadAnalytics() {
         if (loaded || !permitted() || currentChoice() !== 'granted') return;
         loaded = true;
-        // First-party usage collection is intentionally disabled while its server-side abuse controls are reviewed.
+        // First-party aggregate measurement is loaded independently of Google Analytics consent.
         push('consent', 'update', {
             analytics_storage: 'granted',
             ad_storage: 'denied',
@@ -167,20 +179,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             banner.className = 'hayyiz-consent-banner';
             banner.setAttribute('role', 'dialog');
             banner.setAttribute('aria-modal', 'false');
-            banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
+            banner.setAttribute('aria-label', 'خيارات Google Analytics');
             const message = document.createElement('p');
-            message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع بعد موافقتك. التحليلات الداخلية متوقفة حالياً، ولا تُرسل بياناتها. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
+            message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع. لن يبدأ Google Analytics إلا بعد موافقتك، ويمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
             const actionsRow = document.createElement('div');
             actionsRow.className = 'hayyiz-consent-actions';
             const accept = document.createElement('button');
             accept.type = 'button';
             accept.className = 'hayyiz-consent-accept';
-            accept.textContent = 'السماح بالتحليلات';
+            accept.textContent = 'السماح بـ Google Analytics';
             accept.addEventListener('click', () => setConsent('granted'));
             const reject = document.createElement('button');
             reject.type = 'button';
             reject.className = 'hayyiz-consent-reject';
-            reject.textContent = 'رفض التحليلات';
+            reject.textContent = 'رفض Google Analytics';
             reject.addEventListener('click', () => setConsent('denied'));
             actionsRow.append(accept, reject);
             banner.append(message, actionsRow);
@@ -210,6 +222,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     }
 
     if (!permitted()) return;
+    loadUsageAnalytics();
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
         saveChoice('denied');
         clearAnalyticsCookies();

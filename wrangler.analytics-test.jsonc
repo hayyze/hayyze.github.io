@@ -1,0 +1,13 @@
+{
+  "name": "hayyiz-analytics-d1-local-test",
+  "main": "scripts/analytics-d1-test-worker.mjs",
+  "compatibility_date": "2026-12-25",
+  "d1_databases": [
+    {
+      "binding": "USAGE_ANALYTICS",
+      "database_name": "hayyiz-analytics-local-test",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
