@@ -38,11 +38,15 @@ function runWrangler(args){
   assert.equal(first.status,202);
   assert.equal(first.rowsWritten,first.counterRowsWritten+first.usageRowsWritten);
   assert.equal(first.usageRowsWritten,first.usageUpsertRowsWritten+first.cleanupRowsWritten);
-  assert(first.counterRowsWritten>0&&first.usageUpsertRowsWritten>0);
-  assert(first.cleanupRowsWritten>=3,'Daily cleanup must count the expired table row and its indexes');
+  assert.equal(first.dayCounterRowsWritten,1,'Daily INTEGER PRIMARY KEY counter costs one D1 row write');
+  assert.equal(first.minuteCounterRowsWritten,1,'Minute INTEGER PRIMARY KEY counter costs one D1 row write');
+  assert.equal(first.cleanupClaimRowsWritten,1,'The once-daily cleanup claim costs one D1 row write');
+  assert(first.usageUpsertRowsWritten>0);
+  assert.equal(first.cleanupRowsWritten,3,'Deleting one expired aggregate writes its table row and two index entries');
   const second=await post('/__record',{data,now});
   assert.equal(second.status,202);
-  assert(second.usageUpsertRowsWritten<first.usageUpsertRowsWritten,'Updating an existing aggregate should avoid its insert-index writes');
+  assert.equal(second.usageUpsertRowsWritten,1,'Updating an existing aggregate writes its table row only');
+  assert.equal(first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,2,'A new aggregate key adds its primary-key and day-index writes');
   assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per UTC day');
   const tooLong=await post('/__collect-limit-test',{seconds:61});
   assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
@@ -62,9 +66,9 @@ function runWrangler(args){
   assert.equal(minuteBlocked.usageRowsWritten,0,'Minute limit rejection must not write usage_daily');
   console.log('Local D1 meta.rows_written verified:');
   console.log(JSON.stringify({
-   first:{counter:first.counterRowsWritten,aggregate:first.usageUpsertRowsWritten,cleanup:first.cleanupRowsWritten,total:first.rowsWritten},
-   repeated:{counter:second.counterRowsWritten,aggregate:second.usageUpsertRowsWritten,cleanup:second.cleanupRowsWritten,total:second.rowsWritten},
-   cleanup:{counter:first.counterRowsWritten,aggregate:first.usageUpsertRowsWritten,deleted:first.cleanupRowsWritten,total:first.rowsWritten}
+   first:{dayCounter:first.dayCounterRowsWritten,minuteCounter:first.minuteCounterRowsWritten,cleanupClaim:first.cleanupClaimRowsWritten,aggregateTableAndIndexes:first.usageUpsertRowsWritten,expiredDeleteTableAndIndexes:first.cleanupRowsWritten,total:first.rowsWritten},
+   repeated:{dayCounter:second.dayCounterRowsWritten,minuteCounter:second.minuteCounterRowsWritten,cleanupClaim:second.cleanupClaimRowsWritten,aggregateTableOnly:second.usageUpsertRowsWritten,total:second.rowsWritten},
+   derivedIndexWrites:{newAggregateIndexes:first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,expiredDeleteIndexes:first.cleanupRowsWritten-1}
   },null,2));
   console.log('Local D1 analytics limits and 1–60 second collector validation passed.');
  }finally{
