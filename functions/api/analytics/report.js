@@ -78,10 +78,10 @@ export async function onRequestGet({request,env}) {
   const retryAfter=Math.max(1,60-(now-windowStart));
   try {
    const ipHash=await hashClientIp(expected,clientIp);
-   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
-   if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
    const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart);
    if(ipCount>8) return tooMany(retryAfter,requestUrl.origin);
+   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
+   if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
 
    if(Math.random()<0.02) {
     await env.USAGE_ANALYTICS.prepare('DELETE FROM analytics_admin_rate_limits WHERE window_start < ?')
