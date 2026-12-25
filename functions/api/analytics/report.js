@@ -60,35 +60,38 @@ export async function onRequestGet({request,env}) {
 
  const expected=env.ANALYTICS_ADMIN_TOKEN;
  const authorization=request.headers.get('Authorization')||'';
- const match=/^Bearer ([^\s]{24,512})$/i.exec(authorization);
+ const match=/^Bearer ([^\\s]{24,512})$/i.exec(authorization);
  const supplied=match?match[1]:'';
- if(!expected||!env.USAGE_ANALYTICS) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
-
- // Cloudflare supplies this header at the edge. Never trust X-Forwarded-For.
- const clientIp=request.headers.get('CF-Connecting-IP');
- if(!clientIp||clientIp.length>64) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
-
- const now=Math.floor(Date.now()/1000);
- const windowStart=Math.floor(now/60)*60;
- const retryAfter=Math.max(1,60-(now-windowStart));
- try {
-  const ipHash=await hashClientIp(expected,clientIp);
-  const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
-  if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
-  const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart);
-  if(ipCount>8) return tooMany(retryAfter);
-
-  // Opportunistically remove stale pseudonymous rate-limit keys.
-  if(Math.random()<0.02) {
-   await env.USAGE_ANALYTICS.prepare('DELETE FROM analytics_admin_rate_limits WHERE window_start < ?')
-    .bind(windowStart-120).run();
-  }
- } catch(_) {
-  // Fail closed: never expose report data when abuse controls cannot be checked.
-  return json({error:'temporarily_unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
+ if(typeof expected!=='string'||expected.length<24||expected.length>512||/\\s/.test(expected)||!env.USAGE_ANALYTICS) {
+  return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
  }
 
- if(!equal(supplied,expected)) return json({error:'unauthorized'},401,{'Access-Control-Allow-Origin':requestUrl.origin});
+ // A valid administrator credential bypasses abuse counters so invalid requests
+ // cannot consume the administrator's global request budget.
+ const authenticated=!!match&&equal(supplied,expected);
+ if(!authenticated) {
+  const clientIp=request.headers.get('CF-Connecting-IP');
+  if(!clientIp||clientIp.length>64) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
+
+  const now=Math.floor(Date.now()/1000);
+  const windowStart=Math.floor(now/60)*60;
+  const retryAfter=Math.max(1,60-(now-windowStart));
+  try {
+   const ipHash=await hashClientIp(expected,clientIp);
+   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
+   if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
+   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart);
+   if(ipCount>8) return tooMany(retryAfter,requestUrl.origin);
+
+   if(Math.random()<0.02) {
+    await env.USAGE_ANALYTICS.prepare('DELETE FROM analytics_admin_rate_limits WHERE window_start < ?')
+     .bind(windowStart-120).run();
+   }
+  } catch(_) {
+   return json({error:'temporarily_unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
+  }
+  return json({error:'unauthorized'},401,{'Access-Control-Allow-Origin':requestUrl.origin});
+ }
 
  try {
   const [rows,totals]=await Promise.all([
