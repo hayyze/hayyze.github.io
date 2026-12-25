@@ -66,7 +66,7 @@ function runWrangler(args){
   assert.equal(minuteBlocked.usageRowsWritten,0,'Minute limit rejection must not write usage_daily');
   console.log('Local D1 meta.rows_written verified:');
   console.log(JSON.stringify({
-   first:{dayCounter:first.dayCounterRowsWritten,minuteCounter:first.minuteCounterRowsWritten,cleanupClaim:first.cleanupClaimRowsWritten,aggregateTableAndIndexes:first.usageUpsertRowsWritten,expiredDeleteTableAndIndexes:first.cleanupRowsWritten,total:first.rowsWritten},
+   first:{dayCounter:first.dayCounterRowsWritten,minuteCounter:first.minuteCounterRowsWritten,cleanupClaim:first.cleanupClaimRowsWritten,aggregateTableAndIndexes:first.usageUpsertRowsWritten,expiredDeleteRows:first.cleanupRowsWritten,total:first.rowsWritten},
    repeated:{dayCounter:second.dayCounterRowsWritten,minuteCounter:second.minuteCounterRowsWritten,cleanupClaim:second.cleanupClaimRowsWritten,aggregateTableOnly:second.usageUpsertRowsWritten,total:second.rowsWritten},
    derivedIndexWrites:{newAggregateInsertIndexes:first.usageUpsertRowsWritten-second.usageUpsertRowsWritten},expiredDeleteRows:first.cleanupRowsWritten
   },null,2));
