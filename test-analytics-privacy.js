@@ -51,17 +51,19 @@ function device(href='https://hayyze.pages.dev/pomodoro.html', options={}) {
 const events=c=>(c.dataLayer||[]).filter(args=>args[0]==='event');
 const pending=c=>JSON.parse(c.localStorage.getItem('hayyiz-planning-pending-events')||'[]');
 
-// First-visit consent is explicit: neither an SDK request nor an analytics event is sent.
+// Internal aggregate measurement is independent of Google Analytics consent.
 const firstVisit=device(undefined,{optIn:true});
 firstVisit.load();
-assert.equal(firstVisit.scripts.length,0,'No Google Analytics SDK before consent');
+assert.equal(firstVisit.scripts.length,1,'Internal analytics loads without consent');
+assert.equal(firstVisit.scripts[0].src,'/usage-analytics.js');
 const firstBanner=firstVisit.body.children.find(node=>node.className==='hayyiz-consent-banner');
 assert(firstBanner,'A first-time visitor receives a consent choice');
 const consentCss=firstVisit.headNodes.find(node=>node.id==='hayyiz-analytics-consent-style')?.textContent||'';
 assert.match(consentCss,/\.hayyiz-consent-accept,.hayyiz-consent-reject|\.hayyiz-consent-actions button/,'Consent actions share the same visual treatment');
 firstBanner.children[1].children[0].click();
 assert.equal(firstVisit.c.localStorage.getItem('hayyiz-analytics-consent-v1'),'granted');
-assert.equal(firstVisit.scripts.length,2,'Accepting consent adds Google Analytics without duplicating internal analytics');\nassert(firstVisit.scripts.some(script=>script.src.startsWith('https://www.googletagmanager.com/gtag/js?id=')));
+assert.equal(firstVisit.scripts.length,2,'Accepting consent adds Google Analytics without duplicating internal analytics');
+assert(firstVisit.scripts.some(script=>script.src.startsWith('https://www.googletagmanager.com/gtag/js?id=')));
 
 // Rejecting after a prior grant withdraws consent and expires host-only and site-host cookies.
 const rejected=device(undefined,{optIn:true,consent:'granted',cookie:'_ga=GA1; _gid=GA2; _gat=1; keep=1'});
@@ -125,7 +127,8 @@ for(const prefs of [{dnt:'1'},{gpc:true}]) {
 }
 const d=device(undefined,{optIn:true,consent:'granted'});
 d.c.hayyizTrackPlanningEvent('focus_started'); assert.deepEqual(pending(d.c),['focus_started']);
-d.load();assert.equal(d.scripts.length,2);assert(d.scripts.some(script=>script.src==='/usage-analytics.js'),'Internal analytics loads independently of consent');\nassert(d.scripts.every(script=>script.referrerPolicy==='no-referrer'));
+d.load();assert.equal(d.scripts.length,2);assert(d.scripts.some(script=>script.src==='/usage-analytics.js'),'Internal analytics loads independently of consent');
+assert(d.scripts.every(script=>script.referrerPolicy==='no-referrer'));
 const googleScript=d.scripts.find(script=>script.src.startsWith('https://www.googletagmanager.com/gtag/js?id='));
 assert(googleScript,'Google Analytics SDK loads only after consent');
 assert(d.scripts.some(script=>script.src==='/usage-analytics.js'),'First-party usage collector loads without consent');
