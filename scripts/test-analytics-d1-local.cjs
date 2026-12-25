@@ -17,7 +17,7 @@ function runWrangler(args){
 (async()=>{
  let server;
  try{
-  runWrangler(['d1','migrations','apply','USAGE_ANALYTICS','--local','--config',config,'--persist-to',persist,'--yes']);
+  runWrangler(['d1','migrations','apply','USAGE_ANALYTICS','--local','--config',config ,'--persist-to',persist,'--force']);
   server=spawn('npx',[...wranglerArgs,'dev','--local','--config',config,'--ip','127.0.0.1','--port',String(port),'--persist-to',persist],{cwd:root,stdio:'ignore'});
   const base='http://127.0.0.1:'+port;let ready=false;
   for(let i=0;i<90;i++){
