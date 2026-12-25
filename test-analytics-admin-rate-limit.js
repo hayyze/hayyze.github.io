@@ -77,7 +77,8 @@ const assert = require('node:assert/strict');
   }
   const blocked = await onRequestGet(context(badDb, '192.0.2.20'));
   assert.equal(blocked.status, 429, 'Ninth request from one IP in the same minute must be rate-limited');
-  assert.ok(Number(blocked.headers.get('Retry-After')) > 0);\n  assert.equal(blocked.headers.get('Access-Control-Allow-Origin'), 'https://hayyze.pages.dev', 'Per-IP 429 must retain the allowed origin');
+  assert.ok(Number(blocked.headers.get('Retry-After')) > 0);
+  assert.equal(blocked.headers.get('Access-Control-Allow-Origin'), 'https://hayyze.pages.dev', 'Per-IP 429 must retain the allowed origin');
   assert.ok([...badDb.buckets.keys()].every(key => key === 'global' || key.startsWith('ip:')));
   assert.ok(![...badDb.buckets.keys()].some(key => key.includes('192.0.2.20')), 'Raw IP must not be stored');
 
@@ -87,12 +88,20 @@ const assert = require('node:assert/strict');
     assert.equal(response.status, 401);
   }
   const globalBlocked = await onRequestGet(context(globalDb, '203.0.113.99'));
-  assert.equal(globalBlocked.status, 429, 'Global endpoint limit must stop distributed invalid requests');\n  const adminAfterFlood = await onRequestGet(context(globalDb, '203.0.113.100', 'Bearer ' + token));\n  assert.equal(adminAfterFlood.status, 200, 'A valid administrator must bypass counters exhausted by invalid requests');
+  assert.equal(globalBlocked.status, 429, 'Global endpoint limit must stop distributed invalid requests');
+  const adminAfterFlood = await onRequestGet(context(globalDb, '203.0.113.100', 'Bearer ' + token));
+  assert.equal(adminAfterFlood.status, 200, 'A valid administrator must bypass counters exhausted by invalid requests');
 
   const crossOrigin = await onRequestGet(context(database(), '192.0.2.30', 'Bearer ' + token, 'https://attacker.example'));
   assert.equal(crossOrigin.status, 403, 'Cross-origin report requests must be rejected');
 
-  const shortConfiguredToken = await onRequestGet({\n    request: new Request('https://hayyze.pages.dev/api/analytics/report', { headers: { Authorization: 'Bearer invalid-token', Origin: 'https://hayyze.pages.dev', 'CF-Connecting-IP': '192.0.2.40' } }),\n    env: { ANALYTICS_ADMIN_TOKEN: 'short', USAGE_ANALYTICS: database() }\n  });\n  assert.equal(shortConfiguredToken.status, 503, 'Misconfigured short administrator secrets must fail closed');\n\n  const noIp = await onRequestGet({
+  const shortConfiguredToken = await onRequestGet({
+    request: new Request('https://hayyze.pages.dev/api/analytics/report', { headers: { Authorization: 'Bearer invalid-token', Origin: 'https://hayyze.pages.dev', 'CF-Connecting-IP': '192.0.2.40' } }),
+    env: { ANALYTICS_ADMIN_TOKEN: 'short', USAGE_ANALYTICS: database() }
+  });
+  assert.equal(shortConfiguredToken.status, 503, 'Misconfigured short administrator secrets must fail closed');
+
+  const noIp = await onRequestGet({
     request: new Request('https://hayyze.pages.dev/api/analytics/report', {
       headers: { Authorization: 'Bearer ' + token, Origin: 'https://hayyze.pages.dev' }
     }),
