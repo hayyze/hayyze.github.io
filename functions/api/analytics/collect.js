@@ -62,10 +62,10 @@ export async function recordUsageEvent(db,data,now=new Date()){
  const minuteStart=Math.floor(timestamp/60000)*60;
  const dayStart=Math.floor(timestamp/86400000)*86400;
  const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
- if(!dayCounter.row)return {status:429,rowsWritten:dayCounter.rowsWritten,counterRowsWritten:dayCounter.rowsWritten,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
+ if(!dayCounter.row)return {status:429,rowsWritten:dayCounter.rowsWritten,counterRowsWritten:dayCounter.rowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:0,cleanupClaimRowsWritten:0,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
  const baseCounterRowsWritten=dayCounter.rowsWritten+minuteCounter.rowsWritten;
- if(!minuteCounter.row)return {status:429,rowsWritten:baseCounterRowsWritten,counterRowsWritten:baseCounterRowsWritten,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
+ if(!minuteCounter.row)return {status:429,rowsWritten:baseCounterRowsWritten,counterRowsWritten:baseCounterRowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:minuteCounter.rowsWritten,cleanupClaimRowsWritten:0,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
  const cleanup=await claimDailyCleanup(db,dayStart);
  const counterRowsWritten=baseCounterRowsWritten+cleanup.rowsWritten;
  const day=new Date(timestamp).toISOString().slice(0,10);
@@ -81,7 +81,7 @@ export async function recordUsageEvent(db,data,now=new Date()){
  const usageUpsertRowsWritten=rowsWritten(results[0]);
  const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[1]):0;
  const usageRowsWritten=usageUpsertRowsWritten+cleanupRowsWritten;
- return {status:202,rowsWritten:counterRowsWritten+usageRowsWritten,counterRowsWritten,usageRowsWritten,usageUpsertRowsWritten,cleanupRowsWritten};
+ return {status:202,rowsWritten:counterRowsWritten+usageRowsWritten,counterRowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:minuteCounter.rowsWritten,cleanupClaimRowsWritten:cleanup.rowsWritten,usageRowsWritten,usageUpsertRowsWritten,cleanupRowsWritten};
 }
 
 export async function onRequestPost({request,env}){
