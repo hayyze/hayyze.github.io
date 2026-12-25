@@ -12,6 +12,7 @@ function run(options={}){
  return{requests,document,documentListeners,windowListeners,tick(){interval?.()},advance(seconds){now+=seconds*1000},events(){return requests.map(r=>JSON.parse(r.init.body))}};
 }
 (()=>{
+ const rootPage=run({url:'https://hayyze.pages.dev/'});assert.equal(rootPage.events()[0].page,'/','Root page path is normalized and tracked');
  const d=run();assert.equal(d.events().length,1,'First page_view is sent without consent or browser storage');
  d.advance(60);d.tick();let events=d.events();
  assert.equal(events[1].event,'page_time');assert.equal(events[1].duration_seconds,60);
