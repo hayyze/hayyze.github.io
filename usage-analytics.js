@@ -13,7 +13,6 @@ function send(event,seconds){
  const data={page,event};
  if(event==='page_time')data.duration_seconds=seconds;
  const body=JSON.stringify(data);
- try{if(navigator.sendBeacon&&navigator.sendBeacon(endpoint,new Blob([body],{type:'application/json'})))return}catch(_){}
  fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{});
 }
 send('page_view');
