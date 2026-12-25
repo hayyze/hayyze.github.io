@@ -187,12 +187,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const accept = document.createElement('button');
             accept.type = 'button';
             accept.className = 'hayyiz-consent-accept';
-            accept.textContent = 'السماح بالتحليلات';
+            accept.textContent = 'السماح بـ Google Analytics';
             accept.addEventListener('click', () => setConsent('granted'));
             const reject = document.createElement('button');
             reject.type = 'button';
             reject.className = 'hayyiz-consent-reject';
-            reject.textContent = 'رفض التحليلات';
+            reject.textContent = 'رفض Google Analytics';
             reject.addEventListener('click', () => setConsent('denied'));
             actionsRow.append(accept, reject);
             banner.append(message, actionsRow);
