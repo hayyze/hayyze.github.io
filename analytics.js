@@ -15,7 +15,6 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     const title = document.title || 'حيز';
     let ready = false;
     let loaded = false;
-    let usageLoaded = false;
 
     function permitted() {
         const url = new URL(window.location.href);
@@ -94,15 +93,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function loadAnalytics() {
         if (loaded || !permitted() || currentChoice() !== 'granted') return;
         loaded = true;
-        if (!usageLoaded) {
-            usageLoaded = true;
-            const usageScript = document.createElement('script');
-            usageScript.src = '/usage-analytics.js';
-            usageScript.async = true;
-            usageScript.referrerPolicy = 'no-referrer';
-            usageScript.onerror = function () { usageLoaded = false; };
-            document.head.appendChild(usageScript);
-        }
+        // First-party usage collection is intentionally disabled while its server-side abuse controls are reviewed.
         push('consent', 'update', {
             analytics_storage: 'granted',
             ad_storage: 'denied',
@@ -178,7 +169,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             banner.setAttribute('aria-modal', 'false');
             banner.setAttribute('aria-label', 'خيارات تحليلات الاستخدام');
             const message = document.createElement('p');
-            message.textContent = 'نستخدم قياساً اختيارياً لزيارات الصفحات واستخدام الأدوات لتحسين حيز. لا يبدأ إرسال بيانات التحليلات إلى Google أو إلى نظامنا الداخلي قبل اختيار السماح. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
+            message.textContent = 'نستخدم Google Analytics اختيارياً لقياس زيارات الموقع بعد موافقتك. التحليلات الداخلية متوقفة حالياً، ولا تُرسل بياناتها. يمكنك الرفض والاستمرار في استخدام جميع الأدوات.';
             const actionsRow = document.createElement('div');
             actionsRow.className = 'hayyiz-consent-actions';
             const accept = document.createElement('button');
