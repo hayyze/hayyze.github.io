@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
 const config=path.join(root,'wrangler.analytics-test.jsonc');
 const persist=fs.mkdtempSync(path.join(os.tmpdir(),'hayyiz-analytics-d1-'));
 const port=8799;
-const wranglerArgs=['--yes','wrangler@4.55.0'];
+const wranglerArgs=['--yes','wrangler@4.177.0'];
 function runWrangler(args){
  const result=spawnSync('npx',[...wranglerArgs,...args],{cwd:root,encoding:'utf8',timeout:240000});
  if(result.status!==0)throw new Error((result.stdout||'')+'\n'+(result.stderr||'')+'\nWrangler command failed: '+args.join(' '));
