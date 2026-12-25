@@ -61,7 +61,7 @@ const consentCss=firstVisit.headNodes.find(node=>node.id==='hayyiz-analytics-con
 assert.match(consentCss,/\.hayyiz-consent-accept,.hayyiz-consent-reject|\.hayyiz-consent-actions button/,'Consent actions share the same visual treatment');
 firstBanner.children[1].children[0].click();
 assert.equal(firstVisit.c.localStorage.getItem('hayyiz-analytics-consent-v1'),'granted');
-assert.equal(firstVisit.scripts.length,2,'Accepting consent loads the analytics SDK and first-party collector');
+assert.equal(firstVisit.scripts.length,1,'Accepting consent loads the analytics SDK only');
 
 // Rejecting after a prior grant withdraws consent and expires host-only and site-host cookies.
 const rejected=device(undefined,{optIn:true,consent:'granted',cookie:'_ga=GA1; _gid=GA2; _gat=1; keep=1'});
@@ -108,7 +108,7 @@ for(const path of sensitive) {
 }
 for(const path of ['pomodoro','todo','index','blog-1']) {
     const alias=device('https://hayyze.pages.dev/'+path,{optIn:true,consent:'granted'});alias.load();
-    assert.equal(alias.scripts.length,2,'Known Cloudflare Pages routes must load the guarded SDK and collector: '+path);
+    assert.equal(alias.scripts.length,1,'Known Cloudflare Pages routes must load the guarded SDK: '+path);
     assert.equal(events(alias.c).filter(e=>e[1]==='page_view').length,1);
     assert.equal(events(alias.c)[0][2].page_location,'https://hayyze.pages.dev/'+path);
     alias.ready();alias.c.hayyizTrackPlanningEvent('focus_started');
@@ -125,10 +125,10 @@ for(const prefs of [{dnt:'1'},{gpc:true}]) {
 }
 const d=device(undefined,{optIn:true,consent:'granted'});
 d.c.hayyizTrackPlanningEvent('focus_started'); assert.deepEqual(pending(d.c),['focus_started']);
-d.load();assert.equal(d.scripts.length,2);assert.equal(d.scripts[0].referrerPolicy,'no-referrer');
+d.load();assert.equal(d.scripts.length,1);assert.equal(d.scripts[0].referrerPolicy,'no-referrer');
 const googleScript=d.scripts.find(script=>script.src.startsWith('https://www.googletagmanager.com/gtag/js?id='));
 assert(googleScript,'Google Analytics SDK loads only after consent');
-assert(d.scripts.some(script=>script.src==='/usage-analytics.js'),'First-party usage collector loads after consent');
+assert(!d.scripts.some(script=>script.src==='/usage-analytics.js'),'First-party usage collector remains disabled');
 const config=d.c.dataLayer.find(args=>args[0]==='config')[2];
 assert.equal(config.send_page_view,false,'Only one explicit page view per document');
 assert.equal(config.page_location,'https://hayyze.pages.dev/pomodoro.html');
@@ -146,7 +146,7 @@ assert.equal(events(d.c).at(-1)[2].page_title,'عنوان الصفحة الثا�
 assert(!JSON.stringify(d.c.dataLayer).includes('PRIVATE'),'Page context and arbitrary fields must not expose private content');
 d.c.localStorage.setItem('hayyiz-planning-metrics','disabled');
 const count=events(d.c).length;d.c.hayyizTrackPlanningEvent('focus_started');d.c.gtag('event','planning_focus_started');assert.equal(events(d.c).length,count);
-vm.runInContext(analytics,d.c);d.load();assert.equal(d.scripts.length,2,'Duplicate imports never duplicate SDKs or page views');
+vm.runInContext(analytics,d.c);d.load();assert.equal(d.scripts.length,1,'Duplicate imports never duplicate SDKs or page views');
 const failed=device(undefined,{optIn:true,consent:'granted'});failed.load();failed.c.hayyizTrackPlanningEvent('focus_started');
 failed.c.hayyizFlushPlanningEvents();assert.deepEqual(pending(failed.c),['focus_started'],'An unavailable SDK keeps names for a later safe visit');
 failed.c.localStorage.setItem('hayyiz-planning-pending-events',JSON.stringify(['PRIVATE',{title:'PRIVATE'},'focus_completed']));
