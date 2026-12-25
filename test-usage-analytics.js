@@ -17,7 +17,7 @@ assert.match(collect,/request\.headers\.get\('Origin'\)/);
 assert.match(collect,/seconds>LIMITS\.maxDurationSeconds/);
 assert.match(collect,/RETURNING request_count/);
 assert.match(collect,/meta\?\.rows_written/);
-assert.match(collect,/DELETE FROM usage_daily WHERE day < date\('now','-90 days'\)/);
+assert.match(collect,/DELETE FROM usage_daily WHERE rowid IN\('now','-90 days'\)/);
 assert.doesNotMatch(collect,/user_id|visitor_id|email|ip_address|user_agent|task_text|note_text/i);
 assert.match(report,/ANALYTICS_ADMIN_TOKEN/);
 assert.match(report,/analytics_admin_rate_limits/);
