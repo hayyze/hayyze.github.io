@@ -10,7 +10,7 @@ const migration=fs.readFileSync('migrations/0001_usage_daily.sql','utf8');
 const rateMigration=fs.readFileSync('migrations/0003_analytics_ingest_rate_limits.sql','utf8');
 const middleware=fs.readFileSync('functions/_middleware.js','utf8');
 
-assert.match(collect,/LIMITS=Object\.freeze\(\{minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60\}\)/);
+assert.match(collect,/LIMITS=Object\.freeze\(\{minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200\}\)/);
 assert.match(collect,/ALLOWED_PAGES/);
 assert.match(collect,/ALLOWED_EVENTS/);
 assert.match(collect,/request\.headers\.get\('Origin'\)/);
