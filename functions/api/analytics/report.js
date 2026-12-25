@@ -1,3 +1,5 @@
+const LIMITS=Object.freeze({invalidPerIpMinute:8,invalidGlobalMinute:120,invalidGlobalDay:500,cleanupRowsPerDay:500});
+
 function json(data,status=200,extra={}) {
  const headers=new Headers({
   'Content-Type':'application/json; charset=utf-8',
@@ -30,7 +32,7 @@ async function hashClientIp(secret,ip) {
  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
-async function incrementWindow(db,bucket,windowStart) {
+async function incrementWindow(db,bucket,windowStart,limit) {
  const row=await db.prepare(`
   INSERT INTO analytics_admin_rate_limits (bucket,window_start,request_count)
   VALUES (?, ?, 1)
@@ -41,9 +43,12 @@ async function incrementWindow(db,bucket,windowStart) {
     ELSE 1
    END,
    window_start=excluded.window_start
+  WHERE analytics_admin_rate_limits.window_start<>excluded.window_start
+     OR analytics_admin_rate_limits.request_count<?
   RETURNING request_count
- `).bind(bucket,windowStart).first();
- if(!row||!Number.isFinite(Number(row.request_count)))throw new Error('rate_limit_unavailable');
+ `).bind(bucket,windowStart,limit).first();
+ if(!row)return null;
+ if(!Number.isFinite(Number(row.request_count)))throw new Error('rate_limit_unavailable');
  return Number(row.request_count);
 }
 
@@ -66,8 +71,7 @@ export async function onRequestGet({request,env}) {
   return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
  }
 
- // A valid administrator credential bypasses abuse counters so invalid requests
- // cannot consume the administrator's global request budget.
+ // A valid administrator credential bypasses abuse counters.
  const authenticated=!!match&&equal(supplied,expected);
  if(!authenticated) {
   const clientIp=request.headers.get('CF-Connecting-IP');
@@ -75,17 +79,32 @@ export async function onRequestGet({request,env}) {
 
   const now=Math.floor(Date.now()/1000);
   const windowStart=Math.floor(now/60)*60;
+  const dayStart=Math.floor(now/86400)*86400;
   const retryAfter=Math.max(1,60-(now-windowStart));
+  const retryAfterDay=Math.max(1,86400-(now-dayStart));
   try {
-   const ipHash=await hashClientIp(expected,clientIp);
-   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart);
-   if(ipCount>8) return tooMany(retryAfter,requestUrl.origin);
-   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart);
-   if(globalCount>120) return tooMany(retryAfter,requestUrl.origin);
+   // Bound total invalid-credential writes account-wide before touching per-IP buckets.
+   const dayCount=await incrementWindow(env.USAGE_ANALYTICS,'global-day',dayStart,LIMITS.invalidGlobalDay);
+   if(dayCount===null)return tooMany(retryAfterDay,requestUrl.origin);
 
-   if(Math.random()<0.02) {
-    await env.USAGE_ANALYTICS.prepare('DELETE FROM analytics_admin_rate_limits WHERE window_start < ?')
-     .bind(windowStart-120).run();
+   const ipHash=await hashClientIp(expected,clientIp);
+   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart,LIMITS.invalidPerIpMinute);
+   if(ipCount===null)return tooMany(retryAfter,requestUrl.origin);
+
+   const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart,LIMITS.invalidGlobalMinute);
+   if(globalCount===null)return tooMany(retryAfter,requestUrl.origin);
+
+   // Clean stale pseudonymous IP buckets once per UTC day, with a hard row cap.
+   const cleanupClaim=await incrementWindow(env.USAGE_ANALYTICS,'cleanup-day',dayStart,1);
+   if(cleanupClaim!==null) {
+    await env.USAGE_ANALYTICS.prepare(`
+     DELETE FROM analytics_admin_rate_limits
+     WHERE rowid IN (
+      SELECT rowid FROM analytics_admin_rate_limits
+      WHERE bucket LIKE 'ip:%' AND window_start<?
+      LIMIT ?
+     )
+    `).bind(windowStart-120,LIMITS.cleanupRowsPerDay).run();
    }
   } catch(_) {
    return json({error:'temporarily_unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
