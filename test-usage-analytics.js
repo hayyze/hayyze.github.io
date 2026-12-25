@@ -23,13 +23,13 @@ assert.doesNotMatch(collect,/user_id|visitor_id|email|ip_address|user_agent|task
 assert.match(report,/ANALYTICS_ADMIN_TOKEN/);
 assert.match(report,/analytics_admin_rate_limits/);
 assert.match(report,/hashClientIp/);
-assert.match(report,/LIMITS=Object\\.freeze\\(\\{invalidPerIpMinute:8,invalidGlobalMinute:120,invalidGlobalDay:500,cleanupRowsPerDay:500\\}\\)/);
+assert.match(report,/LIMITS=Object\.freeze\(\{invalidPerIpMinute:8,invalidGlobalMinute:120,invalidGlobalDay:500,cleanupRowsPerDay:500\}\)/);
 assert.match(report,/dayCount===null/);
 assert.match(report,/ipCount===null/);
 assert.match(report,/globalCount===null/);
 assert.match(report,/cleanup-day/);
 assert.match(report,/LIMITS\\.cleanupRowsPerDay/);
-assert.doesNotMatch(report,/Math\\.random/);
+assert.doesNotMatch(report,/Math\.random/);
 assert.match(client,/active>=60/);
 assert.match(client,/send\('page_time',60\)/);
 assert.match(client,/visibilitychange/);
