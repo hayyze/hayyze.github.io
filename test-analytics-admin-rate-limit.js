@@ -82,6 +82,13 @@ const assert = require('node:assert/strict');
   assert.ok([...badDb.buckets.keys()].every(key => key === 'global' || key.startsWith('ip:')));
   assert.ok(![...badDb.buckets.keys()].some(key => key.includes('192.0.2.20')), 'Raw IP must not be stored');
 
+  const singleIpDb = database();
+  for (let i = 0; i < 120; i++) {
+    const response = await onRequestGet(context(singleIpDb, '192.0.2.55'));
+    assert.equal(response.status, i < 8 ? 401 : 429, 'One IP cannot consume the global budget beyond its per-IP allowance');
+  }
+  assert.equal(singleIpDb.buckets.get('global').request_count, 8, 'Per-IP rejection happens before incrementing the global counter');
+
   const globalDb = database();
   for (let i = 0; i < 120; i++) {
     const response = await onRequestGet(context(globalDb, '198.51.100.' + (i % 250 + 1)));
