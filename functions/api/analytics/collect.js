@@ -1,4 +1,4 @@
-const LIMITS=Object.freeze({minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60});
+const LIMITS=Object.freeze({minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1000});
 const ALLOWED_PAGES=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html','/blog-2.html','/blog-3.html','/blog-4.html','/blog-5.html','/blog-6.html','/blog-7.html','/blog-8.html','/blog-9.html','/blog-10.html','/blog-11.html','/blog-12.html','/blog-13.html','/blog-14.html','/blog-15.html','/blog-16.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
 for(const page of Array.from(ALLOWED_PAGES))if(page.endsWith('.html'))ALLOWED_PAGES.add(page.slice(0,-5));
 const ALLOWED_EVENTS=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
@@ -45,6 +45,16 @@ async function incrementCounter(db,bucket,windowStart,limit){
  `).bind(bucket,windowStart,limit).all();
  return {row:returnedRow(result),rowsWritten:rowsWritten(result)};
 }
+async function claimDailyCleanup(db,dayStart){
+ const result=await db.prepare(`
+  INSERT INTO analytics_ingest_rate_limits(bucket,window_start,request_count)
+  VALUES(3,?,1)
+  ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start,request_count=1
+  WHERE analytics_ingest_rate_limits.window_start<>excluded.window_start
+  RETURNING request_count
+ `).bind(dayStart).all();
+ return {claimed:!!returnedRow(result),rowsWritten:rowsWritten(result)};
+}
 
 export async function recordUsageEvent(db,data,now=new Date()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
@@ -54,17 +64,22 @@ export async function recordUsageEvent(db,data,now=new Date()){
  const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
  if(!dayCounter.row)return {status:429,rowsWritten:dayCounter.rowsWritten,counterRowsWritten:dayCounter.rowsWritten,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
- const counterRowsWritten=dayCounter.rowsWritten+minuteCounter.rowsWritten;
- if(!minuteCounter.row)return {status:429,rowsWritten:counterRowsWritten,counterRowsWritten,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
+ const baseCounterRowsWritten=dayCounter.rowsWritten+minuteCounter.rowsWritten;
+ if(!minuteCounter.row)return {status:429,rowsWritten:baseCounterRowsWritten,counterRowsWritten:baseCounterRowsWritten,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
+ const cleanup=await claimDailyCleanup(db,dayStart);
+ const counterRowsWritten=baseCounterRowsWritten+cleanup.rowsWritten;
  const day=new Date(timestamp).toISOString().slice(0,10);
  const seconds=data.event==='page_time'?Number(data.duration_seconds):0;
- const results=await db.batch([
-  db.prepare('INSERT INTO usage_daily(day,page,event,event_count,duration_seconds,updated_at) VALUES(?,?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(day,page,event) DO UPDATE SET event_count=event_count+1,duration_seconds=duration_seconds+excluded.duration_seconds,updated_at=CURRENT_TIMESTAMP').bind(day,data.page,data.event,seconds),
-  db.prepare("DELETE FROM usage_daily WHERE day < date('now','-90 days')")
- ]);
- if(!Array.isArray(results)||results.length!==2)throw new Error('d1_aggregate_result_unavailable');
+ const statements=[
+  db.prepare('INSERT INTO usage_daily(day,page,event,event_count,duration_seconds,updated_at) VALUES(?,?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(day,page,event) DO UPDATE SET event_count=event_count+1,duration_seconds=duration_seconds+excluded.duration_seconds,updated_at=CURRENT_TIMESTAMP').bind(day,data.page,data.event,seconds)
+ ];
+ if(cleanup.claimed){
+  statements.push(db.prepare("DELETE FROM usage_daily WHERE rowid IN (SELECT rowid FROM usage_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+ }
+ const results=await db.batch(statements);
+ if(!Array.isArray(results)||results.length!==statements.length)throw new Error('d1_aggregate_result_unavailable');
  const usageUpsertRowsWritten=rowsWritten(results[0]);
- const cleanupRowsWritten=rowsWritten(results[1]);
+ const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[1]):0;
  const usageRowsWritten=usageUpsertRowsWritten+cleanupRowsWritten;
  return {status:202,rowsWritten:counterRowsWritten+usageRowsWritten,counterRowsWritten,usageRowsWritten,usageUpsertRowsWritten,cleanupRowsWritten};
 }
