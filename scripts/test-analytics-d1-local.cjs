@@ -32,20 +32,18 @@ function runWrangler(args){
    return r.json();
   }
   const now=new Date().toISOString(),data={page:'/',event:'page_view'};
+  const seeded=await post('/__seed-old',{});
+  assert(Number(seeded.rows_written)>0,'Seeding an expired aggregate must report actual D1 writes');
   const first=await post('/__record',{data,now});
   assert.equal(first.status,202);
   assert.equal(first.rowsWritten,first.counterRowsWritten+first.usageRowsWritten);
   assert.equal(first.usageRowsWritten,first.usageUpsertRowsWritten+first.cleanupRowsWritten);
   assert(first.counterRowsWritten>0&&first.usageUpsertRowsWritten>0);
+  assert(first.cleanupRowsWritten>=3,'Daily cleanup must count the expired table row and its indexes');
   const second=await post('/__record',{data,now});
   assert.equal(second.status,202);
   assert(second.usageUpsertRowsWritten<first.usageUpsertRowsWritten,'Updating an existing aggregate should avoid its insert-index writes');
-  const seeded=await post('/__seed-old',{});
-  assert(Number(seeded.rows_written)>0,'Seeding an expired aggregate must report actual D1 writes');
-  const cleanup=await post('/__record',{data,now});
-  assert.equal(cleanup.status,202);
-  assert(cleanup.cleanupRowsWritten>=3,'Deleting an expired aggregate must count its table and index writes');
-  assert.equal(cleanup.rowsWritten,cleanup.counterRowsWritten+cleanup.usageUpsertRowsWritten+cleanup.cleanupRowsWritten);
+  assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per UTC day');
   const tooLong=await post('/__collect-limit-test',{seconds:61});
   assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
   const maxDuration=await post('/__collect-limit-test',{seconds:60});
@@ -66,7 +64,7 @@ function runWrangler(args){
   console.log(JSON.stringify({
    first:{counter:first.counterRowsWritten,aggregate:first.usageUpsertRowsWritten,cleanup:first.cleanupRowsWritten,total:first.rowsWritten},
    repeated:{counter:second.counterRowsWritten,aggregate:second.usageUpsertRowsWritten,cleanup:second.cleanupRowsWritten,total:second.rowsWritten},
-   cleanup:{counter:cleanup.counterRowsWritten,aggregate:cleanup.usageUpsertRowsWritten,deleted:cleanup.cleanupRowsWritten,total:cleanup.rowsWritten}
+   cleanup:{counter:first.counterRowsWritten,aggregate:first.usageUpsertRowsWritten,deleted:first.cleanupRowsWritten,total:first.rowsWritten}
   },null,2));
   console.log('Local D1 analytics limits and 1–60 second collector validation passed.');
  }finally{
