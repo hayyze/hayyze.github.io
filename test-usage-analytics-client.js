@@ -82,7 +82,7 @@ function run(options={}){
  restored.fireWindow('pageshow',{persisted:true});
  assert.equal(restored.intervals.size,initialTimerCount,'A second pageshow can restart the interval again');
 
- for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
+ for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'},{url:'https://hayyze.pages.dev/subject.html?id=123',dnt:'1'},{url:'https://hayyze.pages.dev/subject.html?id=123',gpc:true}]){
   const blocked=run(options);assert.equal(blocked.events().length,0,'No event is sent for DNT/GPC or a sensitive URL');
  }
 
