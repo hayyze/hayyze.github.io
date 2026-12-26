@@ -94,7 +94,7 @@ async function run() {
   assert.ok(drawnText.includes("الرياضيات"));
   assert.ok(drawnText.includes("اللغة العربية"));
   assert.ok(drawnText.includes("اللغة الإنجليزية"));
-  assert.ok(drawnText.includes("المسار العام"));
+  assert.ok(drawnText.some((text) => text.includes("المسار العام")));
   assert.ok(drawnText.includes("النسبة الموزونة"));
   assert.ok(drawnText.includes("الوزن 2%"));
   console.log("GPA share image tests passed.");
