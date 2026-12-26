@@ -60,9 +60,6 @@ function localPdf() {
 
 module.exports = async function verifyUx(browser, base) {
     const context = await browser.newContext({ viewport: { width: 1060, height: 900 }, serviceWorkers: 'block' });
-    await context.addInitScript(() => {
-        try { localStorage.setItem('hayyiz-analytics-consent-v1', 'denied'); } catch (_) {}
-    });
     const errors = [], cloudRequests = [];
     await context.route('**/*', route => {
         const url = new URL(route.request().url());

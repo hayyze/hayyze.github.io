@@ -2,7 +2,6 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const read = path => fs.readFileSync(path, 'utf8');
-const analytics = read('analytics.js');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 const authUi = read('auth-ui.js');
@@ -14,17 +13,11 @@ const migration = read('supabase/migrations/20261202080000_privacy_data_rights.s
 const pomodoro = read('pomodoro.js');
 const pomodoroHtml = read('pomodoro.html');
 
-assert.match(analytics, /analytics_storage:\s*'denied'/, 'Analytics consent defaults to denied');
-assert.match(analytics, /currentChoice\(\) !== 'granted'/, 'Analytics sends no events without opt-in');
-assert.match(analytics, /hayyizOpenAnalyticsPreferences/, 'Visitors can reopen analytics preferences');
-assert.match(analytics, /hayyiz-analytics-consent-v1/, 'Analytics choice is persisted');
-assert.match(analytics, /Domain=' \+ hostname/, 'Cookie removal includes the current site host domain');
-assert.match(analytics, /hayyiz-consent-actions button/, 'Accept and reject share the same button style');
 
 assert.match(privacy, /مدة الاحتفاظ والحذف/, 'Privacy notice describes deletion and retention');
 assert.match(privacy, /حقوقك وكيفية ممارستها/, 'Privacy notice explains data subject rights');
 assert.match(privacy, /طوكيو/, 'Privacy notice identifies the current Supabase region');
-assert.match(privacy, /Google Analytics/, 'Privacy notice describes analytics processing');
+assert.doesNotMatch(privacy, /Google Analytics|hayyiz-analytics-consent-v1/, 'Privacy notice contains no third-party analytics consent flow');
 assert.match(privacy, /15 دقيقة/, 'Privacy notice states the AI operational event retention threshold');
 assert.match(privacy, /مشاري علي محمد عسيري/, 'Privacy notice identifies the legal operator');
 assert.doesNotMatch(privacy, /عنوان المشغّل|يُستكمل من المشغّل/, 'Privacy notice does not expose an unfilled operator address placeholder');
