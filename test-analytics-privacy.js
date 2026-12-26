@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const pages=fs.readdirSync('.').filter(name=>name.endsWith('.html'));
+const trackedPages=['contact.html','blog.html','game.html','blog-2.html','gpa.html','blog-5.html','about.html','blog-4.html','blog-8.html','todo.html','blog-7.html','index.html','habits.html','blog-1.html','blog-6.html','blog-3.html','founder.html','blog-9.html','blog-11.html','notes.html','blog-12.html','blog-10.html','blog-16.html','draw.html','pomodoro.html','blog-14.html','weighted.html','blog-13.html','privacy.html','blog-15.html','secondary.html','university.html','cumulative.html','calculator.html','intermediate.html','study-planner.html','first-secondary.html','required-score.html','third-secondary.html','second-secondary.html','third-intermediate.html','first-intermediate.html','second-intermediate.html'];
 const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googletag','manager'].join('')];
 assert.equal(fs.existsSync('analytics.js'),false,'The former third-party analytics loader is deleted');
 for(const file of pages){
@@ -8,6 +9,7 @@ for(const file of pages){
  assert.doesNotMatch(html,/analytics\.js/i,file+' must not load the removed analytics entry point');
  for(const token of forbidden)assert.equal(html.toLowerCase().includes(token),false,file+' must not contain third-party analytics references');
 }
+for(const file of trackedPages)assert.match(fs.readFileSync(file,'utf8'),/usage-analytics\.js/,file+' keeps the first-party collector loaded');
 const sw=fs.readFileSync('sw.js','utf8');
 assert.doesNotMatch(sw,/analytics\.js/i,'The service worker no longer precaches the removed script');
 assert.match(sw,/heez-v1\.11\.23/,'The service-worker cache version is advanced');
@@ -21,5 +23,10 @@ assert.match(fs.readFileSync('google0a782fcea85d8e7e.html','utf8'),/google-site-
 const middleware=fs.readFileSync('functions/_middleware.js','utf8');
 assert.match(middleware,/event:\s*'server_view'/,'Server-side page counting remains wired to the internal collector');
 const collector=fs.readFileSync('functions/api/analytics/collect.js','utf8');
+const sourceFiles=[];
+function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(entry.name==='.git'||entry.name==='node_modules')continue;const full=require('node:path').join(dir,entry.name);if(entry.isDirectory())walk(full);else if(/\.(html|js|css|md|json|yml|yaml|txt|sql|toml)$/.test(entry.name))sourceFiles.push(full);}}
+walk('.');
+for(const file of sourceFiles){const source=fs.readFileSync(file,'utf8').toLowerCase();for(const token of forbidden)assert.equal(source.includes(token),false,file+' contains a removed third-party analytics identifier');}
+assert.equal(sourceFiles.some(file=>fs.readFileSync(file,'utf8').includes(['G','-F94Z3H2D3S'].join(''))),false,'The old measurement ID is absent');
 assert.match(collector,/ALLOWED_EVENTS/,'The internal D1 collector remains present');
 console.log('Third-party analytics removal and internal counter preservation checks passed.');

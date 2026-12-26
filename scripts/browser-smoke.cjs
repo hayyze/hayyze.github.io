@@ -501,12 +501,17 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(integrityErrors,[],'Backup, account reloads and keyboard completion have no uncaught errors');
         await integrity.close();
         console.log('Storage/backup/keyboard PASSED: real v3 export/import UI, drawing geometry and PDF bytes in IndexedDB, guest/account reload isolation, subject completion by Space and Enter.');
-        // Confirm that first-party aggregate measurement remains available without any third-party analytics loader.
+        // Confirm that the first-party collector remains active without third-party analytics.
         const privacy = await browser.newContext({serviceWorkers:'block'});
-        const blockedAnalyticsRequests=[];
+        const blockedAnalyticsRequests=[], collectionRequests=[];
         await privacy.route('**/*', async route=>{
-            const url=new URL(route.request().url());
-            if(url.origin===base) return route.continue();
+            const request=route.request(), url=new URL(request.url());
+            if(url.origin===base){
+                if(url.pathname==='/api/analytics/collect'&&request.method()==='POST'){
+                    try{collectionRequests.push(JSON.parse(request.postData()||'{}'));}catch(_){}
+                }
+                return route.continue();
+            }
             if(url.hostname.includes(['googletag','manager'].join('')) || url.hostname.includes(['google','-analytics'].join(''))) blockedAnalyticsRequests.push(url.href);
             return route.abort();
         });
@@ -514,15 +519,20 @@ const server = http.createServer((req, res) => {
         const privacyErrors=[]; privacyPage.on('pageerror',error=>privacyErrors.push(error.message));
         await privacyPage.goto(base+'/pomodoro.html?task=PRIVATE_TITLE&taskId=PRIVATE_ID&sessionMinutes=10');
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
-        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),0,'Sensitive query URLs do not start browser-side collection');
+        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),1,'The first-party collector script remains present on tracked pages');
+        await privacyPage.waitForTimeout(150);
+        assert.equal(collectionRequests.length,0,'Sensitive query URLs do not send browser-side events');
+        const pageViewRequest=privacyPage.waitForRequest(request=>new URL(request.url()).pathname==='/api/analytics/collect'&&request.method()==='POST',{timeout:5000});
         await privacyPage.goto(base+'/todo.html');
         await privacyPage.waitForFunction(()=>window.__hayyizUsageAnalyticsLoaded===true);
+        await pageViewRequest;
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
-        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),1,'The internal collector still loads on an allowlisted clean page');
-        assert.deepEqual(blockedAnalyticsRequests,[],'No requests are sent to the removed third-party analytics services');
-        assert.deepEqual(privacyErrors,[],'Analytics-free pages have no uncaught browser errors');
+        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),1);
+        assert(collectionRequests.some(event=>event.page==='/todo'&&event.event==='page_view'),'A clean page still sends its internal page_view event');
+        assert.deepEqual(blockedAnalyticsRequests,[],'No requests are sent to removed third-party analytics hosts');
+        assert.deepEqual(privacyErrors,[],'Pages have no uncaught browser errors');
         await privacy.close();
-        console.log('Analytics removal browser check PASSED: no third-party analytics requests; first-party collector remains active on safe pages.');
+        console.log('Analytics removal browser check PASSED: no third-party requests; first-party page_view still posts to the internal collector.');
         // Warm app shell, then verify offline navigation in a fresh service-worker-enabled context.
         const offline = await browser.newContext();
         await offline.addCookies([{url:base,name:'hayyiz-smoke-clean-urls',value:'1'}]);
