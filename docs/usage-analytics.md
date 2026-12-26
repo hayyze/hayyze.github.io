@@ -19,3 +19,7 @@ The noindex dashboard at /analytics-dashboard.html retrieves reports only throug
 Events: page_view, page_time, pomodoro_start, pomodoro_complete, task_create, task_complete, note_save, study_plan_export, gpa_calculate, drawing_export, habit_create, calendar_event_create.
 
 Some actions require application hooks and may initially undercount until their relevant UI logic emits them. Do not infer student outcomes from these events.
+
+## Server-side page count
+
+`functions/_middleware.js` records a `server_view` aggregate for allowlisted document requests on the production host. It skips obvious bots, counts DNT/GPC requests too (disclosed in privacy.html), and stores no identifier. Each one uses a slot of the shared 120/minute and 15,000/day ingestion limits. It does not see pages served from the service-worker cache.
