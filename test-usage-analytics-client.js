@@ -38,7 +38,7 @@ function run(options={}){
  assert.deepEqual(subject.events()[0],{page:'/subject',event:'page_view'},'Subject query parameters are allowed but only the normalized page and event are sent');
  assert.equal(subject.requests[0].url,'/api/analytics/collect','Subject analytics uses only the first-party collector endpoint');
  assert.equal(Object.keys(subject.events()[0]).sort().join(','),'event,page','No subject ID or other URL parameter is included in page_view');
- subject.advance(60);subject.tick();
+ for(let i=0;i<4;i++){subject.advance(15);subject.tick()}
  assert.deepEqual(subject.events()[1],{page:'/subject',event:'page_time',duration_seconds:60},'Subject page_time contains only normalized page and duration');
  const subjectHash=run({url:'https://hayyze.pages.dev/subject.html?id=123#private'});
  assert.equal(subjectHash.events().length,0,'Subject hash fragments remain excluded');
