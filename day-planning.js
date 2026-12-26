@@ -172,7 +172,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             // action and remaining-time controls are visible in the new-user flow.
             const dayDashboard = document.querySelector('.home-daily-details');
             if (dayDashboard) dayDashboard.open = true;
-            hayyizTrackPlanningEvent('first_plan'); hayyizNotifyPlanningChanged();
+hayyizNotifyPlanningChanged();
             const feedback = document.getElementById('planning-feedback');
             if (feedback) feedback.textContent = 'خطتك جاهزة. ابدأ المهمة من زر جلسة التركيز.';
         });

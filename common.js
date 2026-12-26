@@ -689,7 +689,6 @@ function hayyizSaveTodos(todos) {
         }
     });
     hayyizSaveJSON('hayyiz-todos', todos);
-    if (completedTransition) hayyizTrackPlanningEvent('task_completed');
 }
 
 function hayyizFindTodoIndex(todos, task) {
@@ -2038,8 +2037,6 @@ function hayyizReconcilePomodoroValues(readOnly = false) {
                         });
                         hayyizQueueWorkspaceFocusSession({ id: sessionId, context, startedAt, completedAt, durationMinutes: workMinJustDone });
 
-                        hayyizAfterFocusCommit(() => hayyizTrackPlanningEvent('focus_completed'));
-
                         // 4. تطبيق نتيجة التركيز على المهمة أو المادة
                         if (context.type === 'task') {
                             hayyizApplyFocusResult({
@@ -2778,7 +2775,6 @@ function hayyizSetTodayRemainingMinutes(value) {
     // Keep bounded historical overrides; future overrides are not discarded.
     Object.keys(prefs.overrides).sort().slice(0, Math.max(0, Object.keys(prefs.overrides).length - 90)).forEach(key => delete prefs.overrides[key]);
     hayyizSavePlanningPreferences(prefs);
-    hayyizTrackPlanningEvent('time_updated');
     return true;
 }
 
@@ -2805,7 +2801,6 @@ function hayyizSaveDayReview(reason) {
     hayyizSaveJSON('hayyiz-day-reviews', reviews);
     if (typeof hayyizSyncTool === 'function') hayyizSyncTool('day-reviews');
     hayyizReevaluateMultiDayPlan();
-    hayyizTrackPlanningEvent('day_reviewed');
     return true;
 }
 
@@ -2816,7 +2811,6 @@ function hayyizExtendTaskEstimate(taskId, extraMinutes) {
     const minutes = Math.max(parseInt(task.minutes, 10) || 0, parseInt(task.focusDone, 10) || 0) + extra;
     hayyizUpdateTask(taskId, { minutes, updated: Date.now() });
     hayyizReevaluateMultiDayPlan();
-    hayyizTrackPlanningEvent('estimate_extended');
     return true;
 }
 
@@ -2901,7 +2895,6 @@ function hayyizAdoptStudyPlan(config) {
     hayyizSaveTodos(todos);
     const plan = hayyizComputeMultiDayPlan({ targetId, targetName, targetDate: existingExam ? existingExam.date : config.targetDate,
         dailyCapacityMinutes: config.dailyCapacityMinutes, includeSubjectTasks: false });
-    hayyizTrackPlanningEvent('plan_adopted');
     if (plan) plan.adoption = adoption;
     return plan;
 }
