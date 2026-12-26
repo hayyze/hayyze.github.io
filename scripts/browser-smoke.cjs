@@ -570,9 +570,9 @@ const server = http.createServer((req, res) => {
         assert.equal(await offPage.locator('#sp2-plan-view').isVisible(),false,'Offline planner does not show an empty plan as if one exists');
         assert.equal(await offPage.locator('#sp-exam-select').count(),0,'Offline planner no longer depends on the removed legacy exam selector');
         await offPage.goto(base+'/index.html');
-        assert.equal(await offPage.evaluate(()=>typeof window.hayyizSendPlanningEvent),'function','The shared analytics guard is cached offline');
+        assert.equal(await offPage.evaluate(()=>window.__hayyizUsageAnalyticsLoaded),true,'The first-party usage collector is cached offline');
         assert.deepEqual(offlineErrors,[],'Offline query/alias/reload flows have no uncaught errors');
-        console.log('Offline app shell PASSED: redirected precache, Todo query/extensionless navigation and reload, preserved tasks, canonical cache keys, unknown-route rejection, unvisited planner and analytics guard.');
+        console.log('Offline app shell PASSED: redirected precache, Todo query/extensionless navigation and reload, preserved tasks, canonical cache keys, unknown-route rejection, unvisited planner and first-party usage collector.');
         await offline.close();
     } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());
