@@ -88,7 +88,7 @@
 
     ctx.fillStyle = COLORS.muted;
     ctx.font = "400 25px Cairo, sans-serif";
-    ctx.fillText("نتيجتي الدراسية", width - padding, 165);
+    ctx.fillText(data.imageSubtitle || "نتيجتي الدراسية", width - padding, 165);
 
     roundedRect(ctx, padding, 215, width - padding * 2, 360, 30, COLORS.surface);
     ctx.fillStyle = COLORS.muted;
@@ -109,7 +109,7 @@
     ctx.fillText(formatGrade(data.gpa), width / 2, 445);
     ctx.fillStyle = COLORS.accent;
     ctx.font = "600 27px Cairo, sans-serif";
-    ctx.fillText("المعدل الموزون", width / 2, 500);
+    ctx.fillText(data.resultLabel || "المعدل الموزون", width / 2, 500);
     ctx.fillStyle = COLORS.muted;
     ctx.font = "400 21px Cairo, sans-serif";
     ctx.fillText(subjects.length + " مادة", width / 2, 540);
@@ -144,7 +144,7 @@
         ctx.textAlign = "right";
         ctx.fillStyle = COLORS.muted;
         ctx.font = "400 17px Cairo, sans-serif";
-        ctx.fillText("الوزن " + formatGrade(subject.weight), x + cardWidth - 22, y + 69);
+        ctx.fillText("الوزن " + formatGrade(subject.weight) + (data.weightSuffix || ""), x + cardWidth - 22, y + 69);
       }
     });
 
