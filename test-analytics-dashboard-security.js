@@ -25,7 +25,7 @@ assert.match(csp, strictScriptPolicy, 'Dashboard CSP must restrict scripts to se
 assert.doesNotMatch(csp, /https:|unsafe-eval/, 'Dashboard CSP must not allow https: or unsafe-eval');
 
 for (const route of routes) {
-    const block = headers.split(route + '\\n')[1]?.split(/\\n\\n|$/)[0] || '';
+    const block = headers.split(route + '\n')[1]?.split(/\n\n|$/)[0] || '';
     assert.match(block, /Cache-Control: no-store/, route + ' _headers must set no-store');
     assert.match(block, /Referrer-Policy: no-referrer/, route + ' _headers must set no-referrer');
     assert.match(block, /X-Robots-Tag: noindex, nofollow, noarchive/, route + ' _headers must prevent indexing');
