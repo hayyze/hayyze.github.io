@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const pages=fs.readdirSync('.').filter(name=>name.endsWith('.html'));
 const trackedPages=['contact.html','blog.html','game.html','blog-2.html','gpa.html','blog-5.html','about.html','blog-4.html','blog-8.html','todo.html','blog-7.html','index.html','habits.html','blog-1.html','blog-6.html','blog-3.html','founder.html','blog-9.html','blog-11.html','notes.html','blog-12.html','blog-10.html','blog-16.html','draw.html','pomodoro.html','blog-14.html','weighted.html','blog-13.html','privacy.html','blog-15.html','secondary.html','university.html','cumulative.html','calculator.html','intermediate.html','study-planner.html','first-secondary.html','required-score.html','third-secondary.html','second-secondary.html','third-intermediate.html','first-intermediate.html','second-intermediate.html'];
-const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googletag','manager'].join('')];
+const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googletag','manager'].join(''),['analytics','.google.com'].join('')];
 assert.equal(fs.existsSync('analytics.js'),false,'The former third-party analytics loader is deleted');
 for(const file of pages){
  const html=fs.readFileSync(file,'utf8');

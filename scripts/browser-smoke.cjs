@@ -512,7 +512,7 @@ const server = http.createServer((req, res) => {
                 }
                 return route.continue();
             }
-            if(url.hostname.includes(['googletag','manager'].join('')) || url.hostname.includes(['google','-analytics'].join(''))) blockedAnalyticsRequests.push(url.href);
+            if(url.hostname.includes(['googletag','manager'].join('')) || url.hostname.includes(['google','-analytics'].join('')) || url.hostname.includes(['analytics','.google.com'].join(''))) blockedAnalyticsRequests.push(url.href);
             return route.abort();
         });
         const privacyPage=await privacy.newPage(); privacyPage.setDefaultTimeout(10000);
