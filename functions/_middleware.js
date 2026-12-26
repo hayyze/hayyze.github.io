@@ -1,3 +1,5 @@
+import { ALLOWED_PAGES, recordUsageEvent } from './api/analytics/collect.js';
+
 const AUTH_ONLY_PATHS = new Set([
     '/forgot-password',
     '/forgot-password.html',
@@ -119,13 +121,28 @@ function readCspMeta(html) {
     return { tag: tagMatch[0], policy: contentMatch[2] };
 }
 
-export async function onRequest({ request, next }) {
+// Aggregate page count taken on the server, so it also works when scripts are
+// blocked. Stores day + page only, with no identifier, so it counts every visit
+// (disclosed in privacy.html). Browser-side events still respect DNT and GPC.
+function countServerView(request, env, waitUntil) {
+    const url = new URL(request.url);
+    const page = url.pathname.replace(/\/$/, '') || '/';
+    if (!env?.USAGE_ANALYTICS || url.hostname !== 'hayyze.pages.dev' || url.search ||
+        !ALLOWED_PAGES.has(page) ||
+        request.headers.get('Sec-Fetch-Dest') !== 'document' ||
+        /bot|crawl|spider|headless/i.test(request.headers.get('User-Agent') || '')) return;
+    waitUntil(recordUsageEvent(env.USAGE_ANALYTICS, { page, event: 'server_view' }).catch(() => {}));
+}
+
+export async function onRequest({ request, next, env, waitUntil }) {
     const response = await next();
     const contentType = response.headers.get('Content-Type') || '';
     if (request.method !== 'GET' || response.status !== 200 ||
         !contentType.toLowerCase().includes('text/html')) {
         return response;
     }
+
+    countServerView(request, env, waitUntil);
 
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/$/, '') || '/';
