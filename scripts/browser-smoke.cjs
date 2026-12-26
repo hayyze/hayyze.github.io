@@ -520,7 +520,7 @@ const server = http.createServer((req, res) => {
         const privacyErrors=[]; privacyPage.on('pageerror',error=>privacyErrors.push(error.message));
         await privacyPage.goto(base+'/pomodoro.html?task=PRIVATE_TITLE&taskId=PRIVATE_ID&sessionMinutes=10');
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
-        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),1,'The first-party collector script remains present on tracked pages');
+        assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1,'The first-party collector script remains present on tracked pages');
         await privacyPage.waitForTimeout(150);
         assert.equal(collectionRequests.length,0,'Sensitive query URLs do not send browser-side events');
         const pageViewRequest=privacyPage.waitForRequest(request=>new URL(request.url()).pathname==='/api/analytics/collect'&&request.method()==='POST',{timeout:5000});
@@ -528,7 +528,7 @@ const server = http.createServer((req, res) => {
         await privacyPage.waitForFunction(()=>window.__hayyizUsageAnalyticsLoaded===true);
         await pageViewRequest;
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
-        assert.equal(await privacyPage.locator('script[src$="/usage-analytics.js"]').count(),1);
+        assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1);
         assert(collectionRequests.some(event=>event.page==='/todo'&&event.event==='page_view'),'A clean page still sends its internal page_view event');
         assert.deepEqual(blockedAnalyticsRequests,[],'No requests are sent to removed third-party analytics hosts');
         assert.deepEqual(privacyErrors,[],'Pages have no uncaught browser errors');
