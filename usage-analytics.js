@@ -2,7 +2,9 @@
 'use strict';
 if(window.__hayyizUsageAnalyticsLoaded)return;
 window.__hayyizUsageAnalyticsLoaded=true;
-const endpoint='/api/analytics/collect',page=location.pathname.replace(/\/$/,'')||'/';
+const endpoint='/api/analytics/collect';
+const normalizePath=path=>(path.replace(/\/$/,'')||'/').replace(/\.html$/,'')||'/';
+const page=normalizePath(location.pathname);
 const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html','/blog-2.html','/blog-3.html','/blog-4.html','/blog-5.html','/blog-6.html','/blog-7.html','/blog-8.html','/blog-9.html','/blog-10.html','/blog-11.html','/blog-12.html','/blog-13.html','/blog-14.html','/blog-15.html','/blog-16.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
@@ -11,7 +13,7 @@ const currentUrl=new URL(location.href);
 if(!pages.has(page)||currentUrl.search||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
 function send(event,seconds){
  const activeUrl=new URL(location.href);
- if(privacySignal()||!events.has(event)||(activeUrl.pathname.replace(/\/$/,'')||'/')!==page||activeUrl.search||activeUrl.hash||activeUrl.username||activeUrl.password)return;
+ if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||activeUrl.search||activeUrl.hash||activeUrl.username||activeUrl.password)return;
  const data={page,event};
  if(event==='page_time')data.duration_seconds=seconds;
  const body=JSON.stringify(data);
@@ -43,11 +45,12 @@ addEventListener('pageshow',()=>{last=Date.now();visible=document.visibilityStat
 document.addEventListener('click',e=>{
  const b=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;
  if(!b)return;
- if(page==='/pomodoro.html'&&b.id==='timer-start-btn')send('pomodoro_start');
- if(page==='/draw.html'&&['btnExportDrawing','btnExportUnsaved'].includes(b.id))send('drawing_export');
- if(['/weighted.html','/cumulative.html','/required-score.html'].includes(page)&&['weighted-calculate-btn','cum-calculate-btn','req-calculate-btn'].includes(b.id))send('gpa_calculate');
- if(page==='/study-planner.html'&&['sp2-export-json','sp2-export-calendar'].includes(b.id))send('study_plan_export');
- if(page==='/calculator.html'&&b.id==='save-event-submit-btn')send('calendar_event_create');
+ if(page==='/pomodoro'&&b.id==='timer-start-btn')send('pomodoro_start');
+ if(page==='/draw'&&['btnExportDrawing','btnExportUnsaved'].includes(b.id))send('drawing_export');
+ if(['/weighted','/cumulative','/required-score'].includes(page)&&['weighted-calculate-btn','cum-calculate-btn','req-calculate-btn'].includes(b.id))send('gpa_calculate');
+ if(page==='/study-planner'&&['sp2-export-json','sp2-export-calendar'].includes(b.id))send('study_plan_export');
+ if(page==='/calculator'&&b.id==='save-event-submit-btn')send('calendar_event_create');
+ if(['/first-intermediate','/second-intermediate','/third-intermediate','/first-secondary','/second-secondary','/third-secondary'].includes(page)&&b.id==='calculate-btn')send('gpa_calculate');
 },true);
 addEventListener('hayyiz:task-created',()=>send('task_create'));
 addEventListener('hayyiz:task-completed',()=>send('task_complete'));
