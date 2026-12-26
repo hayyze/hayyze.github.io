@@ -5,6 +5,7 @@ const AUTH_ONLY_PATHS = new Set([
     '/forgot-password.html',
     '/reset-password',
     '/reset-password.html',
+    '/analytics-dashboard',
     '/analytics-dashboard.html'
 ]);
 
@@ -146,7 +147,7 @@ export async function onRequest({ request, next, env, waitUntil }) {
 
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/$/, '') || '/';
-    if (pathname === '/analytics-dashboard.html') {
+    if (pathname === '/analytics-dashboard' || pathname === '/analytics-dashboard.html') {
         const headers = new Headers(response.headers);
         const dashboardHtml = await response.clone().text();
         const dashboardCsp = readCspMeta(dashboardHtml);
@@ -157,6 +158,8 @@ export async function onRequest({ request, next, env, waitUntil }) {
         headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         headers.set('X-Content-Type-Options', 'nosniff');
         headers.set('X-Frame-Options', 'DENY');
+        // A private dashboard must never inherit a wildcard CORS header.
+        headers.delete('Access-Control-Allow-Origin');
         return new Response(response.body, {
             status: response.status,
             statusText: response.statusText,
