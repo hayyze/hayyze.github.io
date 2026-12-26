@@ -36,6 +36,24 @@ const document = {
 };
 const window = {};
 const source = fs.readFileSync("./gpa-share-image.js", "utf8");
+const gpaSource = fs.readFileSync("./gpa.js", "utf8");
+assert.match(gpaSource, /ensureShareButtons\\(resultBox, gpa\\.toFixed\\(2\\), "المعدل الموزون",/);
+assert.match(gpaSource, /navigator\\.canShare\\(\\{ files: \\[file\\] \\}\\)/);
+assert.match(gpaSource, /downloadGpaShareImage\\(blob\\)/);
+for (const page of [
+  "first-intermediate.html",
+  "second-intermediate.html",
+  "third-intermediate.html",
+  "first-secondary.html",
+  "second-secondary.html",
+  "third-secondary.html"
+]) {
+  const html = fs.readFileSync("./" + page, "utf8");
+  assert.match(html, /<script src="gpa-share-image\\.js"><\\/script>\\s*<script src="gpa\\.js"><\\/script>/, page + " must load the image module before gpa.js");
+}
+const serviceWorker = fs.readFileSync("./sw.js", "utf8");
+assert.match(serviceWorker, /heez-v1\\.11\\.25/);
+assert.match(serviceWorker, /'\\.\\/gpa-share-image\\.js'/);
 vm.runInNewContext(source, { window, document, Blob, Promise, Number, Math, String, Array, Object, globalThis: window });
 
 async function run() {
