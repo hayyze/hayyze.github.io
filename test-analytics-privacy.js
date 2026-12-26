@@ -6,12 +6,12 @@ const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googlet
 assert.equal(fs.existsSync('analytics.js'),false,'The former third-party analytics loader is deleted');
 for(const file of pages){
  const html=fs.readFileSync(file,'utf8');
- assert.doesNotMatch(html,/<script\\b[^>]*\\bsrc=[\"'](?:\\.\\/)?analytics\\.js(?:[?#][\"'])/i,file+' must not load the removed analytics entry point');
+ assert.doesNotMatch(html,/<script\b[^>]*\bsrc=["'](?:\.\/)?analytics\.js(?:[?#]["'])/i,file+' must not load the removed analytics entry point');
  for(const token of forbidden)assert.equal(html.toLowerCase().includes(token),false,file+' must not contain third-party analytics references');
 }
 for(const file of trackedPages)assert.match(fs.readFileSync(file,'utf8'),/usage-analytics\.js/,file+' keeps the first-party collector loaded');
 const sw=fs.readFileSync('sw.js','utf8');
-assert.doesNotMatch(sw,/['\"]\\.\\/analytics\\.js['\"]/i,'The service worker no longer precaches the removed script');
+assert.doesNotMatch(sw,/['"]\.\/analytics\.js['"]/i,'The service worker no longer precaches the removed script');
 assert.match(sw,/heez-v1\.11\.23/,'The service-worker cache version is advanced');
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.doesNotMatch(privacy,/Google Analytics|hayyiz-analytics-consent-v1|hayyiz-analytics-preferences/);
@@ -24,7 +24,7 @@ const middleware=fs.readFileSync('functions/_middleware.js','utf8');
 assert.match(middleware,/event:\s*'server_view'/,'Server-side page counting remains wired to the internal collector');
 const collector=fs.readFileSync('functions/api/analytics/collect.js','utf8');
 const sourceFiles=[];
-function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(entry.name==='.git'||entry.name==='node_modules')continue;const full=require('node:path').join(dir,entry.name);if(entry.isDirectory())walk(full);else if(/\.(html|js|css|md|json|yml|yaml|txt|sql|toml)$/.test(entry.name))sourceFiles.push(full);}}
+function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(entry.name==='.git'||entry.name==='node_modules')continue;const full=require('node:path').join(dir,entry.name);if(entry.isDirectory())walk(full);else if(/\.(html|js|cjs|css|md|json|yml|yaml|txt|sql|toml)$/.test(entry.name))sourceFiles.push(full);}}
 walk('.');
 if(fs.existsSync('_headers'))sourceFiles.push('_headers');
 for(const file of sourceFiles){const source=fs.readFileSync(file,'utf8').toLowerCase();for(const token of forbidden)assert.equal(source.includes(token),false,file+' contains a removed third-party analytics identifier');}
