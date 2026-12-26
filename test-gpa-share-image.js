@@ -41,7 +41,7 @@ assert.match(gpaSource, /ensureShareButtons\(resultBox, gpa\.toFixed\(2\), "ال
 assert.match(gpaSource, /navigator\.canShare\(\{ files: \[file\] \}\)/);
 assert.match(gpaSource, /downloadGpaShareImage\(blob\)/);
 const weightedPage = fs.readFileSync("./weighted.html", "utf8");
-assert.match(weightedPage, /<script src="gpa-share-image\.js"><\\/script>\\s*<script src="gpa\.js"><\\/script>/,
+assert.match(weightedPage, /<script src="gpa-share-image\.js"><\/script>\s*<script src="gpa\.js"><\/script>/,
   "weighted.html must load the image module before gpa.js");
 assert.match(gpaSource, /ensureShareButtons\(weightedResult, sum\.toFixed\(2\), "النسبة الموزونة", \{/,
   "weighted admission results must include an image snapshot");
