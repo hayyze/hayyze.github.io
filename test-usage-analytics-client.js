@@ -22,6 +22,7 @@ function run(options={}){
   tick(){for(const timer of [...intervals.values()])timer.fn()},
   advance(seconds){now+=seconds*1000},
   fireWindow(name,event={}){windowListeners[name]?.fn(event)},
+  click(id){documentListeners.click({target:{closest(){return{id}}}})},
   events(){return requests.map(r=>JSON.parse(r.init.body))}
  };
 }
@@ -70,5 +71,29 @@ function run(options={}){
  for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
   const blocked=run(options);assert.equal(blocked.events().length,0,'No event is sent for DNT/GPC or a sensitive URL');
  }
+
+ // Exercise the real analytics script and click delegation on both Pages URL forms.
+ const buttonCases=[
+  ['/pomodoro','timer-start-btn','pomodoro_start'],
+  ['/draw','btnExportDrawing','drawing_export'],
+  ['/draw','btnExportUnsaved','drawing_export'],
+  ['/weighted','weighted-calculate-btn','gpa_calculate'],
+  ['/cumulative','cum-calculate-btn','gpa_calculate'],
+  ['/required-score','req-calculate-btn','gpa_calculate'],
+  ['/study-planner','sp2-export-json','study_plan_export'],
+  ['/study-planner','sp2-export-calendar','study_plan_export'],
+  ['/calculator','save-event-submit-btn','calendar_event_create'],
+  ...['first-intermediate','second-intermediate','third-intermediate','first-secondary','second-secondary','third-secondary'].map(path=>['/'+path,'calculate-btn','gpa_calculate'])
+ ];
+ for(const [path,id,event] of buttonCases){
+  for(const suffix of ['', '.html']){
+   const page=run({url:'https://hayyze.pages.dev'+path+suffix});
+   assert.equal(page.events()[0].event,'page_view',path+suffix+' should be accepted');
+   page.click(id);
+   assert.equal(page.events().at(-1).event,event,path+suffix+' should emit '+event+' for '+id);
+   assert.equal(page.events().filter(item=>item.event===event).length,1,path+suffix+' should emit exactly one button event');
+  }
+ }
+
  console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies/storage, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
 })()
