@@ -19,7 +19,7 @@ for(const file of ['assistant.html','subject.html','workspaces.html']){
 }
 const sw=fs.readFileSync('sw.js','utf8');
 assert.doesNotMatch(sw,/['"]\.\/analytics\.js['"]/i,'The service worker no longer precaches the removed script');
-assert.match(sw,/heez-v1\.11\.24/,'The service-worker cache version is advanced');
+assert.match(sw,/heez-v1\.11\.26/,'The service-worker cache version is advanced');
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.doesNotMatch(privacy,/Google Analytics|hayyiz-analytics-consent-v1|hayyiz-analytics-preferences/);
 assert.match(privacy,/server_view/);
