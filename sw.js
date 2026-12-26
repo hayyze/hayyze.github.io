@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.24';
+const CACHE_NAME = 'heez-v1.11.25';
 
 const ASSETS = [
   './',
@@ -63,6 +63,7 @@ const ASSETS = [
   './todo.js',
   './subject.js',
   './gpa.js',
+  './gpa-share-image.js',
   './notes.js',
   './habits.js',
   './calculator.js',
