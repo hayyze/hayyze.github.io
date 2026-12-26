@@ -40,6 +40,14 @@ const gpaSource = fs.readFileSync("./gpa.js", "utf8");
 assert.match(gpaSource, /ensureShareButtons\(resultBox, gpa\.toFixed\(2\), "المعدل الموزون",/);
 assert.match(gpaSource, /navigator\.canShare\(\{ files: \[file\] \}\)/);
 assert.match(gpaSource, /downloadGpaShareImage\(blob\)/);
+const weightedPage = fs.readFileSync("./weighted.html", "utf8");
+assert.match(weightedPage, /<script src="gpa-share-image\.js"><\\/script>\\s*<script src="gpa\.js"><\\/script>/,
+  "weighted.html must load the image module before gpa.js");
+assert.match(gpaSource, /ensureShareButtons\(weightedResult, sum\.toFixed\(2\), "النسبة الموزونة", \{/,
+  "weighted admission results must include an image snapshot");
+assert.match(gpaSource, /files: \[file\]/, "native sharing must attach the generated image file");
+assert.match(gpaSource, /مشاركة النتيجة/, "image sharing must be the primary result action");
+
 for (const page of [
   "first-intermediate.html",
   "second-intermediate.html",
@@ -69,6 +77,8 @@ async function run() {
     termLabel: "الفصل الدراسي الأول",
     trackLabel: "المسار العام",
     gpa: 96.45,
+    resultLabel: "النسبة الموزونة",
+    weightSuffix: "%",
     subjects: [
       { name: "الرياضيات", grade: 98, weight: 2 },
       { name: "اللغة العربية", grade: 95, weight: 1 },
@@ -85,6 +95,8 @@ async function run() {
   assert.ok(drawnText.includes("اللغة العربية"));
   assert.ok(drawnText.includes("اللغة الإنجليزية"));
   assert.ok(drawnText.includes("المسار العام"));
+  assert.ok(drawnText.includes("النسبة الموزونة"));
+  assert.ok(drawnText.includes("الوزن 2%"));
   console.log("GPA share image tests passed.");
 }
 
