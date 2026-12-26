@@ -1589,7 +1589,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
       weightedScore.textContent = sum.toFixed(2);
       weightedResult.classList.remove("hidden");
-      ensureShareButtons(weightedResult, sum.toFixed(2), "النسبة الموزونة");
+      ensureShareButtons(weightedResult, sum.toFixed(2), "النسبة الموزونة", {
+        imageSubtitle: "نتيجتي في القبول الجامعي",
+        resultLabel: "النسبة الموزونة",
+        weightSuffix: "%",
+        gpa: sum,
+        stageLabel: "النسبة الموزونة للقبول الجامعي",
+        subjects: weightedItems
+          .filter((item) => parseStrictNumber(item.percent) > 0)
+          .map((item) => ({
+            name: item.name,
+            grade: parseStrictNumber(item.score),
+            weight: parseStrictNumber(item.percent)
+          }))
+      });
     }
 
     function resetWeightedScores() {
@@ -2501,75 +2514,104 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     const pageUrl = window.location.href;
     const text = `حسبت ${label} في منصة حيز وكانت النتيجة ${scoreValue} 🎯\n\nجرب حاسبة المعدل من هنا: ${pageUrl}`;
 
-    const shareBtn = document.createElement("button");
-    shareBtn.type = "button";
-    shareBtn.className = "btn btn-primary";
-    shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i> شارك نتيجتك';
-    shareBtn.addEventListener("click", () => {
-      if (navigator.share) {
-        navigator.share({
-          title: label + " — حيز",
-          text: text,
-          url: pageUrl
-        }).catch(() => copyShareText(text));
-      } else {
-        copyShareText(text);
-      }
-    });
-
-    wrap.appendChild(shareBtn);
-
-    if (imageData && typeof window.hayyizGenerateGpaShareImage === "function") {
-      const imageShareBtn = document.createElement("button");
-      imageShareBtn.type = "button";
-      imageShareBtn.className = "btn btn-secondary";
-      imageShareBtn.textContent = "مشاركة الصورة";
-      imageShareBtn.setAttribute("aria-label", "مشاركة صورة المعدل والمواد والدرجات");
-      imageShareBtn.addEventListener("click", async () => {
-        imageShareBtn.disabled = true;
-        const originalText = imageShareBtn.textContent;
-        imageShareBtn.textContent = "جارٍ تجهيز الصورة...";
-        try {
-          const blob = await window.hayyizGenerateGpaShareImage(imageData);
-          const file = typeof File !== "undefined" ? new File([blob], "hayyiz-gpa-result.png", { type: "image/png" }) : null;
-          if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: "نتيجتي الدراسية — حيز" });
-          } else {
-            downloadGpaShareImage(blob);
-            alert("تم حفظ الصورة. يمكنك إرفاقها في التطبيق الذي تريد المشاركة من خلاله.");
-          }
-        } catch (error) {
-          if (!error || error.name !== "AbortError") {
-            alert("تعذر مشاركة الصورة. حاول حفظها على جهازك.");
-          }
-        } finally {
-          imageShareBtn.disabled = false;
-          imageShareBtn.textContent = originalText;
-        }
-      });
+    const hasImage = imageData && typeof window.hayyizGenerateGpaShareImage === "function";
+    if (hasImage) {
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "btn btn-primary";
+      shareBtn.textContent = "جارٍ تجهيز الصورة...";
+      shareBtn.disabled = true;
+      shareBtn.setAttribute("aria-label", "مشاركة صورة النتيجة مباشرة");
 
       const downloadBtn = document.createElement("button");
       downloadBtn.type = "button";
       downloadBtn.className = "btn btn-secondary";
       downloadBtn.textContent = "حفظ الصورة";
-      downloadBtn.setAttribute("aria-label", "حفظ صورة المعدل والمواد والدرجات");
-      downloadBtn.addEventListener("click", async () => {
+      downloadBtn.setAttribute("aria-label", "حفظ صورة النتيجة على الجهاز");
+
+      // Prepare the file before the user taps Share. Calling navigator.share only
+      // after an awaited canvas operation can lose the browser's transient activation.
+      const imagePromise = window.hayyizGenerateGpaShareImage(imageData).then((blob) => ({
+        blob,
+        file: typeof File !== "undefined"
+          ? new File([blob], "hayyiz-result.png", { type: "image/png" })
+          : null
+      }));
+
+      imagePromise.then(() => {
+        shareBtn.disabled = false;
+        shareBtn.textContent = "مشاركة النتيجة";
+      }).catch(() => {
+        shareBtn.disabled = false;
+        shareBtn.textContent = "تعذر تجهيز الصورة";
+        shareBtn.disabled = true;
         downloadBtn.disabled = true;
-        const originalText = downloadBtn.textContent;
-        downloadBtn.textContent = "جارٍ إنشاء الصورة...";
-        try {
-          const blob = await window.hayyizGenerateGpaShareImage(imageData);
-          downloadGpaShareImage(blob);
-        } catch (error) {
-          alert("تعذر إنشاء الصورة. حاول مرة أخرى.");
-        } finally {
-          downloadBtn.disabled = false;
-          downloadBtn.textContent = originalText;
-        }
       });
 
-      wrap.appendChild(imageShareBtn);
+      shareBtn.addEventListener("click", () => {
+        imagePromise.then(({ blob, file }) => {
+          let supportsFileShare = false;
+          try {
+            supportsFileShare = !!(
+              file &&
+              navigator.share &&
+              navigator.canShare &&
+              navigator.canShare({ files: [file] })
+            );
+          } catch (_) {
+            supportsFileShare = false;
+          }
+
+          if (supportsFileShare) {
+            // Invoke synchronously in the click handler; do not await beforehand.
+            const shareRequest = navigator.share({
+              files: [file],
+              title: "نتيجتي — حيز"
+            });
+            return shareRequest.catch((error) => {
+              if (!error || error.name !== "AbortError") {
+                alert("تعذرت مشاركة الصورة من هذا المتصفح. يمكنك حفظها وإرفاقها يدوياً.");
+              }
+            });
+          }
+
+          downloadGpaShareImage(blob);
+          alert("هذا المتصفح لا يدعم إرسال الصور مباشرة. حُفظت الصورة لتتمكن من إرفاقها في التطبيق.");
+        }).catch(() => {
+          alert("تعذر إنشاء صورة النتيجة. حاول إعادة الحساب.");
+        });
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        downloadBtn.disabled = true;
+        const originalText = downloadBtn.textContent;
+        downloadBtn.textContent = "جارٍ حفظ الصورة...";
+        imagePromise.then(({ blob }) => {
+          downloadGpaShareImage(blob);
+        }).catch(() => {
+          alert("تعذر إنشاء الصورة. حاول إعادة الحساب.");
+        }).finally(() => {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = originalText;
+        });
+      });
+
+      wrap.appendChild(shareBtn);
       wrap.appendChild(downloadBtn);
+    } else {
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "btn btn-primary";
+      shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i> شارك نتيجتك';
+      shareBtn.addEventListener("click", () => {
+        if (navigator.share) {
+          navigator.share({ title: label + " — حيز", text: text, url: pageUrl })
+            .catch(() => copyShareText(text));
+        } else {
+          copyShareText(text);
+        }
+      });
+      wrap.appendChild(shareBtn);
     }
 
     container.appendChild(wrap);
