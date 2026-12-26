@@ -2538,48 +2538,46 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
           : null
       }));
 
-      imagePromise.then(() => {
+      let preparedImage = null;
+      imagePromise.then((result) => {
+        preparedImage = result;
         shareBtn.disabled = false;
         shareBtn.textContent = "مشاركة النتيجة";
       }).catch(() => {
-        shareBtn.disabled = false;
         shareBtn.textContent = "تعذر تجهيز الصورة";
-        shareBtn.disabled = true;
         downloadBtn.disabled = true;
       });
 
       shareBtn.addEventListener("click", () => {
-        imagePromise.then(({ blob, file }) => {
-          let supportsFileShare = false;
-          try {
-            supportsFileShare = !!(
-              file &&
-              navigator.share &&
-              navigator.canShare &&
-              navigator.canShare({ files: [file] })
-            );
-          } catch (_) {
-            supportsFileShare = false;
-          }
+        if (!preparedImage) return;
+        const { blob, file } = preparedImage;
+        let supportsFileShare = false;
+        try {
+          supportsFileShare = !!(
+            file &&
+            navigator.share &&
+            navigator.canShare &&
+            navigator.canShare({ files: [file] })
+          );
+        } catch (_) {
+          supportsFileShare = false;
+        }
 
-          if (supportsFileShare) {
-            // Invoke synchronously in the click handler; do not await beforehand.
-            const shareRequest = navigator.share({
-              files: [file],
-              title: "نتيجتي — حيز"
-            });
-            return shareRequest.catch((error) => {
-              if (!error || error.name !== "AbortError") {
-                alert("تعذرت مشاركة الصورة من هذا المتصفح. يمكنك حفظها وإرفاقها يدوياً.");
-              }
-            });
-          }
+        if (supportsFileShare) {
+          // The prepared File is ready; invoke share synchronously from this click.
+          navigator.share({
+            files: [file],
+            title: "نتيجتي — حيز"
+          }).catch((error) => {
+            if (!error || error.name !== "AbortError") {
+              alert("تعذرت مشاركة الصورة من هذا المتصفح. يمكنك حفظها وإرفاقها يدوياً.");
+            }
+          });
+          return;
+        }
 
-          downloadGpaShareImage(blob);
-          alert("هذا المتصفح لا يدعم إرسال الصور مباشرة. حُفظت الصورة لتتمكن من إرفاقها في التطبيق.");
-        }).catch(() => {
-          alert("تعذر إنشاء صورة النتيجة. حاول إعادة الحساب.");
-        });
+        downloadGpaShareImage(blob);
+        alert("هذا المتصفح لا يدعم إرسال الصور مباشرة. حُفظت الصورة لتتمكن من إرفاقها في التطبيق.");
       });
 
       downloadBtn.addEventListener("click", () => {
