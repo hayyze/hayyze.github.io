@@ -25,7 +25,7 @@ assert.doesNotMatch(draw, /PDFJS_CDN|cdn\.jsdelivr\.net|isEvalSupported\s*:|enab
 assert.doesNotMatch(csp, /cdn\.jsdelivr\.net/i, 'draw CSP no longer authorizes jsDelivr');
 assert.match(csp, /worker-src\s+['"]?self['"]?\s+blob:/i, 'workers are restricted to same-origin and blob URLs');
 
-assert.match(sw, /const\s+CACHE_NAME\s*=\s*['"]heez-v1\.11\.22['"]/, 'the Service Worker cache version is bumped');
+assert.match(sw, /const\s+CACHE_NAME\s*=\s*['"]heez-v1\.11\.23['"]/, 'the Service Worker cache version is bumped');
 assert.match(sw, /['"]\.\/pdf\.min\.mjs['"]/, 'Service Worker precaches the local core');
 assert.match(sw, /['"]\.\/pdf\.worker\.min\.mjs['"]/, 'Service Worker precaches the local worker');
 assert.doesNotMatch(sw, /pdf\.min\.js|pdf\.worker\.min\.js/, 'Service Worker no longer references classic vulnerable filenames');
