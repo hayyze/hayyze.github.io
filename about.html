@@ -4,16 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-Pt5+Z2Ef4QFgklQXSyZ1fm0fjEP6g0m/PbyovArJkic=' 'sha256-jXUtbxmnDkpNddmlUdkPAJblTaWgzFIeX3G8lvJOniM='; script-src-elem 'self' https://www.googletagmanager.com https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-Pt5+Z2Ef4QFgklQXSyZ1fm0fjEP6g0m/PbyovArJkic=' 'sha256-jXUtbxmnDkpNddmlUdkPAJblTaWgzFIeX3G8lvJOniM='; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; connect-src 'self'
-                           https://www.google-analytics.com
-                           https://*.google-analytics.com
-                           https://analytics.google.com
-                           https://*.analytics.google.com
-                           https://www.googletagmanager.com; img-src 'self'
+      content="default-src 'self'; script-src 'self'  https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-Pt5+Z2Ef4QFgklQXSyZ1fm0fjEP6g0m/PbyovArJkic=' 'sha256-jXUtbxmnDkpNddmlUdkPAJblTaWgzFIeX3G8lvJOniM='; script-src-elem 'self'  https://cdn.jsdelivr.net 'sha256-vssWuFnpmtNMhAMbYQBzae6FhNJMr78Vv+FPXmLdejY=' 'sha256-Pt5+Z2Ef4QFgklQXSyZ1fm0fjEP6g0m/PbyovArJkic=' 'sha256-jXUtbxmnDkpNddmlUdkPAJblTaWgzFIeX3G8lvJOniM='; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; connect-src 'self'
+                           
+                           
+                           
+                           
+                           ; img-src 'self'
                         data:
-                        https://www.google-analytics.com
-                        https://*.google-analytics.com
-                        https://www.googletagmanager.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; script-src-attr 'none'">
+                        
+                        
+                        ; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; script-src-attr 'none'">
 <script>
         (function(){try{if(localStorage.getItem('hayyiz-theme')==='dark'){document.documentElement.classList.add('theme-dark');}}catch(e){}})();
     </script>
@@ -99,10 +99,8 @@
     <!-- التحقق من جوجل -->
     <meta name="google-site-verification" content="UGZBajOx-nFmjpHaPnJpcI6giJ70EzhrchPCGOnAmcw">
 
-    <!-- Google Analytics -->
     <script src="account-storage.js"></script>
     <script src="focus-history.js" defer></script>
-    <script src="analytics.js"></script>
     <style>
         body{
             text-align:center;
@@ -320,5 +318,6 @@
 <script src="backup.js"></script>
     <script src="account-import.js"></script>
 
+    <script src="usage-analytics.js" defer></script>
 </body>
 </html>

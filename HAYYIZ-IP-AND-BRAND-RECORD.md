@@ -34,7 +34,7 @@ Hayyiz is a hybrid, local-first web platform built with HTML, CSS, and JavaScrip
 * **Educational Blog (`blog.html`, `blog-1.html` through `blog-15.html`):** Educational articles on study techniques, time management, and academic strategy.
 * **Platform Information Pages:** Founder narrative (`founder.html`), About page (`about.html`), Contact (`contact.html`), Terms of Use (`terms.html`), and Privacy Policy (`privacy.html`).
 
-The current platform does use external services: Supabase Auth and Postgres-backed cloud synchronization; Cloudflare Pages/Functions and Workers AI; Supabase Edge Functions supporting account-linked Web Push operations; Google Analytics 4 only after analytics consent; and optional Google Gemini integration only when its explicit environment flags are enabled. These services are separate from the original Hayyiz source code and brand assets.
+The current platform does use external services: Supabase Auth and Postgres-backed cloud synchronization; Cloudflare Pages/Functions and Workers AI; Supabase Edge Functions supporting account-linked Web Push operations; and optional Google Gemini integration only when its explicit environment flags are enabled. These services are separate from the original Hayyiz source code and brand assets.
 
 ## 3. Intellectual Property Ownership
 
@@ -120,7 +120,6 @@ The Hayyiz platform incorporates third-party software libraries and external ser
 * **Supabase Auth and Postgres:** Authentication and cloud database services used for accounts and supported-data synchronization. The privacy notice identifies the current database region as Tokyo, Japan.
 * **Cloudflare Pages / Pages Functions / Workers AI:** Website hosting, server-side assistant endpoint, and the currently implemented AI provider.
 * **Supabase Edge Functions and Web Push:** Server-side account deletion and push-subscription operations; browser push delivery uses the Web Push infrastructure associated with each subscription endpoint.
-* **Google Analytics 4 & Google Tag Manager (`gtag.js`):** Optional website analytics, loaded only after the visitor grants analytics consent (`G-F94Z3H2D3S`).
 * **Google Gemini:** An optional external AI provider. Source code requires both `GEMINI_ENABLED` and `GEMINI_ALLOW_EXTERNAL_PROVIDER` to equal `true`; it is not the default provider.
 
 ## 9. Usage Restrictions

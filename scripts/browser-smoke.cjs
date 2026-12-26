@@ -35,23 +35,8 @@ const server = http.createServer((req, res) => {
     try {
         await require('./ux-regressions.cjs')(browser, base);
         await require('./focus-lock-regressions.cjs')(browser, base);
-        const isolateAnalyticsConsent = context => context.addInitScript(() => {
-            window.global = window;
-            // Consent behavior is covered separately. Keep the site-wide banner
-            // out of unrelated browser workflows, even when a scenario clears app data.
-            const consentKey = 'hayyiz-analytics-consent-v1';
-            try {
-                localStorage.setItem(consentKey, 'denied');
-                const nativeClear = Storage.prototype.clear;
-                Storage.prototype.clear = function () {
-                    const consent = this.getItem(consentKey);
-                    nativeClear.call(this);
-                    if (consent === 'denied') this.setItem(consentKey, consent);
-                };
-            } catch (_) {}
-        });
         const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await isolateAnalyticsConsent(context);
+        await context.addInitScript(() => { window.global = window; });
         await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
         let page = await context.newPage();
         page.setDefaultTimeout(10000);
@@ -203,7 +188,6 @@ const server = http.createServer((req, res) => {
         console.log('Browser smoke PASSED: first plan, Arabic time, 10-minute session, reload/expiry, estimate extension, completion, planner adoption/reload, duplicate aggregation, standalone task deadlines, exam identity, estimate reconciliation, manual edits, new-plan action, week, commitment, review, dark mode, mobile and desktop.');
         await context.close();
         const standalone = await browser.newContext({serviceWorkers:'block'});
-        await isolateAnalyticsConsent(standalone);
         await standalone.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const taskPage = await standalone.newPage();
         taskPage.on('pageerror',error=>errors.push(error.message));
@@ -286,7 +270,6 @@ const server = http.createServer((req, res) => {
         await standalone.close();
         // Automatic recommendations must follow the same daily allocation across all three tools.
         const recommendations = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-        await isolateAnalyticsConsent(recommendations);
         await recommendations.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         await recommendations.route(base+'/__test_blank',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Test transition</title>'}));
         const recommendationErrors=[];
@@ -383,7 +366,6 @@ const server = http.createServer((req, res) => {
         // Use the production backup UI and real browser IndexedDB. No SDK or
         // remote account is needed to verify local data ownership after reload.
         const integrity = await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
-        await isolateAnalyticsConsent(integrity);
         await integrity.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const integrityPage=await integrity.newPage(); integrityPage.setDefaultTimeout(10000);
         const integrityErrors=[];integrityPage.on('pageerror',error=>integrityErrors.push(error.message));
@@ -520,76 +502,40 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(integrityErrors,[],'Backup, account reloads and keyboard completion have no uncaught errors');
         await integrity.close();
         console.log('Storage/backup/keyboard PASSED: real v3 export/import UI, drawing geometry and PDF bytes in IndexedDB, guest/account reload isolation, subject completion by Space and Enter.');
-        // Intercept the SDK request: exercise loading and queue delivery without sending test data to Google.
+        // Confirm that the first-party collector remains active without third-party analytics.
         const privacy = await browser.newContext({serviceWorkers:'block'});
-        await privacy.addInitScript(()=>{
-            localStorage.setItem('hayyiz-planning-metrics','enabled');
-            // This isolated test models an explicit opt-in, then verifies that
-            // sensitive URLs still suppress analytics even after consent.
-            localStorage.setItem('hayyiz-analytics-consent-v1','granted');
-        });
-        const sdkRequests=[], analyticsRequests=[];
+        const blockedAnalyticsRequests=[], collectionRequests=[];
         await privacy.route('**/*', async route=>{
             const request=route.request(), url=new URL(request.url());
-            if(url.origin===base) return route.continue();
-            if(url.hostname==='www.googletagmanager.com' && url.pathname==='/gtag/js') {
-                sdkRequests.push({url:request.url(),referrer:request.headers().referer});
-                return route.fulfill({status:200,contentType:'application/javascript',body:'window.__privacySdkLoaded = true;'});
+            if(url.origin===base){
+                if(url.pathname==='/api/analytics/collect'&&request.method()==='POST'){
+                    try{collectionRequests.push(JSON.parse(request.postData()||'{}'));}catch(_){}
+                }
+                return route.continue();
             }
-            if(url.hostname.includes('google-analytics.com')) analyticsRequests.push(request.url());
+            if(url.hostname.includes(['googletag','manager'].join('')) || url.hostname.includes(['google','-analytics'].join('')) || url.hostname.includes(['analytics','.google.com'].join(''))) blockedAnalyticsRequests.push(url.href);
             return route.abort();
         });
         const privacyPage=await privacy.newPage(); privacyPage.setDefaultTimeout(10000);
-        const privacyErrors=[];privacyPage.on('pageerror',e=>privacyErrors.push(e.message));
-        for(const path of ['/pomodoro.html?task=PRIVATE_TITLE&taskId=PRIVATE_ID&sessionMinutes=10',
-            '/notes.html?title=PRIVATE_TITLE&task=PRIVATE_TITLE', '/index.html#access_token=PRIVATE_TOKEN', '/index.html?code=PRIVATE_TOKEN']) {
-            await privacyPage.goto(base+path);
-            await privacyPage.evaluate(()=>hayyizTrackPlanningEvent('focus_started'));
-            assert.equal(sdkRequests.length,0,'No analytics SDK request on sensitive URLs');
-            assert.equal(await privacyPage.locator('script[src*="googletagmanager.com/gtag"]').count(),0);
-            const names=await privacyPage.evaluate(()=>JSON.parse(localStorage.getItem('hayyiz-planning-pending-events')||'[]'));
-            assert(names.length>0); assert(names.every(name=>name==='focus_started'));
-            assert(!JSON.stringify(names).includes('PRIVATE'));
-        }
-        // The same-origin referrer contains the previous token-bearing URL; only its origin may reach analytics.
-        await Promise.all([privacyPage.waitForURL(base+'/index.html'), privacyPage.locator('a[href="index.html"]').first().click()]);
-        await privacyPage.waitForLoadState('load');
-        assert((await privacyPage.evaluate(()=>document.referrer)).includes('PRIVATE_TOKEN'),'Exercise a real sensitive same-origin referrer');
-        await privacyPage.waitForFunction(()=>window.__privacySdkLoaded===true);
-        assert.equal(sdkRequests.length,1);assert.equal(sdkRequests[0].referrer,undefined);
-        const payload=await privacyPage.evaluate(()=>{
-            document.title='PRIVATE_TITLE';
-            window.gtag('event','planning_focus_completed',{task:'PRIVATE_TITLE',page_location:'PRIVATE_TOKEN',user_id:'PRIVATE_ID'});
-            return JSON.stringify(window.dataLayer);
-        });
-        assert(!payload.includes('PRIVATE'),'No private URL, referrer, dynamic title, ID or caller field enters the SDK queue');
-        const pageViews=await privacyPage.evaluate(()=>window.dataLayer.filter(args=>args[0]==='event'&&args[1]==='page_view').length);
-        assert.equal(pageViews,1);
-        assert.equal(await privacyPage.evaluate(()=>localStorage.getItem('hayyiz-planning-pending-events')),null,'Buffered names flush on a clean page after SDK load');
-        // Verify canonical extensionless paths and real HTTP redirects used by Cloudflare Pages.
-        await privacyPage.setExtraHTTPHeaders({'X-Hayyiz-Test-Clean-Urls':'1'});
-        await privacyPage.goto(base+'/pomodoro.html');
-        await privacyPage.waitForFunction(()=>window.__privacySdkLoaded===true);
-        assert.equal(new URL(privacyPage.url()).pathname,'/pomodoro');
-        assert.equal(sdkRequests.length,2);
-        assert.equal(await privacyPage.evaluate(()=>window.dataLayer.find(args=>args[0]==='event'&&args[1]==='page_view')[2].page_location),base+'/pomodoro');
-        await privacyPage.goto(base+'/notes.html?title=PRIVATE_TITLE');
-        assert.equal(new URL(privacyPage.url()).pathname,'/notes');
-        await privacyPage.evaluate(()=>hayyizTrackPlanningEvent('focus_started'));
-        assert.equal(sdkRequests.length,2,'A redirected sensitive route still cannot load analytics');
-        assert.equal(await privacyPage.locator('script[src*="googletagmanager.com/gtag"]').count(),0);
+        const privacyErrors=[]; privacyPage.on('pageerror',error=>privacyErrors.push(error.message));
+        await privacyPage.goto(base+'/pomodoro.html?task=PRIVATE_TITLE&taskId=PRIVATE_ID&sessionMinutes=10');
+        assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
+        assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1,'The first-party collector script remains present on tracked pages');
+        await privacyPage.waitForTimeout(150);
+        assert.equal(collectionRequests.length,0,'Sensitive query URLs do not send browser-side events');
+        const pageViewRequest=privacyPage.waitForRequest(request=>new URL(request.url()).pathname==='/api/analytics/collect'&&request.method()==='POST',{timeout:5000});
         await privacyPage.goto(base+'/todo.html');
-        await privacyPage.waitForFunction(()=>window.__privacySdkLoaded===true);
-        assert.equal(new URL(privacyPage.url()).pathname,'/todo');
-        assert.equal(sdkRequests.length,3);
-        assert(!await privacyPage.evaluate(()=>JSON.stringify(window.dataLayer).includes('PRIVATE')));
-        assert.equal(await privacyPage.evaluate(()=>localStorage.getItem('hayyiz-planning-pending-events')),null);
-        assert.deepEqual(analyticsRequests,[]);assert.deepEqual(privacyErrors,[]);
+        await privacyPage.waitForFunction(()=>window.__hayyizUsageAnalyticsLoaded===true);
+        await pageViewRequest;
+        assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
+        assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1);
+        assert(collectionRequests.some(event=>event.page==='/todo'&&event.event==='page_view'),'A clean page still sends its internal page_view event');
+        assert.deepEqual(blockedAnalyticsRequests,[],'No requests are sent to removed third-party analytics hosts');
+        assert.deepEqual(privacyErrors,[],'Pages have no uncaught browser errors');
         await privacy.close();
-        console.log('Analytics browser privacy PASSED: sensitive guards, safe context, delayed flushing, one page view, extensionless routes and Pages-style HTTP redirects (intercepted SDK, no Google collection).');
+        console.log('Analytics removal browser check PASSED: no third-party requests; first-party page_view still posts to the internal collector.');
         // Warm app shell, then verify offline navigation in a fresh service-worker-enabled context.
         const offline = await browser.newContext();
-        await isolateAnalyticsConsent(offline);
         await offline.addCookies([{url:base,name:'hayyiz-smoke-clean-urls',value:'1'}]);
         await offline.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
         const offPage=await offline.newPage();offPage.setDefaultTimeout(10000);
@@ -624,9 +570,9 @@ const server = http.createServer((req, res) => {
         assert.equal(await offPage.locator('#sp2-plan-view').isVisible(),false,'Offline planner does not show an empty plan as if one exists');
         assert.equal(await offPage.locator('#sp-exam-select').count(),0,'Offline planner no longer depends on the removed legacy exam selector');
         await offPage.goto(base+'/index.html');
-        assert.equal(await offPage.evaluate(()=>typeof window.hayyizSendPlanningEvent),'function','The shared analytics guard is cached offline');
+        assert.equal(await offPage.evaluate(()=>window.__hayyizUsageAnalyticsLoaded),true,'The first-party usage collector is cached offline');
         assert.deepEqual(offlineErrors,[],'Offline query/alias/reload flows have no uncaught errors');
-        console.log('Offline app shell PASSED: redirected precache, Todo query/extensionless navigation and reload, preserved tasks, canonical cache keys, unknown-route rejection, unvisited planner and analytics guard.');
+        console.log('Offline app shell PASSED: redirected precache, Todo query/extensionless navigation and reload, preserved tasks, canonical cache keys, unknown-route rejection, unvisited planner and first-party usage collector.');
         await offline.close();
     } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());

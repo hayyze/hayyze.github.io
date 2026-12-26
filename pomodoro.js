@@ -781,7 +781,6 @@ document.addEventListener('DOMContentLoaded', () => {
         let rem = state.remainingSeconds;
         if (rem <= 0) rem = state.totalDuration;
 
-        if (state.mode === 'focus' && state.status === 'idle' && typeof hayyizTrackPlanningEvent === 'function') hayyizTrackPlanningEvent('focus_started');
         if (state.status !== 'paused' || !state.sessionId) {
             state.sessionId = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
             state.startedAt = new Date().toISOString();

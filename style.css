@@ -3503,8 +3503,7 @@ html.theme-dark .notes-dropdowns select {
 .planning-reservations { list-style:none; padding:0; }
 .planning-reservations li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin:.6rem 0; }
 .planning-days { display:flex; flex-wrap:wrap; gap:.75rem; border:1px solid var(--color-border); padding:.75rem; margin:.75rem 0; }
-.planning-days label, .planning-metrics { display:flex; align-items:center; gap:.4rem; }
-.planning-metrics { margin-top:1rem; font-size:.85rem; }
+.planning-days label { display:flex; align-items:center; gap:.4rem; }
 .planning-setup { padding:1rem; margin-bottom:1rem; }
 @media (max-width:480px) { .planning-inline > .btn { width:100%; } .planning-settings form > .btn { margin:.4rem 0; } }
 

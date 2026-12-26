@@ -139,15 +139,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             e.preventDefault();
             if (hayyizSaveDayReview(select.value)) status.textContent = 'حُفظت مراجعتك وأُعيد تقييم الخطط. يمكنك تعديل وقت الغد من إعدادات الأسبوع.';
         });
-        const metricsLabel = node('label', '', 'planning-metrics');
-        const metrics = node('input'); metrics.type = 'checkbox'; metrics.checked = hayyizStorage.getItem('hayyiz-planning-metrics') === 'enabled';
-        metrics.addEventListener('change', () => {
-            hayyizStorage.setItem('hayyiz-planning-metrics', metrics.checked ? 'enabled' : 'disabled');
-            if (!metrics.checked) hayyizStorage.removeItem('hayyiz-planning-pending-events');
-            else hayyizFlushPlanningEvents();
-        });
-        metricsLabel.append(metrics, document.createTextNode('أسمح بقياس خطوات الاستخدام لتحسين التخطيط، دون إرسال محتوى المهام أو الملاحظات.'));
-        form.appendChild(metricsLabel); details.appendChild(form); host.appendChild(details);
+        details.appendChild(form); host.appendChild(details);
     }
     function renderSetup() {
         document.getElementById('student-quick-setup')?.remove();
@@ -180,7 +172,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             // action and remaining-time controls are visible in the new-user flow.
             const dayDashboard = document.querySelector('.home-daily-details');
             if (dayDashboard) dayDashboard.open = true;
-            hayyizTrackPlanningEvent('first_plan'); hayyizNotifyPlanningChanged();
+hayyizNotifyPlanningChanged();
             const feedback = document.getElementById('planning-feedback');
             if (feedback) feedback.textContent = 'خطتك جاهزة. ابدأ المهمة من زر جلسة التركيز.';
         });
