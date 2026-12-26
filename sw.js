@@ -168,6 +168,11 @@ self.addEventListener('fetch', (event) => {
 
   const request = event.request;
   const url = new URL(request.url);
+  // Private dashboard documents and analytics API responses are network-only.
+  // Keep both Pages route forms out of precache/runtime cache paths.
+  const pathname = url.pathname.replace(/\/$/, '') || '/';
+  if (pathname === '/analytics-dashboard' || pathname === '/analytics-dashboard.html' ||
+      pathname.startsWith('/api/analytics/')) return;
   // Remote auth/data endpoints must keep their normal network semantics.
   if (url.origin !== APP_BASE.origin) return;
   const documentKey = request.destination === 'document' ? htmlCacheKey(request) : null;
