@@ -12,7 +12,7 @@ for(const file of pages){
 for(const file of trackedPages)assert.match(fs.readFileSync(file,'utf8'),/usage-analytics\.js/,file+' keeps the first-party collector loaded');
 for(const file of ['assistant.html','subject.html','workspaces.html']){
  const html=fs.readFileSync(file,'utf8');
- assert.match(html,/<script\\b[^>]*src=["']usage-analytics\\.js["'][^>]*defer/i,file+' loads the first-party collector deferred');
+ assert.match(html,/<script\b[^>]*src=["']usage-analytics\.js["'][^>]*defer/i,file+' loads the first-party collector deferred');
  const csp=html.match(/<meta\\s+http-equiv=["']Content-Security-Policy["']\\s+content=["']([\\s\\S]*?)["']\\s*\\/?>/i)?.[1]||'';
  assert.match(csp,/script-src(?:-elem)?[^;]*'self'/i,file+' CSP permits the same-origin analytics script');
  assert.match(csp,/connect-src[^;]*'self'/i,file+' CSP permits the same-origin collection endpoint');
