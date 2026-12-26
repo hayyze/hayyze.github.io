@@ -34,6 +34,20 @@ function run(options={}){
  d.advance(10);d.tick();d.advance(7);d.document.visibilityState='hidden';d.documentListeners.visibilitychange();
  events=d.events();assert.equal(events[2].duration_seconds,17,'The remainder is sent when the page becomes hidden');
  const dynamic=run();dynamic.location.search='?task=private';dynamic.advance(60);dynamic.tick();assert.equal(dynamic.events().length,1,'Adding sensitive query data after load suppresses later events');
+ const subject=run({url:'https://hayyze.pages.dev/subject.html?id=123'});
+ assert.deepEqual(subject.events()[0],{page:'/subject',event:'page_view'},'Subject query parameters are allowed but only the normalized page and event are sent');
+ assert.equal(subject.requests[0].url,'/api/analytics/collect','Subject analytics uses only the first-party collector endpoint');
+ assert.equal(Object.keys(subject.events()[0]).sort().join(','),'event,page','No subject ID or other URL parameter is included in page_view');
+ for(let i=0;i<4;i++){subject.advance(15);subject.tick()}
+ assert.deepEqual(subject.events()[1],{page:'/subject',event:'page_time',duration_seconds:60},'Subject page_time contains only normalized page and duration');
+ const subjectHash=run({url:'https://hayyze.pages.dev/subject.html?id=123#private'});
+ assert.equal(subjectHash.events().length,0,'Subject hash fragments remain excluded');
+ for(const path of ['assistant.html','workspaces.html']){
+  for(const suffix of ['?private=1','#private']){
+   const blocked=run({url:'https://hayyze.pages.dev/'+path+suffix});
+   assert.equal(blocked.events().length,0,path+' remains excluded when the URL contains '+suffix);
+  }
+ }
  const closing=run();closing.advance(23);closing.fireWindow('pagehide');
  const closeEvents=closing.events();assert.equal(closeEvents[1].duration_seconds,15,'A delayed pagehide tick is capped at 15 seconds');
  for(const request of d.requests.concat(closing.requests)){
@@ -68,7 +82,7 @@ function run(options={}){
  restored.fireWindow('pageshow',{persisted:true});
  assert.equal(restored.intervals.size,initialTimerCount,'A second pageshow can restart the interval again');
 
- for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'}]){
+ for(const options of [{dnt:'1'},{gpc:true},{url:'https://hayyze.pages.dev/login.html'},{url:'https://hayyze.pages.dev/forgot-password.html'},{url:'https://hayyze.pages.dev/reset-password.html'},{url:'https://user:pass@hayyze.pages.dev/pomodoro.html'},{url:'https://hayyze.pages.dev/pomodoro.html?task=secret'},{url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'},{url:'https://hayyze.pages.dev/subject.html?id=123',dnt:'1'},{url:'https://hayyze.pages.dev/subject.html?id=123',gpc:true}]){
   const blocked=run(options);assert.equal(blocked.events().length,0,'No event is sent for DNT/GPC or a sensitive URL');
  }
 

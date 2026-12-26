@@ -10,10 +10,10 @@ for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.sli
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
 const currentUrl=new URL(location.href);
-if(!pages.has(page)||currentUrl.search||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
+if(!pages.has(page)||(currentUrl.search&&page!=='/subject')||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
 function send(event,seconds){
  const activeUrl=new URL(location.href);
- if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||activeUrl.search||activeUrl.hash||activeUrl.username||activeUrl.password)return;
+ if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||(activeUrl.search&&page!=='/subject')||activeUrl.hash||activeUrl.username||activeUrl.password)return;
  const data={page,event};
  if(event==='page_time')data.duration_seconds=seconds;
  const body=JSON.stringify(data);

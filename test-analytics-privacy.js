@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const pages=fs.readdirSync('.').filter(name=>name.endsWith('.html'));
-const trackedPages=['contact.html','blog.html','game.html','blog-2.html','gpa.html','blog-5.html','about.html','blog-4.html','blog-8.html','todo.html','blog-7.html','index.html','habits.html','blog-1.html','blog-6.html','blog-3.html','founder.html','blog-9.html','blog-11.html','notes.html','blog-12.html','blog-10.html','blog-16.html','draw.html','pomodoro.html','blog-14.html','weighted.html','blog-13.html','privacy.html','blog-15.html','secondary.html','university.html','cumulative.html','calculator.html','intermediate.html','study-planner.html','first-secondary.html','required-score.html','third-secondary.html','second-secondary.html','third-intermediate.html','first-intermediate.html','second-intermediate.html'];
+const trackedPages=['contact.html','blog.html','game.html','blog-2.html','gpa.html','blog-5.html','about.html','blog-4.html','blog-8.html','todo.html','blog-7.html','index.html','habits.html','blog-1.html','blog-6.html','blog-3.html','founder.html','blog-9.html','blog-11.html','notes.html','blog-12.html','blog-10.html','blog-16.html','draw.html','pomodoro.html','blog-14.html','weighted.html','blog-13.html','privacy.html','blog-15.html','secondary.html','university.html','cumulative.html','calculator.html','intermediate.html','study-planner.html','first-secondary.html','required-score.html','third-secondary.html','second-secondary.html','third-intermediate.html','first-intermediate.html','second-intermediate.html','assistant.html','subject.html','workspaces.html'];
 const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googletag','manager'].join(''),['analytics','.google.com'].join('')];
 assert.equal(fs.existsSync('analytics.js'),false,'The former third-party analytics loader is deleted');
 for(const file of pages){
@@ -10,9 +10,16 @@ for(const file of pages){
  for(const token of forbidden)assert.equal(html.toLowerCase().includes(token),false,file+' must not contain third-party analytics references');
 }
 for(const file of trackedPages)assert.match(fs.readFileSync(file,'utf8'),/usage-analytics\.js/,file+' keeps the first-party collector loaded');
+for(const file of ['assistant.html','subject.html','workspaces.html']){
+ const html=fs.readFileSync(file,'utf8');
+ assert.match(html,/<script\b[^>]*src=["']usage-analytics\.js["'][^>]*defer/i,file+' loads the first-party collector deferred');
+ const csp=html.match(/<meta\s+http-equiv=["']Content-Security-Policy["']\s+content=["']([\s\S]*?)["']\s*\/?>/i)?.[1]||'';
+ assert.match(csp,/script-src(?:-elem)?[^;]*'self'/i,file+' CSP permits the same-origin analytics script');
+ assert.match(csp,/connect-src[^;]*'self'/i,file+' CSP permits the same-origin collection endpoint');
+}
 const sw=fs.readFileSync('sw.js','utf8');
 assert.doesNotMatch(sw,/['"]\.\/analytics\.js['"]/i,'The service worker no longer precaches the removed script');
-assert.match(sw,/heez-v1\.11\.23/,'The service-worker cache version is advanced');
+assert.match(sw,/heez-v1\.11\.24/,'The service-worker cache version is advanced');
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.doesNotMatch(privacy,/Google Analytics|hayyiz-analytics-consent-v1|hayyiz-analytics-preferences/);
 assert.match(privacy,/server_view/);

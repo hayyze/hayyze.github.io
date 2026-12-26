@@ -530,6 +530,12 @@ const server = http.createServer((req, res) => {
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
         assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1);
         assert(collectionRequests.some(event=>event.page==='/todo'&&event.event==='page_view'),'A clean page still sends its internal page_view event');
+        collectionRequests.length=0;
+        const subjectViewRequest=privacyPage.waitForRequest(request=>new URL(request.url()).pathname==='/api/analytics/collect'&&request.method()==='POST',{timeout:5000});
+        await privacyPage.goto(base+'/subject.html?id=123');
+        await subjectViewRequest;
+        assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1,'Subject page loads the first-party collector');
+        assert.deepEqual(collectionRequests,[{page:'/subject',event:'page_view'}],'Subject query route sends only the normalized page and event, never its ID');
         assert.deepEqual(blockedAnalyticsRequests,[],'No requests are sent to removed third-party analytics hosts');
         assert.deepEqual(privacyErrors,[],'Pages have no uncaught browser errors');
         await privacy.close();
