@@ -2531,8 +2531,8 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         imageShareBtn.textContent = "جارٍ تجهيز الصورة...";
         try {
           const blob = await window.hayyizGenerateGpaShareImage(imageData);
-          const file = new File([blob], "hayyiz-gpa-result.png", { type: "image/png" });
-          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          const file = typeof File !== "undefined" ? new File([blob], "hayyiz-gpa-result.png", { type: "image/png" }) : null;
+          if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: "نتيجتي الدراسية — حيز" });
           } else {
             downloadGpaShareImage(blob);
