@@ -6,7 +6,7 @@ const forbidden=[['gt','ag'].join(''),['google','-analytics'].join(''),['googlet
 assert.equal(fs.existsSync('analytics.js'),false,'The former third-party analytics loader is deleted');
 for(const file of pages){
  const html=fs.readFileSync(file,'utf8');
- assert.doesNotMatch(html,/<script\b[^>]*\bsrc=["'](?:\.\/)?analytics\.js(?:[?#]["'])/i,file+' must not load the removed analytics entry point');
+ assert.doesNotMatch(html,/<script\b[^>]*\bsrc=["'](?:\.\/)?analytics\.js["']/i,file+' must not load the removed analytics entry point');
  for(const token of forbidden)assert.equal(html.toLowerCase().includes(token),false,file+' must not contain third-party analytics references');
 }
 for(const file of trackedPages)assert.match(fs.readFileSync(file,'utf8'),/usage-analytics\.js/,file+' keeps the first-party collector loaded');
