@@ -20,7 +20,7 @@
 3. في Authentication → URL Configuration، اجعل Site URL هو `https://hayyze.pages.dev`.
 4. أضف إلى Redirect URLs: `https://hayyze.pages.dev/**`.
 5. عند اختبار معاينات Cloudflare، أضف نمط معاينات موثوقًا ومحددًا فقط، مثل `https://<branch>.<project>.pages.dev/**`، ولا تستخدم wildcard واسعًا غير ضروري.
-6. طبّق ترحيل قاعدة البيانات `20261227090000_hayyiz_auth_consents.sql` قبل تفعيل الزر للمستخدمين.
+6. طبّق ترحيل قاعدة البيانات `20261227123157_hayyiz_auth_consents.sql` قبل تفعيل الزر للمستخدمين.
 
 ## 3. التحقق قبل الإطلاق
 
