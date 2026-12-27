@@ -49,6 +49,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const themeToggle = document.getElementById('theme-toggle');
     const menuToggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
+    // توحيد القائمة الرئيسية عبر صفحات حيز دون تغيير منطق الأدوات.
+    if (navLinks) {
+        const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        const allToolPages = ['study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','draw.html'];
+        const link = (href, label) => {
+            const active = currentPage === href;
+            return '<a href="' + href + '" class="nav-btn' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
+        };
+        const toolLink = (href, label) => '<a href="' + href + '" class="dropdown-item' + (currentPage === href ? ' active' : '') + '">' + label + '</a>';
+        navLinks.innerHTML = [
+            link('index.html', 'الرئيسية'),
+            link('gpa.html', 'حاسبة المعدل'),
+            link('todo.html', 'المهام'),
+            link('pomodoro.html', 'المؤقت'),
+            '<div class="nav-dropdown' + (allToolPages.includes(currentPage) ? ' active' : '') + '">' +
+                '<button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">كل الأدوات</button>' +
+                '<div class="nav-dropdown-menu">' +
+                    toolLink('study-planner.html', 'منظّم المذاكرة') +
+                    toolLink('workspaces.html', 'المساحات المتزامنة') +
+                    toolLink('subject.html', 'المواد الدراسية') +
+                    toolLink('notes.html', 'الملاحظات والرسم') +
+                    toolLink('habits.html', 'العادات') +
+                    toolLink('calculator.html', 'تقويم الطالب') +
+                    toolLink('game.html', 'لعبة الحروف') +
+                    toolLink('draw.html', 'مساحة الرسم') +
+                '</div>' +
+            '</div>',
+            link('assistant.html', 'المساعد'),
+            link('blog.html', 'المدونة'),
+            link('about.html', 'عن حيز')
+        ].join('');
+    }
 
     // الثيم
     const savedTheme = hayyizStorage.getItem('hayyiz-theme') || 'light';
