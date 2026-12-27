@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentPage = hayyizNormalizePagePath(window.location.pathname);
         const toolGroups = [
             {
-                label: 'تنظيم المذاكرة',
+                label: 'تنظيم المذاكرة والوقت',
                 pages: [
                     ['todo.html', 'المهام'],
                     ['pomodoro.html', 'المؤقت'],
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ]
             },
             {
-                label: 'الدراسة والدرجات',
+                label: 'المواد والدرجات والتقويم',
                 pages: [
                     ['gpa.html', 'حاسبة المعدل'],
                     ['calculator.html', 'تقويم الطالب'],
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ]
             },
             {
-                label: 'أدوات إضافية',
+                label: 'المساعد والمساحات والألعاب',
                 pages: [
                     ['workspaces.html', 'المساحات المشتركة'],
                     ['assistant.html', 'المساعد'],
