@@ -68,6 +68,8 @@ assert.match(supabase, /\.eq\('terms_version', '2026-12-03'\)/, 'Client consent 
 assert.match(supabase, /\.eq\('privacy_notice_version', '2026-12-27'\)/, 'Client consent check requires the current privacy notice version');
 assert.match(supabase, /\.eq\('age_confirmed_18', true\)/, 'Client consent check requires a positive age declaration');
 assert.match(authConsentMigration, /c\.privacy_notice_version = '2026-12-27'/, 'Database consent gates require the current privacy notice version');
+assert.equal((authConsentMigration.match(/c\.privacy_notice_version = '2026-12-27'/g) || []).length, 5,
+    'All five database consent gates require the current privacy notice version');
 const consentMigrationTest = read('scripts/test-auth-consent-migration.sql');
 assert.match(consentMigrationTest, /old_consent_user/, 'Migration test includes an account with historical consent');
 assert.match(consentMigrationTest, /privacy_notice_version', '2026-12-03'/, 'Migration test preserves the historical privacy version');
