@@ -955,7 +955,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 if (typeof window !== 'undefined' && window.location &&
                     !/\/auth-consent(?:\.html)?$/.test(window.location.pathname) &&
                     typeof window.location.assign === 'function') {
-                    window.location.assign('auth-consent.html?mode=existing');
+                    window.location.assign('/auth-consent.html?mode=existing');
                 }
                 return false;
             } catch (error) {
