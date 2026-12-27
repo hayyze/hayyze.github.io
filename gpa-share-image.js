@@ -106,7 +106,7 @@
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.primary;
     ctx.font = "700 112px Cairo, sans-serif";
-    ctx.fillText(formatGrade(data.gpa), width / 2, 445);
+    ctx.fillText(data.scoreText || formatGrade(data.gpa), width / 2, 445);
     ctx.fillStyle = COLORS.accent;
     ctx.font = "600 27px Cairo, sans-serif";
     ctx.fillText(data.resultLabel || "المعدل الموزون", width / 2, 500);
@@ -117,7 +117,7 @@
     ctx.textAlign = "right";
     ctx.fillStyle = COLORS.primary;
     ctx.font = "700 31px Cairo, sans-serif";
-    ctx.fillText("تفاصيل المواد والدرجات", width - padding, 620);
+    ctx.fillText(data.detailsTitle || "تفاصيل المواد والدرجات", width - padding, 620);
 
     subjects.forEach(function (subject, index) {
       const column = index % columns;
