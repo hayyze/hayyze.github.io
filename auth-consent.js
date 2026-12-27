@@ -21,8 +21,6 @@
     if (existingSessionMode) {
         document.getElementById('auth-consent-title').textContent = 'أكمل الموافقة لاستخدام حسابك';
         submitButton.textContent = 'تأكيد ومتابعة';
-        const googleMark = submitButton.querySelector('.auth-google-mark');
-        if (googleMark) googleMark.hidden = true;
         if (signOutButton) signOutButton.hidden = false;
     }
 
