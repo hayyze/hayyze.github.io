@@ -175,22 +175,30 @@ async function hayyizRecordPendingGoogleConsent(client, user) {
         throw new Error('إقرار العمر أو إصدار الموافقات غير صالح.');
     }
 
-    const { error } = await client.from('hayyiz_auth_consents').insert({
-        user_id: user.id,
-        age_confirmed_18: true,
-        terms_version: consent.termsVersion,
-        privacy_notice_version: consent.privacyVersion,
-        auth_method: 'google'
+    const { error } = await client.rpc('record_hayyiz_auth_consent', {
+        p_terms_version: consent.termsVersion,
+        p_privacy_notice_version: consent.privacyVersion
     });
-
-    // A duplicate means this account already has a record for these exact policy versions.
-    if (error && error.code !== '23505') throw error;
+    if (error) throw error;
 
     try { sessionStorage.removeItem(HAYYIZ_PENDING_GOOGLE_CONSENT_KEY); } catch (_) {}
     return true;
 }
 
+async function hayyizHasAccountConsent(user) {
+    if (!user || !user.id) return false;
+    const client = await ensureSupabaseLoaded();
+    const { data, error } = await client
+        .from('hayyiz_auth_consents')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .limit(1);
+    if (error) throw error;
+    return Array.isArray(data) && data.length > 0;
+}
+
 if (typeof window !== 'undefined') {
     window.hayyizHasPendingGoogleConsent = hayyizHasPendingGoogleConsent;
     window.hayyizRecordPendingGoogleConsent = hayyizRecordPendingGoogleConsent;
+    window.hayyizHasAccountConsent = hayyizHasAccountConsent;
 }
