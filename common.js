@@ -62,49 +62,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const themeToggle = document.getElementById('theme-toggle');
     const menuToggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
-    // توحيد القائمة الرئيسية عبر صفحات حيز دون تغيير منطق الأدوات.
+    // القائمة الرئيسية: قائمتان فقط، مع إبقاء الشعار وأزرار الحساب والثيم خارجها.
     if (navLinks) {
         const currentPage = hayyizNormalizePagePath(window.location.pathname);
-        const allToolPages = ['study-planner','workspaces','subject','notes','habits','calculator','game'];
-        const link = (href, label) => {
-            const active = hayyizIsCurrentPage(window.location.pathname, href);
-            return '<a href="' + href + '" class="nav-btn' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
-        };
-        const toolLink = (href, label) => {
+        const toolPages = [
+            ['gpa.html', 'حاسبة المعدل'],
+            ['todo.html', 'المهام'],
+            ['pomodoro.html', 'المؤقت'],
+            ['study-planner.html', 'منظّم المذاكرة'],
+            ['notes.html', 'الملاحظات'],
+            ['calculator.html', 'تقويم الطالب'],
+            ['subject.html', 'المواد الدراسية'],
+            ['habits.html', 'العادات'],
+            ['workspaces.html', 'المساحات المشتركة'],
+            ['assistant.html', 'المساعد'],
+            ['game.html', 'لعبة الحروف']
+        ];
+        const morePages = [
+            ['about.html', 'عن حيز'],
+            ['blog.html', 'المدونة'],
+            ['contact.html', 'التواصل']
+        ];
+        const item = ([href, label]) => {
             const active = currentPage === hayyizNormalizePagePath(href);
-            return '<a href="' + href + '" class="dropdown-item' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
+            return '<a href="' + href + '" class="dropdown-item' + (active ? ' active' : '') + '"' +
+                (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
         };
-        const aboutPages = ['about.html','contact.html','privacy.html','terms.html'];
-        navLinks.innerHTML = [
-            link('index.html', 'الرئيسية'),
-            link('gpa.html', 'حاسبة المعدل'),
-            link('todo.html', 'المهام'),
-            link('pomodoro.html', 'المؤقت'),
-            '<div class="nav-dropdown' + (allToolPages.includes(currentPage) ? ' active' : '') + '">' +
-                '<button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">كل الأدوات</button>' +
-                '<div class="nav-dropdown-menu">' +
-                    toolLink('study-planner.html', 'منظّم المذاكرة') +
-                    toolLink('workspaces.html', 'المساحات المتزامنة') +
-                    toolLink('subject.html', 'المواد الدراسية') +
-                    toolLink('notes.html', 'الملاحظات') +
-                    toolLink('habits.html', 'العادات') +
-                    toolLink('calculator.html', 'تقويم الطالب') +
-                    toolLink('game.html', 'لعبة الحروف') +
-                '</div>' +
-            '</div>',
-            link('assistant.html', 'المساعد'),
-            link('blog.html', 'المدونة'),
-            '<div class="nav-dropdown' + (aboutPages.some(page => hayyizNormalizePagePath(page) === currentPage) ? ' active' : '') + '">' +
-                '<button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">عن حيز</button>' +
-                '<div class="nav-dropdown-menu">' +
-                    toolLink('about.html', 'عن حيز') +
-                    '<a href="about.html#hayyiz-backup-section" class="dropdown-item">النسخ الاحتياطي والاستعادة</a>' +
-                    toolLink('contact.html', 'تواصل معنا') +
-                    toolLink('privacy.html', 'سياسة الخصوصية') +
-                    toolLink('terms.html', 'شروط الاستخدام') +
-                '</div>' +
-            '</div>'
-        ].join('');
+        const dropdown = (label, items, active) =>
+            '<div class="nav-dropdown' + (active ? ' active' : '') + '">' +
+                '<button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">' + label + '</button>' +
+                '<div class="nav-dropdown-menu">' + items.map(item).join('') + '</div>' +
+            '</div>';
+        const activeTools = toolPages.some(([href]) => currentPage === hayyizNormalizePagePath(href));
+        const activeMore = morePages.some(([href]) => currentPage === hayyizNormalizePagePath(href));
+        navLinks.innerHTML = dropdown('الأدوات', toolPages, activeTools) +
+            dropdown('المزيد', morePages, activeMore);
     }
 
     // الثيم
@@ -197,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             const isOpen = parentDropdown.classList.contains('open');
             document.querySelectorAll('.nav-dropdown.open').forEach(d => {
-                if (d !== parentDropdown) d.classList.remove('open');
+                if (d !== parentDropdown) { d.classList.remove('open'); const otherToggle = d.querySelector('.nav-dropdown-toggle'); if (otherToggle) otherToggle.setAttribute('aria-expanded', 'false'); }
             });
             parentDropdown.classList.toggle('open', !isOpen);
             toggle.setAttribute('aria-expanded', String(!isOpen));
