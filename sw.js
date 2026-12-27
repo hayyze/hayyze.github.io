@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.27';
+const CACHE_NAME = 'heez-v1.11.28';
 
 const ASSETS = [
   './',
@@ -56,6 +56,8 @@ const ASSETS = [
   './supabase.js',
   './sync.js',
   './auth-ui.js',
+  './auth-consent.css',
+  './auth-consent.js',
   './password-recovery.css',
   './password-recovery-theme.js',
   './password-recovery.js',
