@@ -59,6 +59,21 @@ for (const page of [
   const html = fs.readFileSync("./" + page, "utf8");
   assert.match(html, /<script src="gpa-share-image\.js"><\/script>\s*<script src="gpa\.js"><\/script>/, page + " must load the image module before gpa.js");
 }
+
+assert.match(gpaSource, /ensureShareButtons\(cumResult, cumulative\.toFixed\(2\), "المعدل التراكمي", \{/,
+  "cumulative results must include an image snapshot");
+assert.match(gpaSource, /ensureShareButtons\(scoreCard, shareValue, shareLabel, \{/,
+  "required-score results must include an image snapshot");
+assert.match(gpaSource, /ensureShareButtons\(summary, deltaText, "مقارنة ماذا لو", \{/,
+  "what-if comparisons must include an image snapshot");
+assert.match(gpaSource, /ensureShareButtons\(details, targetShareValue, "تحليل الهدف الأكاديمي", \{/,
+  "reverse target analysis must include an image snapshot");
+for (const page of ["cumulative.html", "required-score.html"]) {
+  const html = fs.readFileSync("./" + page, "utf8");
+  assert.match(html, /<script src="gpa-share-image\.js"><\/script>\s*<script src="gpa\.js"><\/script>/,
+    page + " must load the image module before gpa.js");
+}
+
 const serviceWorker = fs.readFileSync("./sw.js", "utf8");
 assert.match(serviceWorker, /heez-v1\.11\.26/);
 assert.match(serviceWorker, /'\.\/gpa-share-image\.js'/);
@@ -97,6 +112,37 @@ async function run() {
   assert.ok(drawnText.some((text) => text.includes("المسار العام")));
   assert.ok(drawnText.includes("النسبة الموزونة"));
   assert.ok(drawnText.includes("الوزن 2%"));
+  const cumulativeBlob = await window.hayyizGenerateGpaShareImage({
+    imageSubtitle: "نتيجتي في المعدل التراكمي",
+    resultLabel: "المعدل التراكمي للثانوية",
+    resultValue: "94.20",
+    stageLabel: "المعدل التراكمي للمرحلة الثانوية",
+    subjects: [
+      { name: "أول ثانوي", grade: 90, weight: 20 },
+      { name: "ثاني ثانوي", grade: 95, weight: 40 },
+      { name: "ثالث ثانوي", grade: 96, weight: 40 }
+    ],
+    weightSuffix: "%"
+  });
+  assert.equal(cumulativeBlob.type, "image/png");
+  assert.ok(drawnText.includes("المعدل التراكمي للثانوية"));
+  assert.ok(drawnText.includes("أول ثانوي"));
+
+  const requiredBlob = await window.hayyizGenerateGpaShareImage({
+    imageSubtitle: "نتيجتي في حساب الدرجة المطلوبة",
+    resultLabel: "الدرجة المطلوبة",
+    resultValue: "92.50",
+    stageLabel: "الموزونة المستهدفة: 90%",
+    detailsTitle: "درجات وأوزان مكونات القبول",
+    summaryRows: [
+      { label: "الثانوية العامة", value: "98.00", meta: "الوزن 30% · الحد الأعلى 100" },
+      { label: "القدرات العامة", value: "92.50", meta: "الوزن 30% · الحد الأعلى 100" }
+    ]
+  });
+  assert.equal(requiredBlob.type, "image/png");
+  assert.ok(drawnText.includes("درجات وأوزان مكونات القبول"));
+  assert.ok(drawnText.includes("القدرات العامة"));
+
   console.log("GPA share image tests passed.");
 }
 

@@ -1103,13 +1103,36 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         scoreCard.appendChild(warnBox);
       }
 
-      if (res.rangeStatus === "too_low") {
-        ensureShareButtons(scoreCard, "الهدف متحقق بالفعل", `نتيجة القبول للموزونة المستهدفة (${res.targetWeighted}%)`);
-      } else if (res.rangeStatus === "too_high") {
-        ensureShareButtons(scoreCard, `أقصى موزونة ممكنة: ${res.maxPossibleWeighted.toFixed(2)}%`, `حاسبة الدرجة المطلوبة`);
-      } else {
-        ensureShareButtons(scoreCard, res.requiredScore.toFixed(2), res.equalAssumption ? `الدرجة المطلوبة في كل من اختباري القدرات والتحصيلي` : `الدرجة المطلوبة في ${res.targetTypeName}`);
-      }
+      const shareValue = res.rangeStatus === "too_low"
+        ? "الهدف متحقق بالفعل"
+        : res.rangeStatus === "too_high"
+          ? `أقصى موزونة ممكنة: ${res.maxPossibleWeighted.toFixed(2)}%`
+          : res.requiredScore.toFixed(2);
+      const shareLabel = res.rangeStatus === "too_low"
+        ? `نتيجة القبول للموزونة المستهدفة (${res.targetWeighted}%)`
+        : res.rangeStatus === "too_high"
+          ? "حاسبة الدرجة المطلوبة"
+          : res.equalAssumption
+            ? "الدرجة المطلوبة في كل من اختباري القدرات والتحصيلي"
+            : `الدرجة المطلوبة في ${res.targetTypeName}`;
+      ensureShareButtons(scoreCard, shareValue, shareLabel, {
+        imageSubtitle: "نتيجتي في حساب الدرجة المطلوبة",
+        resultLabel: res.rangeStatus === "too_low"
+          ? "حالة الهدف"
+          : res.rangeStatus === "too_high"
+            ? "أقصى موزونة ممكنة"
+            : "الدرجة المطلوبة",
+        resultValue: shareValue,
+        stageLabel: `الموزونة المستهدفة: ${res.targetWeighted}%`,
+        detailsTitle: "درجات وأوزان مكونات القبول",
+        summaryRows: res.components.map((component, index) => ({
+          label: component.name,
+          value: index === res.targetIndex
+            ? (res.rangeStatus === "too_low" ? "لا تحتاج درجة إضافية" : res.requiredScore.toFixed(2))
+            : (Number.isFinite(component.score) ? component.score.toFixed(2) : "لم تُدخل"),
+          meta: `الوزن ${component.weight}% · الحد الأعلى ${component.maxScore}`
+        }))
+      });
       box.appendChild(scoreCard);
 
       // قسم الخطوات والمعادلة
@@ -1377,7 +1400,18 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       const cumulative = y1 * 0.20 + y2 * 0.40 + y3 * 0.40;
       cumScore.textContent = cumulative.toFixed(2);
       cumResult.classList.remove("hidden");
-      ensureShareButtons(cumResult, cumulative.toFixed(2), "المعدل التراكمي");
+      ensureShareButtons(cumResult, cumulative.toFixed(2), "المعدل التراكمي", {
+        imageSubtitle: "نتيجتي في المعدل التراكمي",
+        resultLabel: "المعدل التراكمي للثانوية",
+        resultValue: cumulative.toFixed(2),
+        stageLabel: "المعدل التراكمي للمرحلة الثانوية",
+        weightSuffix: "%",
+        subjects: [
+          { name: "أول ثانوي", grade: y1, weight: 20 },
+          { name: "ثاني ثانوي", grade: y2, weight: 40 },
+          { name: "ثالث ثانوي", grade: y3, weight: 40 }
+        ]
+      });
     }
 
     function resetCumulative() {
@@ -2327,6 +2361,35 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       details.appendChild(tryPlanBtn);
     }
 
+    const shareRows = result.recommendedGrades && result.recommendedGrades.length
+      ? result.recommendedGrades.map((grade) => ({
+          label: grade.name,
+          value: grade.requiredGrade.toFixed(2),
+          meta: `الحالي ${grade.currentGrade.toFixed(2)} · الوزن ${grade.weight}%`
+        }))
+      : list.filter((subject) => subject.grade !== null && subject.grade !== undefined && !isNaN(subject.grade))
+          .map((subject) => ({
+            label: subject.name,
+            value: Number(subject.grade).toFixed(2),
+            meta: `الوزن ${subject.weight}`
+          }));
+    if (result.status === "impossible" && result.maxPossibleGpa !== undefined) {
+      shareRows.unshift({ label: "أقصى معدل ممكن", value: result.maxPossibleGpa.toFixed(2) });
+    }
+    const targetShareValue = result.status === "achieved"
+      ? "الهدف محقق"
+      : result.status === "impossible"
+        ? "الهدف غير ممكن"
+        : result.verifiedGpa.toFixed(2);
+    ensureShareButtons(details, targetShareValue, "تحليل الهدف الأكاديمي", {
+      imageSubtitle: "تحليل الوصول إلى المعدل المستهدف",
+      resultLabel: "نتيجة تحليل الهدف",
+      resultValue: targetShareValue,
+      stageLabel: `الحالي ${realGpa.toFixed(2)}% · المستهدف ${targetGpa.toFixed(2)}%`,
+      detailsTitle: "ملخص درجات المواد",
+      summaryRows: shareRows
+    });
+
     renderSubjectImpactsSection(details, list);
     container.appendChild(details);
     return result;
@@ -2504,6 +2567,18 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       '<div><div class="gpa-score" style="font-size:1.6rem;">' + deltaText + '</div>' +
       '<div class="gpa-label">التغيير</div></div>' +
       '</div>';
+    ensureShareButtons(summary, deltaText, "مقارنة ماذا لو", {
+      imageSubtitle: "مقارنة المعدل الحالي بالسيناريو الافتراضي",
+      resultLabel: "معدل ماذا لو؟",
+      resultValue: hypoGpa.toFixed(2),
+      stageLabel: "مقارنة المعدل",
+      detailsTitle: "ملخص السيناريو",
+      summaryRows: [
+        { label: "المعدل الحالي", value: realGpa.toFixed(2) },
+        { label: "معدل ماذا لو؟", value: hypoGpa.toFixed(2) },
+        { label: "التغيير", value: deltaText }
+      ]
+    });
   }
 
   // ===== مشاركة النتائج =====
@@ -2519,7 +2594,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     wrap.className = "share-result-wrap";
     wrap.style.cssText = "margin-top:1.25rem; display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;";
 
-    const pageUrl = window.location.href;
+    const pageUrl = window.location && window.location.href ? window.location.href : "";
     const text = `حسبت ${label} في منصة حيز وكانت النتيجة ${scoreValue} 🎯\n\nجرب حاسبة المعدل من هنا: ${pageUrl}`;
 
     const hasImage = imageData && typeof window.hayyizGenerateGpaShareImage === "function";
