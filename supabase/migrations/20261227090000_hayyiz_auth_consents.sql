@@ -165,10 +165,16 @@ BEGIN
                  USING (EXISTS (
                      SELECT 1 FROM public.hayyiz_auth_consents c
                      WHERE c.user_id = (SELECT auth.uid())
+                       AND c.age_confirmed_18 IS TRUE
+                       AND c.terms_version = '2026-12-03'
+                       AND c.privacy_notice_version = '2026-12-27'
                  ))
                  WITH CHECK (EXISTS (
                      SELECT 1 FROM public.hayyiz_auth_consents c
                      WHERE c.user_id = (SELECT auth.uid())
+                       AND c.age_confirmed_18 IS TRUE
+                       AND c.terms_version = '2026-12-03'
+                       AND c.privacy_notice_version = '2026-12-27'
                  ))',
                 'Require account legal consent',
                 v_table
@@ -191,6 +197,9 @@ DECLARE
 BEGIN
     IF v_user_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents c WHERE c.user_id = v_user_id
+          AND c.age_confirmed_18 IS TRUE
+          AND c.terms_version = '2026-12-03'
+          AND c.privacy_notice_version = '2026-12-27'
     ) THEN
         RAISE EXCEPTION 'Account age and policy consent is required.'
             USING ERRCODE = '42501';
@@ -268,6 +277,9 @@ AS $function$
       AND EXISTS (
           SELECT 1 FROM public.hayyiz_auth_consents c
           WHERE c.user_id = (SELECT auth.uid())
+                       AND c.age_confirmed_18 IS TRUE
+                       AND c.terms_version = '2026-12-03'
+                       AND c.privacy_notice_version = '2026-12-27'
       )
     ORDER BY wi.created_at DESC
     LIMIT 50;
