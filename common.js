@@ -195,11 +195,9 @@ document.addEventListener('DOMContentLoaded', () => {
             toggle.setAttribute('aria-expanded', String(!isOpen));
         });
 
+        // Enter and Space activate native buttons; only Escape needs custom handling.
         toggle.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggle.click();
-            } else if (e.key === 'Escape') {
+            if (e.key === 'Escape') {
                 parentDropdown.classList.remove('open');
                 toggle.setAttribute('aria-expanded', 'false');
                 toggle.focus();
