@@ -102,8 +102,10 @@ function fixture() {
     assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
     assert.match(nav, /class="nav-home-link[\s\S]*?الصفحة الرئيسية/, 'Navigation has an explicit homepage link');
     assert.equal((nav.match(/label: '(?:تنظيم المذاكرة والوقت|المواد والدرجات والتقويم|المساعد والمساحات والألعاب)'/g) || []).length, 3, 'Tools are divided into three clear groups');
-    assert.match(nav, /<details class="dropdown-group">[\s\S]*?<summary class="dropdown-group-toggle">/, 'Tool groups are collapsed disclosure sections by default');
-    assert.match(nav, /dropdown-group-items/, 'Tool links are nested inside their disclosure section');
+    assert.match(nav, /<section class="dropdown-group">[\s\S]*?<h3 class="dropdown-group-label">/, 'Tool groups render visible headings');
+    assert.match(nav, /dropdown-group-items/, 'Tool links render directly below each group heading');
+    assert.doesNotMatch(nav, /<details|<summary/, 'Tool groups do not use collapsible disclosure controls');
+    assert.match(nav, /group\.pages\.map\(item\)\.join\(''\)/, 'Every group renders its tool links');
     assert.match(nav, /navLinks\.classList\.add\('nav-ready'\)/, 'Navigation is marked ready only after the new markup is rendered');
     assert.match(styles, /#nav-links:not\(\.nav-ready\)\s*\{\s*visibility:\s*hidden/s, 'Static navigation is hidden until the new navigation is ready');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
