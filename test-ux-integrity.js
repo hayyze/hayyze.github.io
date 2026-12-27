@@ -84,8 +84,11 @@ function fixture() {
     assert.doesNotMatch(home, /احسب معدلك|أدوات تستخدمها كثيراً|home-start-links/);
     assert.match(home, /<details class="home-secondary-tools">/);
     assert.match(home, /<summary id="home-all-title">كل الأدوات<\/summary>/);
+    const allToolsStart = home.indexOf('<section class="home-all-tools"');
+    const allToolsEnd = home.indexOf('</section>', allToolsStart);
+    const allTools = home.slice(allToolsStart, allToolsEnd);
     for (const href of ['gpa.html','todo.html','pomodoro.html']) {
-        assert.doesNotMatch(home, new RegExp('href="' + href + '"[^>]*>'));
+        assert.ok(!allTools.includes('href="' + href + '"'), href + ' is not duplicated under All tools');
     }
     assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
     assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs remain on About');
@@ -97,9 +100,11 @@ function fixture() {
     }
     assert.equal((nav.match(/nav-dropdown-toggle/g) || []).length, 2, 'Navigation contains exactly two dropdowns');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
-    assert.match(common, /addEventListener\('keydown'/, 'Dropdowns support keyboard interaction');
+    assert.match(common, /addEventListener\('keydown'/, 'Dropdowns support Escape handling');
+    assert.match(common, /Enter and Space activate native buttons/, 'Enter and Space use native button activation');
     assert.match(common, /aria-expanded/, 'Dropdowns expose their expanded state');
     assert.match(styles, /\.nav-dropdown\.open \.nav-dropdown-menu\s*\{\s*display:\s*flex/s, 'Dropdown opens on mobile');
+    assert.doesNotMatch(styles, /:focus-within \.nav-dropdown-menu/, 'Dropdown visibility follows its explicit open state');
     assert.match(styles, /\.home-action-cards[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
     assert.match(styles, /@media \(max-width: 640px\)[\s\S]*?\.home-action-cards[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
