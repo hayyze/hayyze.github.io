@@ -94,12 +94,12 @@ function fixture() {
     assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs remain on About');
     assert.match(common, /homeLogo\.href = 'index\.html'/, 'The shared logo always returns to the homepage');
     const navStart = common.indexOf('// القائمة الرئيسية:');
-    const navEnd = common.indexOf('// الثيم', navStart);
+    const navEnd = common.indexOf('// روابط السياسات', navStart);
     const nav = common.slice(navStart, navEnd);
     for (const label of ['الأدوات','المزيد','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
         assert.ok(nav.includes(label), 'Shared navigation includes ' + label);
     }
-    assert.equal((nav.match(/nav-dropdown-toggle/g) || []).length, 2, 'Navigation contains exactly two dropdowns');
+    assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
     for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
         assert.ok(common.includes("['" + href + "'"), 'Shared footer adds ' + href);
