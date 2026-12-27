@@ -54,11 +54,9 @@ BEGIN
         RAISE EXCEPTION 'Unsupported legal document version' USING ERRCODE = '22023';
     END IF;
 
-    IF v_app_metadata ->> 'provider' = 'google'
-       OR COALESCE(v_app_metadata -> 'providers', '[]'::jsonb) ? 'google' THEN
+    IF v_app_metadata ->> 'provider' = 'google' THEN
         v_auth_method := 'google';
-    ELSIF v_app_metadata ->> 'provider' = 'email'
-       OR COALESCE(v_app_metadata -> 'providers', '[]'::jsonb) ? 'email' THEN
+    ELSIF v_app_metadata ->> 'provider' = 'email' THEN
         v_auth_method := 'email_password';
     ELSE
         RAISE EXCEPTION 'Unsupported authentication provider' USING ERRCODE = '42501';
