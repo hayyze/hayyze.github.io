@@ -67,7 +67,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Dropdown closes by mouse click');
         await navToggles.nth(0).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
-        assert(await navPage.getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
+        assert(await navPage.locator('#nav-links').getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
         await navToggles.nth(1).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Opening More closes Tools');
         assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'true','More dropdown opens by touch');
