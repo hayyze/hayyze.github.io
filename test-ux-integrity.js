@@ -67,14 +67,24 @@ function fixture() {
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
 
-// Homepage should guide the student to one immediate action without fabricated dashboard content.
+// Homepage must explain the product and expose one clear starting point.
 {
     const home = fs.readFileSync('index.html', 'utf8');
+    const about = fs.readFileSync('about.html', 'utf8');
+    const common = fs.readFileSync('common.js', 'utf8');
     const styles = fs.readFileSync('style.css', 'utf8');
-    assert.match(home, /وش أول شيء عليك اليوم؟/, 'Homepage uses a direct, student-facing prompt');
-    assert.match(home, /href="todo\.html" class="btn btn-primary btn-lg">افتح قائمة المهام/, 'Homepage presents tasks as the primary first action');
-    assert.match(home, /class="home-start-links"/, 'Homepage exposes only the three common tools directly');
-    assert.match(home, /class="home-secondary-tools"/, 'Less common tools stay available in a collapsed section');
-    assert.doesNotMatch(home, /home-plan-preview|home-tool-step|مثال توضيحي/, 'Homepage no longer displays fabricated planner previews or staged steps');
-    assert.match(styles, /\.home-start-links/, 'Homepage quick links have dedicated lightweight styling');
+    assert.match(home, /<h1 class="home-title" id="home-title">كل ما تحتاجه لمذاكرتك في مكان واحد<\/h1>/);
+    assert.match(home, /احسب معدلك، ورتّب مهامك، وذاكر بتركيز\. مجانًا وبدون حساب\./);
+    assert.match(home, /href="gpa\.html" class="btn btn-primary btn-lg">احسب معدلك/);
+    assert.match(home, /href="study-planner\.html" class="home-text-link">رتّب مذاكرتك/);
+    assert.doesNotMatch(home, /home-hero-note|بدون إنشاء حساب/);
+    assert.match(home, /class="home-start-links"/);
+    assert.match(home, /class="home-secondary-tools"/);
+    assert.doesNotMatch(home, /<li><a href="gpa\.html">/);
+    assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
+    assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs move to About');
+    for (const label of ['حاسبة المعدل','المهام','المؤقت','كل الأدوات','المساعد','المدونة','عن حيز']) {
+        assert.ok(common.includes(label), 'Shared navigation includes ' + label);
+    }
+    assert.match(styles, /\.home-start-links/);
 }
