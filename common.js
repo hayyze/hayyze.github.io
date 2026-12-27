@@ -63,6 +63,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuToggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
     // القائمة الرئيسية: قائمتان فقط، مع إبقاء الشعار وأزرار الحساب والثيم خارجها.
+    const homeLogo = document.querySelector('.logo');
+    if (homeLogo) homeLogo.href = 'index.html';
     if (navLinks) {
         const currentPage = hayyizNormalizePagePath(window.location.pathname);
         const toolPages = [
