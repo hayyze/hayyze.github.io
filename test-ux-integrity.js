@@ -65,3 +65,16 @@ function fixture() {
     assert.equal(JSON.parse(s.values.get('hayyiz-notes'))[0].content, 'نص');
     console.log('PASS local quota failure preserves the prior value and sync cursor');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+
+// Homepage should guide the student to one immediate action without fabricated dashboard content.
+{
+    const home = fs.readFileSync('index.html', 'utf8');
+    const styles = fs.readFileSync('style.css', 'utf8');
+    assert.match(home, /وش أول شيء عليك اليوم؟/, 'Homepage uses a direct, student-facing prompt');
+    assert.match(home, /href="todo\.html" class="btn btn-primary btn-lg">افتح قائمة المهام/, 'Homepage presents tasks as the primary first action');
+    assert.match(home, /class="home-start-links"/, 'Homepage exposes only the three common tools directly');
+    assert.match(home, /class="home-secondary-tools"/, 'Less common tools stay available in a collapsed section');
+    assert.doesNotMatch(home, /home-plan-preview|home-tool-step|مثال توضيحي/, 'Homepage no longer displays fabricated planner previews or staged steps');
+    assert.match(styles, /\.home-start-links/, 'Homepage quick links have dedicated lightweight styling');
+}
