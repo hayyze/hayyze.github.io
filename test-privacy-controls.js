@@ -68,6 +68,11 @@ assert.match(supabase, /\.eq\('terms_version', '2026-12-03'\)/, 'Client consent 
 assert.match(supabase, /\.eq\('privacy_notice_version', '2026-12-27'\)/, 'Client consent check requires the current privacy notice version');
 assert.match(supabase, /\.eq\('age_confirmed_18', true\)/, 'Client consent check requires a positive age declaration');
 assert.match(authConsentMigration, /c\.privacy_notice_version = '2026-12-27'/, 'Database consent gates require the current privacy notice version');
+const consentMigrationTest = read('scripts/test-auth-consent-migration.sql');
+assert.match(consentMigrationTest, /old_consent_user/, 'Migration test includes an account with historical consent');
+assert.match(consentMigrationTest, /privacy_notice_version', '2026-12-03'/, 'Migration test preserves the historical privacy version');
+assert.match(consentMigrationTest, /outdated consent must fail/, 'Migration test rejects workspace access with outdated consent');
+assert.match(consentMigrationTest, /Historical consent was incorrectly upgraded/, 'Migration test prevents silently upgrading historical consent');
 assert.match(assistantApi, /privacy_notice_version=eq\.2026-12-27/, 'AI endpoint requires the current privacy notice version');
 assert.match(webPush, /\.eq\("privacy_notice_version", "2026-12-27"\)/, 'Web Push endpoint requires the current privacy notice version');
 assert.match(supabase, /hayyiz_auth_consents/, 'Google consent is persisted in Supabase after authentication');
