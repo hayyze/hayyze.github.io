@@ -175,6 +175,16 @@ async function readBody(req: Request) {
   return value as Record<string, unknown>;
 }
 
+async function userHasAccountConsent(userId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("hayyiz_auth_consents")
+    .select("user_id")
+    .eq("user_id", userId)
+    .limit(1);
+  if (error) throw error;
+  return Array.isArray(data) && data.some((row) => row?.user_id === userId);
+}
+
 async function storeSubscription(deviceHash: string, subscription: PushSubscription, userId: string | null) {
   const endpoint = safeEndpoint(subscription.endpoint);
   if (
@@ -321,6 +331,9 @@ Deno.serve(async (req: Request) => {
         const { data: authData, error: authError } = await admin.auth.getUser(tokenMatch[1]);
         if (authError || !authData.user) return json({ error: "Invalid user session." }, 401, origin);
         userId = authData.user.id;
+        if (!(await userHasAccountConsent(userId))) {
+          return json({ error: "Complete the account age and policy consent first." }, 403, origin);
+        }
       }
       const subscription = body.subscription as PushSubscription;
       if (!subscription || typeof subscription !== "object") {
