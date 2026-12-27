@@ -47,13 +47,30 @@ SELECT set_config('hayyiz_test.owner', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.member', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.other', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.unverified', gen_random_uuid()::text, true);
+SELECT set_config('hayyiz_test.unconsented', gen_random_uuid()::text, true);
 
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 SELECT current_setting('hayyiz_test.' || fixture.name)::uuid, 'authenticated', 'authenticated',
        current_setting('hayyiz_test.' || fixture.name) || '@example.invalid',
        CASE WHEN fixture.name = 'unverified' THEN NULL ELSE now() END,
-       jsonb_build_object('display_name', 'Hayyiz transactional test')
+       jsonb_build_object(
+           'display_name', 'Hayyiz transactional test',
+           'hayyiz_age_confirmed_18', true,
+           'hayyiz_terms_version', '2026-12-03',
+           'hayyiz_privacy_notice_version', '2026-12-03'
+       )
 FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name);
+
+-- This account deliberately omits the age declaration and must not access account services.
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+VALUES (
+    current_setting('hayyiz_test.unconsented')::uuid,
+    'authenticated',
+    'authenticated',
+    current_setting('hayyiz_test.unconsented') || '@example.invalid',
+    now(),
+    jsonb_build_object('display_name', 'Unconsented transactional test')
+);
 
 -- A poisoned legacy profile must neither impersonate a verified email nor hide its owner.
 UPDATE public.profiles
@@ -63,6 +80,25 @@ UPDATE public.profiles SET email = 'stale-' || id::text || '@example.invalid'
 WHERE id = current_setting('hayyiz_test.member')::uuid;
 
 SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.unconsented'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.unconsented'), 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+DO $
+BEGIN
+    BEGIN
+        PERFORM public.create_workspace('unconsented workspace must fail', NULL);
+        RAISE EXCEPTION 'account without an age/policy declaration created a workspace';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO public.sync_items (user_id, tool, item_id, data)
+        VALUES (auth.uid(), 'unconsented-test', 'item', '{}');
+        RAISE EXCEPTION 'account without an age/policy declaration wrote synced data';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END;
+$;
+
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.other'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.other'), 'role', 'authenticated')::text, true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
