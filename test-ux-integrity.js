@@ -102,6 +102,10 @@ function fixture() {
     assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
     assert.match(nav, /class="nav-home-link[\s\S]*?الصفحة الرئيسية/, 'Navigation has an explicit homepage link');
     assert.equal((nav.match(/label: '(?:تنظيم المذاكرة|الدراسة والدرجات|أدوات إضافية)'/g) || []).length, 3, 'Tools are divided into three clear groups');
+    assert.match(nav, /<details class="dropdown-group">[\\s\\S]*?<summary class="dropdown-group-toggle">/, 'Tool groups are collapsed disclosure sections by default');
+    assert.match(nav, /dropdown-group-items/, 'Tool links are nested inside their disclosure section');
+    assert.match(nav, /navLinks\\.classList\\.add\\('nav-ready'\\)/, 'Navigation is marked ready only after the new markup is rendered');
+    assert.match(styles, /#nav-links:not\\(\\.nav-ready\\)\\s*\\{\\s*visibility:\\s*hidden/s, 'Static navigation is hidden until the new navigation is ready');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
     for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
         assert.ok(common.includes("['" + href + "'"), 'Shared footer adds ' + href);
