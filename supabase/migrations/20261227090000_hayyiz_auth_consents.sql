@@ -30,6 +30,10 @@ WITH CHECK (
     (SELECT auth.uid()) = user_id
     AND age_confirmed_18 IS TRUE
     AND auth_method = 'google'
+    AND (
+        (SELECT auth.jwt()) -> 'app_metadata' ->> 'provider' = 'google'
+        OR COALESCE((SELECT auth.jwt()) -> 'app_metadata' -> 'providers', '[]'::jsonb) ? 'google'
+    )
 );
 
 COMMENT ON TABLE public.hayyiz_auth_consents IS
