@@ -66,6 +66,8 @@ assert.match(gpaSource, /ensureShareButtons\(scoreCard, shareValue, shareLabel, 
   "required-score results must include an image snapshot");
 assert.match(gpaSource, /ensureShareButtons\(summary, deltaText, "مقارنة ماذا لو", \{/,
   "what-if comparisons must include an image snapshot");
+assert.match(gpaSource, /ensureShareButtons\(details, targetShareValue, "تحليل الهدف الأكاديمي", \{/,
+  "reverse target analysis must include an image snapshot");
 for (const page of ["cumulative.html", "required-score.html"]) {
   const html = fs.readFileSync("./" + page, "utf8");
   assert.match(html, /<script src="gpa-share-image\.js"><\/script>\s*<script src="gpa\.js"><\/script>/,
