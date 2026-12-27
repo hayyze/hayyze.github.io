@@ -613,7 +613,7 @@ export async function onRequestPost({ request, env }) {
     let allowed;
     try { allowed = await enforceRateLimit(user); }
     catch (_) { return json({ error: 'تعذر التحقق من حصة الاستخدام الآمنة. حاول لاحقًا.' }, 503); }
-    if (!allowed) return json({ error: 'وصلت إلى الحد المؤقت: 8 طلبات خلال 10 دقائق لكل حساب، أو 100 طلب يوميًا لجميع المستخدمين. حاول لاحقًا.' }, 429);
+    if (!allowed) return json({ error: 'وصلت إلى الحد المسموح: 15 طلبًا يوميًا لكل حساب، مع حد مؤقت قدره 8 طلبات خلال 10 دقائق. قد يتأثر الاستخدام أيضًا بالحد العام للخدمة. حاول لاحقًا.' }, 429);
 
     const deterministic = getDeterministicReply(message, history, context);
     if (deterministic) return json(deterministic, 200);
