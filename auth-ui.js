@@ -375,7 +375,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         <div class="auth-field-group auth-legal-acceptance">
                             <label class="auth-consent-label" for="auth-terms-privacy-accept">
                                 <input type="checkbox" id="auth-terms-privacy-accept" required>
-                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق عليهما.
+                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق على شروط الاستخدام.
                             </label>
                             <label class="auth-consent-label" for="auth-age-18-accept">
                                 <input type="checkbox" id="auth-age-18-accept" required>
