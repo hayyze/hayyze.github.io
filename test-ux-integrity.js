@@ -96,12 +96,12 @@ function fixture() {
     const navStart = common.indexOf('// القائمة الرئيسية:');
     const navEnd = common.indexOf('// روابط السياسات', navStart);
     const nav = common.slice(navStart, navEnd);
-    for (const label of ['الصفحة الرئيسية','الأدوات','المزيد','تنظيم المذاكرة','الدراسة والدرجات','أدوات إضافية','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
+    for (const label of ['الصفحة الرئيسية','الأدوات','المزيد','تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
         assert.ok(nav.includes(label), 'Shared navigation includes ' + label);
     }
     assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
     assert.match(nav, /class="nav-home-link[\s\S]*?الصفحة الرئيسية/, 'Navigation has an explicit homepage link');
-    assert.equal((nav.match(/label: '(?:تنظيم المذاكرة|الدراسة والدرجات|أدوات إضافية)'/g) || []).length, 3, 'Tools are divided into three clear groups');
+    assert.equal((nav.match(/label: '(?:تنظيم المذاكرة والوقت|المواد والدرجات والتقويم|المساعد والمساحات والألعاب)'/g) || []).length, 3, 'Tools are divided into three clear groups');
     assert.match(nav, /<details class="dropdown-group">[\s\S]*?<summary class="dropdown-group-toggle">/, 'Tool groups are collapsed disclosure sections by default');
     assert.match(nav, /dropdown-group-items/, 'Tool links are nested inside their disclosure section');
     assert.match(nav, /navLinks\.classList\.add\('nav-ready'\)/, 'Navigation is marked ready only after the new markup is rendered');
