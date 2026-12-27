@@ -335,13 +335,13 @@ async function runAuthTests() {
     const modal = document.getElementById('hayyiz-auth-modal');
     assert(modal !== null, 'Test 2: Clicking nav button opens modal overlay');
     const loginGoogleLink = modal.querySelector('#auth-google-link');
-    assert(loginGoogleLink && loginGoogleLink.href === 'auth-consent.html', 'Login offers Google through the legal-consent page');
+    assert(loginGoogleLink && loginGoogleLink.href === '/auth-consent.html', 'Login offers Google through the legal-consent page');
 
     // Test 3: Password mismatch validation in signup mode
     hayyizOpenAuthModal('signup');
     const signupModal = document.getElementById('hayyiz-auth-modal');
     const signupGoogleLink = signupModal.querySelector('#auth-google-link');
-    assert(signupGoogleLink && signupGoogleLink.href === 'auth-consent.html', 'Sign-up offers Google through the same legal-consent page');
+    assert(signupGoogleLink && signupGoogleLink.href === '/auth-consent.html', 'Sign-up offers Google through the same legal-consent page');
     const signupForm = signupModal.querySelector('#auth-form');
     signupForm.querySelector('#auth-email').value = 'test@example.com';
     signupForm.querySelector('#auth-password').value = '123456';
