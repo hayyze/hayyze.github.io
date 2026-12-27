@@ -137,3 +137,7 @@
     font: inherit;
     cursor: pointer;
 }
+
+.auth-consent-back[hidden] {
+    display: none;
+}
