@@ -83,7 +83,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.unconsented'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.unconsented'), 'role', 'authenticated')::text, true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
-DO $
+DO $$
 BEGIN
     BEGIN
         PERFORM public.create_workspace('unconsented workspace must fail', NULL);
@@ -97,7 +97,7 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END;
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.other'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.other'), 'role', 'authenticated')::text, true);
@@ -114,7 +114,7 @@ SELECT set_config('request.jwt.claims', jsonb_build_object(
     'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
 )::text, true);
 SELECT public.record_hayyiz_auth_consent(TRUE, '2026-12-03', '2026-12-27');
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents
@@ -126,7 +126,7 @@ BEGIN
         RAISE EXCEPTION 'email consent RPC did not persist the current declaration';
     END IF;
 END;
-$;
+$$;
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.member'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object(
     'sub', current_setting('hayyiz_test.member'),
@@ -134,7 +134,7 @@ SELECT set_config('request.jwt.claims', jsonb_build_object(
     'app_metadata', jsonb_build_object('provider', 'google', 'providers', jsonb_build_array('google'))
 )::text, true);
 SELECT public.record_hayyiz_auth_consent(TRUE, '2026-12-03', '2026-12-27');
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents
@@ -146,7 +146,7 @@ BEGIN
         RAISE EXCEPTION 'Google consent RPC did not derive the provider from the JWT';
     END IF;
 END;
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object(
