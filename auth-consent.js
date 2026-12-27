@@ -66,6 +66,7 @@
                     throw new Error('انتهت جلسة الحساب. ارجع إلى حيز وسجّل الدخول مجددًا.');
                 }
                 const { error } = await client.rpc('record_hayyiz_auth_consent', {
+                    p_age_confirmed_18: true,
                     p_terms_version: TERMS_VERSION,
                     p_privacy_notice_version: PRIVACY_VERSION
                 });
