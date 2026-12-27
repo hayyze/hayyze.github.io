@@ -52,6 +52,10 @@ function hayyizNormalizePagePath(pathname) {
     return normalized.endsWith('.html') ? normalized.slice(0, -5) : normalized;
 }
 
+function hayyizIsCurrentPage(pathname, href) {
+    return hayyizNormalizePagePath(pathname) === hayyizNormalizePagePath(href);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
     const docEl = document.documentElement;
@@ -61,9 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // توحيد القائمة الرئيسية عبر صفحات حيز دون تغيير منطق الأدوات.
     if (navLinks) {
         const currentPage = hayyizNormalizePagePath(window.location.pathname);
-        const allToolPages = ['study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html'];
+        const allToolPages = ['study-planner','workspaces','subject','notes','habits','calculator','game'];
         const link = (href, label) => {
-            const active = currentPage === hayyizNormalizePagePath(href);
+            const active = hayyizIsCurrentPage(window.location.pathname, href);
             return '<a href="' + href + '" class="nav-btn' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
         };
         const toolLink = (href, label) => {
@@ -90,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
             '</div>',
             link('assistant.html', 'المساعد'),
             link('blog.html', 'المدونة'),
-            '<div class="nav-dropdown' + (aboutPages.includes(currentPage + '.html') ? ' active' : '') + '">' +
+            '<div class="nav-dropdown' + (aboutPages.some(page => hayyizNormalizePagePath(page) === currentPage) ? ' active' : '') + '">' +
                 '<button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">عن حيز</button>' +
                 '<div class="nav-dropdown-menu">' +
                     toolLink('about.html', 'عن حيز') +

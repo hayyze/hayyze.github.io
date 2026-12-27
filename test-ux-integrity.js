@@ -95,6 +95,9 @@ function fixture() {
     assert.equal(normalizeContext.hayyizNormalizePagePath('/gpa'), 'gpa');
     assert.equal(normalizeContext.hayyizNormalizePagePath('/'), 'index');
     assert.equal(normalizeContext.hayyizNormalizePagePath('/index.html'), 'index');
+    assert.equal(normalizeContext.hayyizIsCurrentPage('/gpa.html', 'gpa'), true);
+    assert.equal(normalizeContext.hayyizIsCurrentPage('/gpa', 'gpa.html'), true);
+    assert.equal(normalizeContext.hayyizIsCurrentPage('/todo.html', 'gpa'), false);
     assert.match(common, /toolLink\('notes\.html', 'الملاحظات'\)/);
     assert.doesNotMatch(common, /toolLink\('draw\.html'/, 'Drawing is reachable from the notes page');
     for (const href of ['pomodoro.html','todo.html','gpa.html','study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','assistant.html','blog.html','about.html','contact.html','privacy.html','terms.html','about.html#hayyiz-backup-section']) {
