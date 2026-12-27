@@ -61,6 +61,10 @@ const server = http.createServer((req, res) => {
         assert(Math.max(...cardRects.map(r=>r.height))-Math.min(...cardRects.map(r=>r.height)) <= 1,'Starting cards have equal heights');
         await navPage.locator('#menu-toggle').tap();
         assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu opens by touch');
+        await navToggles.nth(0).click();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown opens by mouse click');
+        await navToggles.nth(0).click();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Dropdown closes by mouse click');
         await navToggles.nth(0).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
         assert(await navPage.getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
