@@ -27,6 +27,7 @@ USING ((SELECT auth.uid()) = user_id);
 -- Clients cannot choose the provider label or write the timestamp directly.
 -- The RPC derives both the user id and auth method from the verified Supabase JWT.
 CREATE OR REPLACE FUNCTION public.record_hayyiz_auth_consent(
+    p_age_confirmed_18 BOOLEAN,
     p_terms_version TEXT,
     p_privacy_notice_version TEXT
 )
@@ -42,6 +43,10 @@ DECLARE
 BEGIN
     IF v_user_id IS NULL THEN
         RAISE EXCEPTION 'Authentication required' USING ERRCODE = '28000';
+    END IF;
+
+    IF p_age_confirmed_18 IS DISTINCT FROM TRUE THEN
+        RAISE EXCEPTION 'The age declaration is required' USING ERRCODE = '22023';
     END IF;
 
     IF p_terms_version IS DISTINCT FROM '2026-12-03'
@@ -70,8 +75,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.record_hayyiz_auth_consent(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_hayyiz_auth_consent(TEXT, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.record_hayyiz_auth_consent(BOOLEAN, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_hayyiz_auth_consent(BOOLEAN, TEXT, TEXT) TO authenticated;
 
 -- Capture the existing email-registration declaration at account creation.
 CREATE OR REPLACE FUNCTION private.capture_hayyiz_signup_consent()
