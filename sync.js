@@ -819,13 +819,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         // Only the existing structured tools are cloud-syncable. Drawing/PDF
         // bytes and local backup files must never use the cloud upload path.
         if (!toolName || !itemId || !Object.prototype.hasOwnProperty.call(TOOL_ADAPTERS, toolName)) return;
+        if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         if (toolName === 'focus-history') return hayyizSyncTool(toolName);
         const copy = JSON.parse(JSON.stringify(data));
         const scope = hayyizStorage.scope;
         hayyizClearLocalDelete(toolName, itemId);
 
         const user = await getAuthenticatedUser();
-        if (!user) return;
+        if (!user || !await ensureAccountConsent(user)) return false;
         const epoch = authEpoch;
 
         const adapter = TOOL_ADAPTERS[toolName];
@@ -894,7 +895,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             : hayyizEnsureLocalDeleteOperationId(toolName, itemId);
 
         const user = await getAuthenticatedUser();
-        if (!user) return;
+        if (!user || !await ensureAccountConsent(user)) return false;
         const epoch = authEpoch;
 
         const nowIso = safeIsoTimestamp(nowMs);
@@ -974,11 +975,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * مزامنة أداة واحدة مع منع الطلبات المتوازية المكررة (Mutexing)
      */
     async function hayyizSyncTool(toolName) {
+        const adapter = TOOL_ADAPTERS[toolName];
+        if (!adapter) return;
         if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         const currentUser = await getAuthenticatedUser();
         if (!currentUser || !await ensureAccountConsent(currentUser)) return false;
-        const adapter = TOOL_ADAPTERS[toolName];
-        if (!adapter) return;
         if (inFlightToolPromises.has(toolName)) return await inFlightToolPromises.get(toolName);
         const fingerprint = () => JSON.stringify(typeof adapter.getLocalStorage === 'function'
             ? adapter.getLocalStorage() : getLocalStorageItem(adapter.storageKey, null));
@@ -1180,10 +1181,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     // Keep completed workspace sessions until the server acknowledges their stable
     // client ID. Retrying after a lost response cannot create a duplicate session.
     function hayyizFlushWorkspaceFocusSessions() {
+        if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return Promise.resolve(false);
         if (focusOutboxPromise) return focusOutboxPromise;
         focusOutboxPromise = (async () => {
             const user = await getAuthenticatedUser();
-            if (!user) return false;
+            if (!user || !await ensureAccountConsent(user)) return false;
             const epoch = authEpoch, scope = hayyizStorage.scope;
             const attempted = new Set();
             let failed = false;
