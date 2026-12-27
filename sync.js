@@ -858,6 +858,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      */
     async function hayyizDeleteRemoteItem(toolName, itemId, previousData, pendingTombstone) {
         if (!toolName || !itemId || !Object.prototype.hasOwnProperty.call(TOOL_ADAPTERS, toolName)) return;
+        if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         const scope = hayyizStorage.scope;
         const nowMs = pendingTombstone && Number(pendingTombstone.timestamp) || Date.now();
 
