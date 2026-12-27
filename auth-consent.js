@@ -51,7 +51,7 @@
 
         submitButton.disabled = true;
         submitButton.setAttribute('aria-busy', 'true');
-        const originalMarkup = submitButton.innerHTML;
+        const originalText = submitButton.textContent;
 
         try {
             if (typeof window.ensureSupabaseLoaded !== 'function') {
@@ -105,7 +105,7 @@
             showError(error && error.message && error.message.includes('انتهت جلسة')
                 ? error.message
                 : 'تعذر إكمال الموافقة أو تسجيل الدخول. تحقق من الإعدادات والاتصال ثم أعد المحاولة.');
-            submitButton.innerHTML = originalMarkup;
+            submitButton.textContent = existingSessionMode ? 'تأكيد ومتابعة' : 'المتابعة باستخدام Google';
             submitButton.removeAttribute('aria-busy');
             updateButton();
         }
