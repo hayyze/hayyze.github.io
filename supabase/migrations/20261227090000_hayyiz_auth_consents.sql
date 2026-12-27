@@ -315,6 +315,9 @@ BEGIN
         SELECT 1
         FROM public.hayyiz_auth_consents c
         WHERE c.user_id = v_creator_id
+          AND c.age_confirmed_18 IS TRUE
+          AND c.terms_version = '2026-12-03'
+          AND c.privacy_notice_version = '2026-12-27'
     ) THEN
         RAISE EXCEPTION 'Account age and policy consent is required.'
             USING ERRCODE = '42501';
