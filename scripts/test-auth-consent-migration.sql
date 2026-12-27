@@ -133,7 +133,7 @@ SELECT set_config('request.jwt.claims', jsonb_build_object(
     'app_metadata', jsonb_build_object('provider', 'google', 'providers', jsonb_build_array('google'))
 )::text, true);
 SELECT public.record_hayyiz_auth_consent(TRUE, '2026-12-03', '2026-12-27');
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents
@@ -145,6 +145,6 @@ BEGIN
         RAISE EXCEPTION 'Google consent RPC did not derive the provider from the JWT';
     END IF;
 END;
-$;
+$$;
 RESET ROLE;
 ROLLBACK;
