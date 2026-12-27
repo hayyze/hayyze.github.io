@@ -5280,3 +5280,21 @@ html.theme-dark .notes-dropdowns select {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+.gpa-study-planner-link {
+    display: block;
+    width: fit-content;
+    margin: 1rem auto 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.gpa-study-planner-link:hover {
+    color: var(--color-primary);
+}
+.gpa-study-planner-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
