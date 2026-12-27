@@ -43,6 +43,15 @@ function getYesterdayLocal() {
     return `${year}-${month}-${day}`;
 }
 
+/**
+ * توحيد مسار الصفحة للمقارنة: يقبل /page و /page.html ويزيل الشرطة الختامية.
+ */
+function hayyizNormalizePagePath(pathname) {
+    const segment = String(pathname || '').split('/').filter(Boolean).pop() || 'index.html';
+    const normalized = segment.toLowerCase();
+    return normalized.endsWith('.html') ? normalized.slice(0, -5) : normalized;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
     const docEl = document.documentElement;
@@ -51,13 +60,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const navLinks = document.getElementById('nav-links');
     // توحيد القائمة الرئيسية عبر صفحات حيز دون تغيير منطق الأدوات.
     if (navLinks) {
-        const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-        const allToolPages = ['study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','draw.html'];
+        const currentPage = hayyizNormalizePagePath(window.location.pathname);
+        const allToolPages = ['study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html'];
         const link = (href, label) => {
-            const active = currentPage === href;
+            const active = currentPage === hayyizNormalizePagePath(href);
             return '<a href="' + href + '" class="nav-btn' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
         };
-        const toolLink = (href, label) => '<a href="' + href + '" class="dropdown-item' + (currentPage === href ? ' active' : '') + '">' + label + '</a>';
+        const toolLink = (href, label) => {
+            const active = currentPage === hayyizNormalizePagePath(href);
+            return '<a href="' + href + '" class="dropdown-item' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
+        };
+        const aboutPages = ['about.html','contact.html','privacy.html','terms.html'];
         navLinks.innerHTML = [
             link('index.html', 'الرئيسية'),
             link('gpa.html', 'حاسبة المعدل'),
@@ -69,16 +82,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     toolLink('study-planner.html', 'منظّم المذاكرة') +
                     toolLink('workspaces.html', 'المساحات المتزامنة') +
                     toolLink('subject.html', 'المواد الدراسية') +
-                    toolLink('notes.html', 'الملاحظات والرسم') +
+                    toolLink('notes.html', 'الملاحظات') +
                     toolLink('habits.html', 'العادات') +
                     toolLink('calculator.html', 'تقويم الطالب') +
                     toolLink('game.html', 'لعبة الحروف') +
-                    toolLink('draw.html', 'مساحة الرسم') +
                 '</div>' +
             '</div>',
             link('assistant.html', 'المساعد'),
             link('blog.html', 'المدونة'),
-            link('about.html', 'عن حيز')
+            '<div class="nav-dropdown' + (aboutPages.includes(currentPage + '.html') ? ' active' : '') + '">' +
+                '<button class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">عن حيز</button>' +
+                '<div class="nav-dropdown-menu">' +
+                    toolLink('about.html', 'عن حيز') +
+                    '<a href="about.html#hayyiz-backup-section" class="dropdown-item">النسخ الاحتياطي والاستعادة</a>' +
+                    toolLink('contact.html', 'تواصل معنا') +
+                    toolLink('privacy.html', 'سياسة الخصوصية') +
+                    toolLink('terms.html', 'شروط الاستخدام') +
+                '</div>' +
+            '</div>'
         ].join('');
     }
 

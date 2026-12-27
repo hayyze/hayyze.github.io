@@ -73,10 +73,10 @@ function fixture() {
     const about = fs.readFileSync('about.html', 'utf8');
     const common = fs.readFileSync('common.js', 'utf8');
     const styles = fs.readFileSync('style.css', 'utf8');
-    assert.match(home, /<h1 class="home-title" id="home-title">كل ما تحتاجه لمذاكرتك في مكان واحد<\/h1>/);
-    assert.match(home, /احسب معدلك، ورتّب مهامك، وذاكر بتركيز\. مجانًا وبدون حساب\./);
+    assert.match(home, /<h1 class="home-title" id="home-title">ابدأ من هنا<\/h1>/);
+    assert.match(home, /اختر الأداة التي تحتاجها الآن\./);
     assert.match(home, /href="gpa\.html" class="btn btn-primary btn-lg">احسب معدلك/);
-    assert.match(home, /href="study-planner\.html" class="home-text-link">رتّب مذاكرتك/);
+    assert.doesNotMatch(home, /home-hero-actions[\s\S]*?رتّب مذاكرتك/);
     assert.doesNotMatch(home, /home-hero-note|بدون إنشاء حساب/);
     assert.match(home, /class="home-start-links"/);
     assert.match(home, /class="home-secondary-tools"/);
@@ -87,4 +87,19 @@ function fixture() {
         assert.ok(common.includes(label), 'Shared navigation includes ' + label);
     }
     assert.match(styles, /\.home-start-links/);
+    // Extensionless and .html routes share the same current-page identity.
+    const normalizeSource = common.slice(common.indexOf('function hayyizNormalizePagePath'), common.indexOf("document.addEventListener('DOMContentLoaded'"));
+    const normalizeContext = vm.createContext({});
+    vm.runInContext(normalizeSource, normalizeContext);
+    assert.equal(normalizeContext.hayyizNormalizePagePath('/gpa.html'), 'gpa');
+    assert.equal(normalizeContext.hayyizNormalizePagePath('/gpa'), 'gpa');
+    assert.equal(normalizeContext.hayyizNormalizePagePath('/'), 'index');
+    assert.equal(normalizeContext.hayyizNormalizePagePath('/index.html'), 'index');
+    assert.match(common, /toolLink\('notes\.html', 'الملاحظات'\)/);
+    assert.doesNotMatch(common, /toolLink\('draw\.html'/, 'Drawing is reachable from the notes page');
+    for (const href of ['pomodoro.html','todo.html','gpa.html','study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','assistant.html','blog.html','about.html','contact.html','privacy.html','terms.html','about.html#hayyiz-backup-section']) {
+        assert.ok(common.includes(href), 'Navigation preserves existing destination ' + href);
+    }
+    assert.match(styles, /\.nav-dropdown\.open \.nav-dropdown-menu\s*\{\s*display:\s*flex/s, 'Dropdown opens on mobile');
+
 }
