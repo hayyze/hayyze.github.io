@@ -108,7 +108,25 @@ SELECT set_config('hayyiz_test.foreign_task', public.create_synchronized_task(
 )->'task'->>'id', true);
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.owner'), 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.owner'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
+)::text, true);
+SELECT public.record_hayyiz_auth_consent(TRUE, '2026-12-03', '2026-12-27');
+DO $
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.hayyiz_auth_consents
+        WHERE user_id = auth.uid()
+          AND terms_version = '2026-12-03'
+          AND privacy_notice_version = '2026-12-27'
+          AND auth_method = 'email_password'
+    ) THEN
+        RAISE EXCEPTION 'email consent RPC did not persist the current declaration';
+    END IF;
+END;
+$;
 SELECT set_config('hayyiz_test.workspace', public.create_workspace('transactional workspace', NULL)->'workspace'->>'id', true);
 
 DO $$
