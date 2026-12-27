@@ -2060,6 +2060,103 @@ BEGIN
 END;
 $function$;
 
+-- Trigger-level checks also cover SECURITY DEFINER workspace RPCs, which otherwise
+-- bypass ordinary RLS policies. Service-role maintenance remains able to delete accounts.
+CREATE OR REPLACE FUNCTION private.enforce_hayyiz_account_consent()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+    v_user_id UUID := auth.uid();
+BEGIN
+    IF v_user_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.hayyiz_auth_consents c WHERE c.user_id = v_user_id
+    ) THEN
+        RAISE EXCEPTION 'Account age and policy consent is required.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.enforce_hayyiz_account_consent() FROM PUBLIC, anon, authenticated;
+
+DO $function$
+DECLARE
+    v_table TEXT;
+BEGIN
+    FOREACH v_table IN ARRAY ARRAY[
+        'profiles',
+        'sync_items',
+        'workspaces',
+        'workspace_members',
+        'tasks',
+        'task_members',
+        'task_progress',
+        'focus_sessions',
+        'hayyiz_push_subscriptions'
+    ] LOOP
+        IF to_regclass('public.' || v_table) IS NOT NULL THEN
+            EXECUTE format(
+                'DROP TRIGGER IF EXISTS %I ON public.%I',
+                'require_account_legal_consent',
+                v_table
+            );
+            EXECUTE format(
+                'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OR DELETE ON public.%I
+                 FOR EACH ROW EXECUTE FUNCTION private.enforce_hayyiz_account_consent()',
+                'require_account_legal_consent',
+                v_table
+            );
+        END IF;
+    END LOOP;
+END;
+$function$;
+
+-- This SECURITY DEFINER read RPC does not pass through table RLS, so add the
+-- same consent condition directly to its result set.
+CREATE OR REPLACE FUNCTION public.get_my_workspace_invitations()
+RETURNS TABLE (
+    invitation_id UUID,
+    workspace_id UUID,
+    workspace_name TEXT,
+    workspace_description TEXT,
+    inviter_name TEXT,
+    created_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+    SELECT
+        wi.id,
+        wi.workspace_id,
+        w.name,
+        w.description,
+        COALESCE(p.display_name, 'عضو'),
+        wi.created_at,
+        wi.expires_at
+    FROM private.workspace_invitations wi
+    JOIN public.workspaces w ON w.id = wi.workspace_id
+    LEFT JOIN public.profiles p ON p.id = wi.invited_by
+    WHERE wi.invited_user_id = (SELECT auth.uid())
+      AND wi.expires_at > statement_timestamp()
+      AND EXISTS (
+          SELECT 1 FROM public.hayyiz_auth_consents c
+          WHERE c.user_id = (SELECT auth.uid())
+      )
+    ORDER BY wi.created_at DESC
+    LIMIT 50;
+$function$;
+
 COMMENT ON TABLE public.hayyiz_auth_consents IS
     'Minimal legal-consent evidence: account id, age declaration, policy versions, auth method, and server timestamp.';
 COMMENT ON COLUMN public.hayyiz_auth_consents.accepted_at IS
