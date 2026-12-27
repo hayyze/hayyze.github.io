@@ -67,18 +67,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (homeLogo) homeLogo.href = 'index.html';
     if (navLinks) {
         const currentPage = hayyizNormalizePagePath(window.location.pathname);
-        const toolPages = [
-            ['gpa.html', 'حاسبة المعدل'],
-            ['todo.html', 'المهام'],
-            ['pomodoro.html', 'المؤقت'],
-            ['study-planner.html', 'منظّم المذاكرة'],
-            ['notes.html', 'الملاحظات'],
-            ['calculator.html', 'تقويم الطالب'],
-            ['subject.html', 'المواد الدراسية'],
-            ['habits.html', 'العادات'],
-            ['workspaces.html', 'المساحات المشتركة'],
-            ['assistant.html', 'المساعد'],
-            ['game.html', 'لعبة الحروف']
+        const toolGroups = [
+            {
+                label: 'تنظيم المذاكرة',
+                pages: [
+                    ['todo.html', 'المهام'],
+                    ['pomodoro.html', 'المؤقت'],
+                    ['study-planner.html', 'منظّم المذاكرة'],
+                    ['notes.html', 'الملاحظات'],
+                    ['habits.html', 'العادات']
+                ]
+            },
+            {
+                label: 'الدراسة والدرجات',
+                pages: [
+                    ['gpa.html', 'حاسبة المعدل'],
+                    ['calculator.html', 'تقويم الطالب'],
+                    ['subject.html', 'المواد الدراسية']
+                ]
+            },
+            {
+                label: 'أدوات إضافية',
+                pages: [
+                    ['workspaces.html', 'المساحات المشتركة'],
+                    ['assistant.html', 'المساعد'],
+                    ['game.html', 'لعبة الحروف']
+                ]
+            }
         ];
         const morePages = [
             ['about.html', 'عن حيز'],
@@ -90,15 +105,27 @@ document.addEventListener('DOMContentLoaded', () => {
             return '<a href="' + href + '" class="dropdown-item' + (active ? ' active' : '') + '"' +
                 (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
         };
-        const dropdown = (label, items, active) =>
+        const dropdown = (label, content, active) =>
             '<div class="nav-dropdown' + (active ? ' active' : '') + '">' +
                 '<button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">' + label + '</button>' +
-                '<div class="nav-dropdown-menu">' + items.map(item).join('') + '</div>' +
+                '<div class="nav-dropdown-menu">' + content + '</div>' +
             '</div>';
-        const activeTools = toolPages.some(([href]) => currentPage === hayyizNormalizePagePath(href));
+        const toolMenu = toolGroups.map(group =>
+            '<section class="dropdown-group">' +
+                '<h3 class="dropdown-group-label">' + group.label + '</h3>' +
+                group.pages.map(item).join('') +
+            '</section>'
+        ).join('');
+        const activeTools = toolGroups.some(group =>
+            group.pages.some(([href]) => currentPage === hayyizNormalizePagePath(href))
+        );
         const activeMore = morePages.some(([href]) => currentPage === hayyizNormalizePagePath(href));
-        navLinks.innerHTML = dropdown('الأدوات', toolPages, activeTools) +
-            dropdown('المزيد', morePages, activeMore);
+        const homeActive = currentPage === hayyizNormalizePagePath('index.html');
+        const homeLink = '<a href="index.html" class="nav-home-link' + (homeActive ? ' active' : '') + '"' +
+            (homeActive ? ' aria-current="page"' : '') + '>الصفحة الرئيسية</a>';
+        navLinks.innerHTML = homeLink +
+            dropdown('الأدوات', toolMenu, activeTools) +
+            dropdown('المزيد', morePages.map(item).join(''), activeMore);
     }
 
     // روابط السياسات والنسخ الاحتياطي في تذييل جميع الصفحات التي تستخدم common.js.
