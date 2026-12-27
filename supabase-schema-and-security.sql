@@ -2092,7 +2092,6 @@ DECLARE
     v_table TEXT;
 BEGIN
     FOREACH v_table IN ARRAY ARRAY[
-        'profiles',
         'sync_items',
         'workspaces',
         'workspace_members',
@@ -2100,7 +2099,7 @@ BEGIN
         'task_members',
         'task_progress',
         'focus_sessions',
-        'hayyiz_push_subscriptions'
+        'focus_sessions'
     ] LOOP
         IF to_regclass('public.' || v_table) IS NOT NULL THEN
             EXECUTE format(
