@@ -19,6 +19,8 @@ const sync = read('sync.js');
 const middleware = read('functions/_middleware.js');
 const headers = read('_headers');
 const serviceWorker = read('sw.js');
+const assistantApi = read('functions/api/assistant.js');
+const webPush = read('supabase/functions/hayyiz-web-push/index.ts');
 
 
 assert.match(privacy, /مدة الاحتفاظ والحذف/, 'Privacy notice describes deletion and retention');
@@ -78,6 +80,8 @@ assert.match(middleware, /page === '\/auth-consent\.html'\) return/, 'Legal cons
 assert.match(headers, /\/auth-consent\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex/, 'Legal consent page is non-cacheable and excluded from indexing');
 assert.match(serviceWorker, /'\.\/auth-consent\.css'/, 'Service Worker precaches legal-consent styling');
 assert.match(serviceWorker, /'\.\/auth-consent\.js'/, 'Service Worker precaches legal-consent behavior');
+assert.match(assistantApi, /hasAccountConsent\(user\)/, 'The AI endpoint rejects accounts without a stored consent record');
+assert.match(webPush, /userHasAccountConsent\(userId\)/, 'Account-linked push subscriptions require a consent record');
 assert.match(assistant, /env\.GEMINI_ENABLED === 'true' && env\.GEMINI_ALLOW_EXTERNAL_PROVIDER === 'true'/, 'Gemini remains disabled unless both explicit opt-in flags are true');
 assert.match(assistant, /لا تفعّل Gemini المجاني مع جمهور قد يضم قاصرين دون مراجعة شروط Google/, 'Assistant source warns against enabling free Gemini with a potentially underage audience');
 assert.match(authUi, /signInWithPassword\(\{ email: userEmail, password \}\)/, 'Account deletion requires password reauthentication');
