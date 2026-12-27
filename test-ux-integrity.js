@@ -73,6 +73,7 @@ function fixture() {
     const about = fs.readFileSync('about.html', 'utf8');
     const common = fs.readFileSync('common.js', 'utf8');
     const styles = fs.readFileSync('style.css', 'utf8');
+    const notes = fs.readFileSync('notes.html', 'utf8');
     assert.match(home, /<h1 class="home-title" id="home-title">ابدأ من هنا<\/h1>/);
     assert.match(home, /اختر الأداة التي تحتاجها الآن\./);
     assert.match(home, /href="gpa\.html" class="btn btn-primary btn-lg">احسب معدلك/);
@@ -99,7 +100,9 @@ function fixture() {
     assert.equal(normalizeContext.hayyizIsCurrentPage('/gpa', 'gpa.html'), true);
     assert.equal(normalizeContext.hayyizIsCurrentPage('/todo.html', 'gpa'), false);
     assert.match(common, /toolLink\('notes\.html', 'الملاحظات'\)/);
-    assert.doesNotMatch(common, /toolLink\('draw\.html'/, 'Drawing is reachable from the notes page');
+    assert.doesNotMatch(common, /toolLink\('draw\.html'/, 'Drawing is not duplicated in the dropdown');
+    assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
+    assert.match(common, /const allToolPages = \['study-planner','workspaces','subject','notes','habits','calculator','game'\]/, 'Tool active-state paths use normalized names');
     for (const href of ['pomodoro.html','todo.html','gpa.html','study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','assistant.html','blog.html','about.html','contact.html','privacy.html','terms.html','about.html#hayyiz-backup-section']) {
         assert.ok(common.includes(href), 'Navigation preserves existing destination ' + href);
     }
