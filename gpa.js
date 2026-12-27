@@ -1048,10 +1048,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         return;
       }
 
-      renderRequiredResult(resultBox, res);
+      renderRequiredResult(resultBox, res, targetMode, targetIdx);
     }
 
-    function renderRequiredResult(box, res) {
+    function renderRequiredResult(box, res, targetMode, targetIdx) {
       if (!box) return;
       box.replaceChildren();
       box.classList.remove("hidden");
