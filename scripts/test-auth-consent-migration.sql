@@ -120,7 +120,7 @@ VALUES (
         'hayyiz_privacy_notice_version', '2026-12-03'
     )
 );
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents
@@ -157,7 +157,7 @@ SELECT set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
 )::text, true);
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.hayyiz_auth_consents
@@ -181,7 +181,7 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END;
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.google_user'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object(
