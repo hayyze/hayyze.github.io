@@ -30,15 +30,15 @@ RETURNS UUID LANGUAGE sql STABLE SET search_path = '' AS $$
 $$;
 
 CREATE FUNCTION auth.jwt()
-RETURNS JSONB LANGUAGE sql STABLE SET search_path = '' AS $
+RETURNS JSONB LANGUAGE sql STABLE SET search_path = '' AS $$
     SELECT coalesce(
         nullif(current_setting('request.jwt.claims', true), '')::jsonb,
         '{}'::jsonb
     );
-$;
+$$;
 
 CREATE FUNCTION auth.role()
-RETURNS TEXT LANGUAGE sql STABLE SET search_path = '' AS $
+RETURNS TEXT LANGUAGE sql STABLE SET search_path = '' AS $$
     SELECT coalesce(
         nullif(current_setting('request.jwt.claim.role', true), ''),
         nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role'
