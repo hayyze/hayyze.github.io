@@ -1,4 +1,6 @@
 DO $$
+DECLARE
+    v_restricted_count INTEGER;
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_class c
@@ -10,26 +12,38 @@ BEGIN
         RAISE EXCEPTION 'Google auth consent table must have RLS enabled';
     END IF;
 
-    IF NOT has_table_privilege('authenticated', 'public.hayyiz_auth_consents', 'SELECT')
-       OR NOT has_column_privilege('authenticated', 'public.hayyiz_auth_consents', 'user_id', 'INSERT') THEN
-        RAISE EXCEPTION 'Authenticated users need own-row read and insert privileges';
+    IF NOT has_table_privilege('authenticated', 'public.hayyiz_auth_consents', 'SELECT') THEN
+        RAISE EXCEPTION 'Authenticated users need read access to their own consent records';
     END IF;
 
-    IF has_column_privilege('authenticated', 'public.hayyiz_auth_consents', 'accepted_at', 'INSERT')
+    IF has_table_privilege('authenticated', 'public.hayyiz_auth_consents', 'INSERT')
+       OR has_column_privilege('authenticated', 'public.hayyiz_auth_consents', 'accepted_at', 'INSERT')
        OR has_table_privilege('authenticated', 'public.hayyiz_auth_consents', 'UPDATE')
        OR has_table_privilege('authenticated', 'public.hayyiz_auth_consents', 'DELETE') THEN
-        RAISE EXCEPTION 'Consent timestamp and evidence must not be client-editable';
+        RAISE EXCEPTION 'Consent evidence must only be writable by the trusted RPC/trigger';
+    END IF;
+
+    IF NOT has_function_privilege('authenticated', 'public.record_hayyiz_auth_consent(text,text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'Authenticated users must be able to submit their self-declaration through the RPC';
     END IF;
 
     IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'public'
-          AND tablename = 'hayyiz_auth_consents'
-          AND policyname = 'Users can insert own Google auth consent'
-          AND with_check ILIKE '%auth.uid%'
-          AND with_check ILIKE '%auth.jwt%'
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'on_auth_user_created_capture_hayyiz_consent'
+          AND NOT tgisinternal
     ) THEN
-        RAISE EXCEPTION 'Google consent insert policy must bind user id and Google provider claims';
+        RAISE EXCEPTION 'Email sign-up must capture the existing declaration at Auth user creation';
+    END IF;
+
+    SELECT count(*) INTO v_restricted_count
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND policyname = 'Require account legal consent'
+      AND permissive = 'RESTRICTIVE'
+      AND roles @> ARRAY['authenticated']::name[];
+
+    IF v_restricted_count < 8 THEN
+        RAISE EXCEPTION 'Account data tables must require a consent record; found % restrictive policies', v_restricted_count;
     END IF;
 END;
 $$;
