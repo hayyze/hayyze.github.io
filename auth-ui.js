@@ -387,7 +387,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         </button>
                     </form>
                     <div class="auth-google-action">
-                        <a id="auth-google-link" href="auth-consent.html" class="btn btn-outline width-full">
+                        <a id="auth-google-link" href="/auth-consent.html" class="btn btn-outline width-full">
                             <span class="auth-google-mark" aria-hidden="true">G</span>
                             المتابعة باستخدام Google
                         </a>
@@ -512,7 +512,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         </button>
                     </form>
                     <div class="auth-google-action">
-                        <a id="auth-google-link" href="auth-consent.html" class="btn btn-outline width-full">
+                        <a id="auth-google-link" href="/auth-consent.html" class="btn btn-outline width-full">
                             <span class="auth-google-mark" aria-hidden="true">G</span>
                             المتابعة باستخدام Google
                         </a>
