@@ -932,11 +932,51 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         }
     }
 
+    let accountConsentCacheUserId = null;
+    let accountConsentCheck = null;
+
+    async function ensureAccountConsent(user) {
+        if (!user || !user.id) return false;
+        if (accountConsentCacheUserId === user.id) return true;
+        if (accountConsentCheck && accountConsentCheck.userId === user.id) {
+            return await accountConsentCheck.promise;
+        }
+
+        const promise = (async () => {
+            try {
+                if (typeof hayyizHasAccountConsent !== 'function') return false;
+                const allowed = await hayyizHasAccountConsent(user);
+                if (allowed) {
+                    accountConsentCacheUserId = user.id;
+                    return true;
+                }
+                if (typeof window !== 'undefined' && window.location &&
+                    !/\/auth-consent(?:\.html)?$/.test(window.location.pathname) &&
+                    typeof window.location.assign === 'function') {
+                    window.location.assign('auth-consent.html?mode=existing');
+                }
+                return false;
+            } catch (error) {
+                console.warn('[Sync Engine] Could not verify account consent:', error);
+                return false;
+            }
+        })();
+
+        accountConsentCheck = { userId: user.id, promise };
+        try {
+            return await promise;
+        } finally {
+            if (accountConsentCheck && accountConsentCheck.promise === promise) accountConsentCheck = null;
+        }
+    }
+
     /**
      * مزامنة أداة واحدة مع منع الطلبات المتوازية المكررة (Mutexing)
      */
     async function hayyizSyncTool(toolName) {
         if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
+        const currentUser = await getAuthenticatedUser();
+        if (!currentUser || !await ensureAccountConsent(currentUser)) return false;
         const adapter = TOOL_ADAPTERS[toolName];
         if (!adapter) return;
         if (inFlightToolPromises.has(toolName)) return await inFlightToolPromises.get(toolName);
@@ -1097,7 +1137,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         if (isSyncingAll) return;
         const user = await getAuthenticatedUser();
-        if (!user) return;
+        if (!user || !await ensureAccountConsent(user)) return false;
 
         isSyncingAll = true;
 
@@ -1184,7 +1224,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             try {
                 client.auth.onAuthStateChange((event, session) => {
                     const nextId = session && session.user ? session.user.id : null;
-                    if (authUserId !== nextId) { authUserId = nextId; authEpoch++; }
+                    if (authUserId !== nextId) {
+                        authUserId = nextId;
+                        authEpoch++;
+                        accountConsentCacheUserId = null;
+                        accountConsentCheck = null;
+                    }
                     if (hayyizStorage.isCurrentUser && !hayyizStorage.isCurrentUser(nextId)) {
                         hayyizStorage.transitionTo(nextId);
                         return;
