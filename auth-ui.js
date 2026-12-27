@@ -692,12 +692,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
                     let pendingConsent = null;
                     try { pendingConsent = sessionStorage.getItem('hayyiz-pending-google-consent'); } catch (_) {}
-                    const providers = user && user.app_metadata && Array.isArray(user.app_metadata.providers)
-                        ? user.app_metadata.providers : [];
-                    const isGoogleIdentity = Boolean(user && (
-                        (user.app_metadata && user.app_metadata.provider === 'google') ||
-                        providers.includes('google')
-                    ));
+                    const isGoogleIdentity = Boolean(
+                        user && user.app_metadata && user.app_metadata.provider === 'google'
+                    );
 
                     if (user && pendingConsent && isGoogleIdentity) {
                         if (consentProcessingUserId !== user.id) {
