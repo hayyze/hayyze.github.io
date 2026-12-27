@@ -64,6 +64,12 @@ assert.match(authConsentJs, /ageCheckbox\.checked && policiesCheckbox\.checked/,
 assert.match(authConsentJs, /provider: 'google'/, 'Google consent page starts the Google OAuth provider');
 assert.match(authConsentJs, /hayyiz-pending-google-consent/, 'Google consent is carried across the OAuth redirect in tab-scoped storage');
 assert.match(authConsentJs, /redirectTo: new URL\('\.\/', window\.location\.href\)/, 'Google OAuth returns to the same site origin');
+assert.match(supabase, /\.eq\('terms_version', '2026-12-03'\)/, 'Client consent check requires the current terms version');
+assert.match(supabase, /\.eq\('privacy_notice_version', '2026-12-27'\)/, 'Client consent check requires the current privacy notice version');
+assert.match(supabase, /\.eq\('age_confirmed_18', true\)/, 'Client consent check requires a positive age declaration');
+assert.match(authConsentMigration, /c\.privacy_notice_version = '2026-12-27'/, 'Database consent gates require the current privacy notice version');
+assert.match(assistantApi, /privacy_notice_version=eq\.2026-12-27/, 'AI endpoint requires the current privacy notice version');
+assert.match(webPush, /\.eq\("privacy_notice_version", "2026-12-27"\)/, 'Web Push endpoint requires the current privacy notice version');
 assert.match(supabase, /hayyiz_auth_consents/, 'Google consent is persisted in Supabase after authentication');
 assert.match(authConsentMigration, /ENABLE ROW LEVEL SECURITY/, 'Consent evidence table enables RLS');
 assert.match(authConsentMigration, /auth\.uid\(\).*user_id/s, 'Consent evidence is restricted to the authenticated account');
