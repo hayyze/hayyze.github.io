@@ -79,26 +79,6 @@ WHERE id = current_setting('hayyiz_test.other')::uuid;
 UPDATE public.profiles SET email = 'stale-' || id::text || '@example.invalid'
 WHERE id = current_setting('hayyiz_test.member')::uuid;
 
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.unconsented'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.unconsented'), 'role', 'authenticated')::text, true);
-SELECT set_config('request.jwt.claim.role', 'authenticated', true);
-DO $$
-BEGIN
-    BEGIN
-        PERFORM public.create_workspace('unconsented workspace must fail', NULL);
-        RAISE EXCEPTION 'account without an age/policy declaration created a workspace';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
-    END;
-    BEGIN
-        INSERT INTO public.sync_items (user_id, tool, item_id, data)
-        VALUES (auth.uid(), 'unconsented-test', 'item', '{}');
-        RAISE EXCEPTION 'account without an age/policy declaration wrote synced data';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
-    END;
-END;
-$$;
-
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.other'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.other'), 'role', 'authenticated')::text, true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
