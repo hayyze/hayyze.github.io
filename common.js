@@ -110,11 +110,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 '<button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">' + label + '</button>' +
                 '<div class="nav-dropdown-menu">' + content + '</div>' +
             '</div>';
-        const toolMenu = toolGroups.map((group, index) =>
-            '<details class="dropdown-group">' +
-                '<summary class="dropdown-group-toggle">' + group.label + '</summary>' +
+        const toolMenu = toolGroups.map(group =>
+            '<section class="dropdown-group">' +
+                '<h3 class="dropdown-group-label">' + group.label + '</h3>' +
                 '<div class="dropdown-group-items">' + group.pages.map(item).join('') + '</div>' +
-            '</details>'
+            '</section>'
         ).join('');
         const activeTools = toolGroups.some(group =>
             group.pages.some(([href]) => currentPage === hayyizNormalizePagePath(href))
