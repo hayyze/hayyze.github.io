@@ -51,7 +51,6 @@
 
         submitButton.disabled = true;
         submitButton.setAttribute('aria-busy', 'true');
-        const originalText = submitButton.textContent;
 
         try {
             if (typeof window.ensureSupabaseLoaded !== 'function') {
