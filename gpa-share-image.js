@@ -45,26 +45,47 @@
   }
 
   function generate(data) {
-    if (!data || !Array.isArray(data.subjects) || !data.subjects.length) {
-      return Promise.reject(new Error("لا توجد مواد صالحة لإنشاء صورة النتيجة."));
+    const subjects = data && Array.isArray(data.subjects)
+      ? data.subjects.filter(function (subject) {
+          return subject && subject.name && Number.isFinite(Number(subject.grade));
+        })
+      : [];
+    const summaryRows = data && Array.isArray(data.summaryRows)
+      ? data.summaryRows.filter(function (row) {
+          return row && row.label && row.value !== undefined && row.value !== null;
+        })
+      : [];
+    if (!subjects.length && !summaryRows.length) {
+      return Promise.reject(new Error("لا توجد بيانات صالحة لإنشاء صورة النتيجة."));
     }
 
-    const subjects = data.subjects.filter(function (subject) {
-      return subject && subject.name && Number.isFinite(Number(subject.grade));
-    });
-    if (!subjects.length) {
-      return Promise.reject(new Error("لا توجد درجات صالحة في النتيجة."));
-    }
+    const rows = subjects.length
+      ? subjects.map(function (subject) {
+          return {
+            label: String(subject.name),
+            value: formatGrade(subject.grade),
+            meta: Number.isFinite(Number(subject.weight))
+              ? "الوزن " + formatGrade(subject.weight) + (data.weightSuffix || "")
+              : ""
+          };
+        })
+      : summaryRows.map(function (row) {
+          return {
+            label: String(row.label),
+            value: String(row.value),
+            meta: row.meta ? String(row.meta) : ""
+          };
+        });
 
     const width = 1080;
     const padding = 68;
     const gap = 18;
     const columns = 2;
     const cardWidth = (width - padding * 2 - gap) / columns;
-    const rowHeight = 94;
-    const rows = Math.ceil(subjects.length / columns);
-    const subjectsTop = 650;
-    const height = Math.max(1350, subjectsTop + rows * (rowHeight + 14) + 250);
+    const rowHeight = 108;
+    const rowsCount = Math.ceil(rows.length / columns);
+    const rowsTop = 650;
+    const height = Math.max(1350, rowsTop + rowsCount * (rowHeight + 14) + 250);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -74,7 +95,6 @@
     ctx.fillStyle = COLORS.background;
     ctx.fillRect(0, 0, width, height);
 
-    // زخارف هادئة لا تؤثر في وضوح المحتوى.
     ctx.globalAlpha = 0.18;
     roundedRect(ctx, width - 245, 44, 150, 12, 6, COLORS.accent);
     roundedRect(ctx, 68, height - 86, 115, 10, 5, COLORS.primary);
@@ -93,7 +113,7 @@
     roundedRect(ctx, padding, 215, width - padding * 2, 360, 30, COLORS.surface);
     ctx.fillStyle = COLORS.muted;
     ctx.font = "500 27px Cairo, sans-serif";
-    ctx.fillText(data.stageLabel || getAcademicTitle(data), width - padding - 42, 275);
+    ctx.fillText(data.stageLabel || (data.stage ? getAcademicTitle(data) : "نتيجة حاسبة المعدل"), width - padding - 42, 275);
 
     const metaParts = [];
     if (data.termLabel) metaParts.push(data.termLabel);
@@ -103,27 +123,30 @@
       ctx.fillText(metaParts.join(" • "), width - padding - 42, 318);
     }
 
+    const resultValue = data.resultValue !== undefined && data.resultValue !== null
+      ? String(data.resultValue)
+      : formatGrade(data.gpa);
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.primary;
-    ctx.font = "700 112px Cairo, sans-serif";
-    ctx.fillText(formatGrade(data.gpa), width / 2, 445);
+    ctx.font = resultValue.length > 20 ? "700 58px Cairo, sans-serif" : "700 96px Cairo, sans-serif";
+    ctx.fillText(resultValue, width / 2, 445, width - padding * 2 - 50);
     ctx.fillStyle = COLORS.accent;
     ctx.font = "600 27px Cairo, sans-serif";
     ctx.fillText(data.resultLabel || "المعدل الموزون", width / 2, 500);
     ctx.fillStyle = COLORS.muted;
     ctx.font = "400 21px Cairo, sans-serif";
-    ctx.fillText(subjects.length + " مادة", width / 2, 540);
+    ctx.fillText(rows.length + (subjects.length ? " مادة" : " بند"), width / 2, 540);
 
     ctx.textAlign = "right";
     ctx.fillStyle = COLORS.primary;
     ctx.font = "700 31px Cairo, sans-serif";
-    ctx.fillText("تفاصيل المواد والدرجات", width - padding, 620);
+    ctx.fillText(data.detailsTitle || (subjects.length ? "تفاصيل المواد والدرجات" : "تفاصيل النتيجة"), width - padding, 620);
 
-    subjects.forEach(function (subject, index) {
+    rows.forEach(function (row, index) {
       const column = index % columns;
-      const row = Math.floor(index / columns);
+      const rowIndex = Math.floor(index / columns);
       const x = padding + (columns - 1 - column) * (cardWidth + gap);
-      const y = subjectsTop + row * (rowHeight + 14);
+      const y = rowsTop + rowIndex * (rowHeight + 14);
       roundedRect(ctx, x, y, cardWidth, rowHeight, 18, COLORS.surface);
       ctx.strokeStyle = COLORS.border;
       ctx.lineWidth = 2;
@@ -133,22 +156,22 @@
       ctx.textAlign = "right";
       ctx.fillStyle = COLORS.text;
       ctx.font = "600 24px Cairo, sans-serif";
-      ctx.fillText(String(subject.name), x + cardWidth - 22, y + 39, cardWidth - 125);
+      ctx.fillText(row.label, x + cardWidth - 22, y + 39, cardWidth - 155);
 
       ctx.textAlign = "left";
       ctx.fillStyle = COLORS.primary;
       ctx.font = "700 26px Cairo, sans-serif";
-      ctx.fillText(formatGrade(subject.grade), x + 22, y + 60, 100);
+      ctx.fillText(row.value, x + 22, y + 54, 220);
 
-      if (Number.isFinite(Number(subject.weight))) {
+      if (row.meta) {
         ctx.textAlign = "right";
         ctx.fillStyle = COLORS.muted;
         ctx.font = "400 17px Cairo, sans-serif";
-        ctx.fillText("الوزن " + formatGrade(subject.weight) + (data.weightSuffix || ""), x + cardWidth - 22, y + 69);
+        ctx.fillText(row.meta, x + cardWidth - 22, y + 83, cardWidth - 44);
       }
     });
 
-    const footerY = subjectsTop + rows * (rowHeight + 14) + 42;
+    const footerY = rowsTop + rowsCount * (rowHeight + 14) + 42;
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.primary;
     ctx.font = "600 26px Cairo, sans-serif";
@@ -164,6 +187,5 @@
       }, "image/png");
     });
   }
-
   root.hayyizGenerateGpaShareImage = generate;
 })(typeof window !== "undefined" ? window : globalThis);
