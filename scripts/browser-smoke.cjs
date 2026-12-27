@@ -42,6 +42,71 @@ const server = http.createServer((req, res) => {
         page.setDefaultTimeout(10000);
         page.on('dialog', async dialog => { await dialog.accept(); });
         const errors = []; page.on('pageerror', error => errors.push(error.message));
+
+        // Shared navigation: touch, native keyboard activation, RTL and dark mode.
+        const navContext = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+        await navContext.addInitScript(() => { window.global = window; });
+        await navContext.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+        const navPage = await navContext.newPage();
+        navPage.setDefaultTimeout(10000);
+        await navPage.goto(base, {waitUntil:'load'});
+        const navToggles = navPage.locator('.nav-dropdown-toggle');
+        assert.equal(await navToggles.count(),2,'Navigation contains only Tools and More dropdowns');
+        assert.equal(await navPage.locator('.logo').getAttribute('href'),'index.html','Logo returns to homepage');
+        assert.equal(await navPage.locator('#nav-links .nav-home-link').getAttribute('href'),'index.html','Navigation exposes an explicit homepage link');
+        assert.equal(await navPage.locator('.dropdown-group').count(),3,'Tools menu is split into three groups');
+        assert.deepEqual(await navPage.locator('.dropdown-group-label').allTextContents(),['تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب'],'Tools group headings are visible and descriptive');
+        assert.equal(await navPage.evaluate(()=>getComputedStyle(document.documentElement).direction),'rtl','Navigation retains RTL direction');
+        const actionCards = navPage.locator('.home-action-card');
+        assert.equal(await actionCards.count(),3,'Homepage shows three starting cards');
+        const cardRects = await actionCards.evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {top:r.top,height:r.height};}));
+        assert(cardRects[0].top < cardRects[1].top && cardRects[1].top < cardRects[2].top,'Mobile starting cards are vertically stacked');
+        assert(Math.max(...cardRects.map(r=>r.height))-Math.min(...cardRects.map(r=>r.height)) <= 1,'Starting cards have equal heights');
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu opens by touch');
+        await navToggles.nth(0).click();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown opens by mouse click');
+        await navToggles.nth(0).click();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Dropdown closes by mouse click');
+        await navToggles.nth(0).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
+        assert(await navPage.locator('#nav-links').getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
+        const toolGroups = navPage.locator('#nav-links .dropdown-group');
+        assert.equal(await toolGroups.count(),3,'Tools menu contains three groups');
+        assert.deepEqual(await navPage.locator('.dropdown-group-label').allTextContents(),['تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب'],'All group headings are rendered');
+        for (const label of ['المهام','المؤقت','منظّم المذاكرة','الملاحظات','العادات','حاسبة المعدل','تقويم الطالب','المواد الدراسية','المساحات المشتركة','المساعد','لعبة الحروف']) {
+            assert(await navPage.locator('#nav-links').getByRole('link',{name:label,exact:true}).isVisible(), 'Tools menu exposes '+label);
+        }
+        const lastTool = navPage.locator('#nav-links').getByRole('link',{name:'لعبة الحروف',exact:true});
+        await lastTool.scrollIntoViewIfNeeded();
+        assert(await lastTool.isVisible(),'The final tool link is reachable by scrolling');
+        await navToggles.nth(1).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Opening More closes Tools');
+        assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'true','More dropdown opens by touch');
+        await navToggles.nth(1).focus();
+        await navToggles.nth(1).press('Escape');
+        assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'false','Escape closes the focused dropdown');
+        // Escape also collapses the mobile navigation; reopen it before keyboard checks.
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile navigation can reopen after Escape');
+        await navToggles.nth(0).focus();
+        await navToggles.nth(0).press('Enter');
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Enter activates the native dropdown button');
+        await navToggles.nth(0).press('Space');
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Space activates the native dropdown button');
+        await navPage.locator('#theme-toggle').tap();
+        assert(await navPage.evaluate(()=>document.documentElement.classList.contains('theme-dark')),'Dark mode toggles on');
+        await navPage.goto(new URL('gpa.html', base).href, {waitUntil:'load'});
+        await navPage.locator('#menu-toggle').tap();
+        await navPage.locator('#nav-links .nav-home-link').click();
+        await navPage.waitForURL(url => url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
+        assert(await navPage.evaluate(()=>location.pathname.endsWith('/') || location.pathname.endsWith('/index.html')),'Explicit homepage link returns from a tool page');
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu reopens after returning from a tool');
+        await navToggles.nth(0).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown remains operable in dark mode');
+        await navContext.close();
+
         await page.goto(base, {waitUntil:'load'});
         await page.locator('#student-quick-setup').waitFor();
         await page.locator('#setup-subject').fill('الرياضيات');

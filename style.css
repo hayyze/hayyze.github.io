@@ -257,8 +257,7 @@ button, input, select, textarea {
     z-index: 1050;
 }
 
-.nav-dropdown.open .nav-dropdown-menu,
-.nav-dropdown:focus-within .nav-dropdown-menu {
+.nav-dropdown.open .nav-dropdown-menu {
     opacity: 1;
     visibility: visible;
     transform: translateY(4px);
@@ -3694,24 +3693,7 @@ html.theme-dark .notes-dropdowns select {
     color: var(--color-text-secondary);
     font-size: 1.06rem;
     line-height: 2;
-}
-
-.home-hero-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 13px;
-    margin-top: 24px;
-}
-
-.home-hero-actions .btn {
-    min-height: 46px;
-    padding-inline: 22px;
-    border-radius: 6px;
-    box-shadow: none;
-}
-
-.home-text-link {
+}.home-text-link {
     color: var(--color-primary);
     font-size: 0.92rem;
     font-weight: 700;
@@ -3841,15 +3823,7 @@ html.theme-dark .notes-dropdowns select {
 
 .home-plan-focus-link:hover {
     color: var(--color-accent);
-}
-
-.home-plan-preview :focus-visible,
-.home-hero-actions :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-}
-
-.home-primary-tools,
+}.home-primary-tools,
 .home-more-tools,
 .home-faq {
     margin-top: 48px;
@@ -4482,23 +4456,7 @@ html.theme-dark .notes-dropdowns select {
     .home-lead {
         font-size: 0.97rem;
         line-height: 1.9;
-    }
-
-    .home-hero-actions {
-        align-items: flex-start;
-        gap: 13px;
-    }
-
-    .home-hero-actions .btn {
-        width: 100%;
-        justify-content: center;
-    }
-
-    .home-hero-actions .home-text-link {
-        align-self: flex-start;
-    }
-
-    .home-primary-tools,
+    }.home-primary-tools,
     .home-more-tools {
         margin-top: 38px;
     }
@@ -5038,3 +4996,240 @@ html.theme-dark .notes-dropdowns select {
 .auth-consent-label{display:flex;align-items:flex-start;gap:.55rem}
 .auth-consent-label input{margin-top:.35rem;flex:0 0 auto}
 .auth-consent-label a{color:var(--primary);text-decoration:underline}
+
+
+/* الصفحة الرئيسية: واجهة عملية بلا معاينة وهمية أو بطاقات متكررة */
+.home-page .home-hero {
+    display: block;
+    max-width: 760px;
+    padding: 48px 0 34px;
+}
+
+.home-page .home-hero-copy {
+    max-width: 700px;
+}
+
+.home-page .home-title {
+    max-width: 650px;
+    margin-bottom: 12px;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    line-height: 1.45;
+}
+
+.home-page .home-title span {
+    color: inherit;
+}
+
+.home-page .home-lead {
+    max-width: 590px;
+    font-size: 1rem;
+    line-height: 1.9;
+}.home-page .home-hero-note {
+    margin-top: 12px;
+}
+
+.home-page .home-more-tools {
+    margin-top: 34px;
+}.home-secondary-tools {
+    margin-top: 18px;
+}
+
+.home-secondary-tools > summary {
+    width: fit-content;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.home-secondary-tools[open] .home-resource-groups {
+    margin-top: 14px;
+}
+
+.home-page .home-resource-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}@media (max-width: 640px) {
+    .home-page .home-hero {
+        padding: 34px 0 24px;
+    }.home-page .home-resource-groups {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* الصفحة الرئيسية: ثلاث نقاط بداية متساوية وواضحة */
+.home-page .home-hero {
+    max-width: none;
+    padding: 42px 0 0;
+}
+.home-page .home-hero-copy {
+    max-width: 760px;
+}
+.home-page .home-title {
+    max-width: none;
+    margin-bottom: 8px;
+    font-size: clamp(1.8rem, 3.5vw, 2.35rem);
+}
+.home-page .home-lead {
+    max-width: 760px;
+    margin: 0;
+}
+.home-action-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+}
+.home-action-card {
+    display: flex;
+    min-width: 0;
+    min-height: 112px;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-align: center;
+    text-decoration: none;
+    transition: border-color var(--transition), background-color var(--transition);
+}
+.home-action-card strong {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.home-action-card:hover {
+    border-color: var(--color-primary);
+    background: var(--color-surface-alt);
+}
+.home-action-card:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+.home-page .home-all-tools {
+    margin-top: 22px;
+}
+.home-page .home-secondary-tools {
+    margin-top: 0;
+}
+.home-page .home-secondary-tools > summary {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+}
+.home-page .home-resource-groups {
+    grid-template-columns: minmax(0, 1fr);
+}
+.home-page .home-resource-group ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    padding: 0;
+    list-style: none;
+}
+@media (max-width: 640px) {
+    .home-page .home-hero {
+        padding-top: 30px;
+    }
+    .home-action-cards {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+        margin-top: 18px;
+    }
+    .home-action-card {
+        min-height: 68px;
+        padding: 12px 16px;
+    }
+    .home-page .home-all-tools {
+        margin-top: 18px;
+    }
+    .home-page .home-resource-group ul {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+.gpa-study-planner-link {
+    display: block;
+    width: fit-content;
+    margin: 1rem auto 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.gpa-study-planner-link:hover {
+    color: var(--color-primary);
+}
+.gpa-study-planner-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+
+/* Navigation clarity: grouped tool links and an explicit home destination. */
+.nav-home-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: var(--transition);
+}
+.nav-home-link:hover,
+.nav-home-link.active {
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+}
+.nav-home-link:focus-visible,
+.nav-dropdown-toggle:focus-visible,
+.dropdown-item:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+.dropdown-group + .dropdown-group {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+}
+.dropdown-group-label {
+    margin: 0;
+    padding: 4px 12px 5px;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.nav-dropdown-menu {
+    min-width: 250px;
+    max-height: min(72vh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+@media (max-width: 900px) {
+    .nav-home-link {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 12px 16px;
+    }
+    .nav-dropdown-menu {
+        max-height: min(58vh, 440px);
+    }
+}
+
+
+/* Prevent the static, outdated navigation from flashing before common.js renders it. */
+#nav-links:not(.nav-ready) {
+    visibility: hidden;
+}
+
+/* Tool group headings remain visible; their links are always available. */
+.dropdown-group {
+    margin: 0;
+}
+.dropdown-group-items {
+    padding: 0 0 5px;
+}

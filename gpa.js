@@ -1297,6 +1297,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
       scoreEl.textContent = gpa.toFixed(2);
       resultBox.classList.remove("hidden");
+      let plannerLink = resultBox.querySelector(".gpa-study-planner-link");
+      if (!plannerLink) {
+        plannerLink = document.createElement("a");
+        plannerLink.className = "gpa-study-planner-link";
+        plannerLink.href = "study-planner.html";
+        plannerLink.textContent = "تريد رفع معدلك؟ رتّب مذاكرتك";
+        resultBox.appendChild(plannerLink);
+      }
       ensureShareButtons(resultBox, gpa.toFixed(2), "المعدل الموزون", {
         ...snapshot,
         stageLabel: card.dataset.stageLabel || "",

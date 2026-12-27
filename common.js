@@ -43,12 +43,116 @@ function getYesterdayLocal() {
     return `${year}-${month}-${day}`;
 }
 
+/**
+ * توحيد مسار الصفحة للمقارنة: يقبل /page و /page.html ويزيل الشرطة الختامية.
+ */
+function hayyizNormalizePagePath(pathname) {
+    const segment = String(pathname || '').split('/').filter(Boolean).pop() || 'index.html';
+    const normalized = segment.toLowerCase();
+    return normalized.endsWith('.html') ? normalized.slice(0, -5) : normalized;
+}
+
+function hayyizIsCurrentPage(pathname, href) {
+    return hayyizNormalizePagePath(pathname) === hayyizNormalizePagePath(href);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
     const docEl = document.documentElement;
     const themeToggle = document.getElementById('theme-toggle');
     const menuToggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
+    // القائمة الرئيسية: قائمتان فقط، مع إبقاء الشعار وأزرار الحساب والثيم خارجها.
+    const homeLogo = document.querySelector('.logo');
+    if (homeLogo) homeLogo.href = 'index.html';
+    if (navLinks) {
+        const currentPage = hayyizNormalizePagePath(window.location.pathname);
+        const toolGroups = [
+            {
+                label: 'تنظيم المذاكرة والوقت',
+                pages: [
+                    ['todo.html', 'المهام'],
+                    ['pomodoro.html', 'المؤقت'],
+                    ['study-planner.html', 'منظّم المذاكرة'],
+                    ['notes.html', 'الملاحظات'],
+                    ['habits.html', 'العادات']
+                ]
+            },
+            {
+                label: 'المواد والدرجات والتقويم',
+                pages: [
+                    ['gpa.html', 'حاسبة المعدل'],
+                    ['calculator.html', 'تقويم الطالب'],
+                    ['subject.html', 'المواد الدراسية']
+                ]
+            },
+            {
+                label: 'المساعد والمساحات والألعاب',
+                pages: [
+                    ['workspaces.html', 'المساحات المشتركة'],
+                    ['assistant.html', 'المساعد'],
+                    ['game.html', 'لعبة الحروف']
+                ]
+            }
+        ];
+        const morePages = [
+            ['about.html', 'عن حيز'],
+            ['blog.html', 'المدونة'],
+            ['contact.html', 'التواصل']
+        ];
+        const item = ([href, label]) => {
+            const active = currentPage === hayyizNormalizePagePath(href);
+            return '<a href="' + href + '" class="dropdown-item' + (active ? ' active' : '') + '"' +
+                (active ? ' aria-current="page"' : '') + '>' + label + '</a>';
+        };
+        const dropdown = (label, content, active) =>
+            '<div class="nav-dropdown' + (active ? ' active' : '') + '">' +
+                '<button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">' + label + '</button>' +
+                '<div class="nav-dropdown-menu">' + content + '</div>' +
+            '</div>';
+        const toolMenu = toolGroups.map(group =>
+            '<section class="dropdown-group">' +
+                '<h3 class="dropdown-group-label">' + group.label + '</h3>' +
+                '<div class="dropdown-group-items">' + group.pages.map(item).join('') + '</div>' +
+            '</section>'
+        ).join('');
+        const activeTools = toolGroups.some(group =>
+            group.pages.some(([href]) => currentPage === hayyizNormalizePagePath(href))
+        );
+        const activeMore = morePages.some(([href]) => currentPage === hayyizNormalizePagePath(href));
+        const homeActive = currentPage === hayyizNormalizePagePath('index.html');
+        const homeLink = '<a href="index.html" class="nav-home-link' + (homeActive ? ' active' : '') + '"' +
+            (homeActive ? ' aria-current="page"' : '') + '>الصفحة الرئيسية</a>';
+        navLinks.innerHTML = homeLink +
+            dropdown('الأدوات', toolMenu, activeTools) +
+            dropdown('المزيد', morePages.map(item).join(''), activeMore);
+        navLinks.classList.add('nav-ready');
+    }
+
+    // روابط السياسات والنسخ الاحتياطي في تذييل جميع الصفحات التي تستخدم common.js.
+    const siteFooter = document.querySelector('.site-footer');
+    if (siteFooter) {
+        let footerLinks = siteFooter.querySelector('.site-footer-links');
+        if (!footerLinks) {
+            footerLinks = document.createElement('nav');
+            footerLinks.className = 'site-footer-links';
+            footerLinks.setAttribute('aria-label', 'روابط التذييل');
+            siteFooter.appendChild(footerLinks);
+        }
+        [
+            ['privacy.html', 'سياسة الخصوصية'],
+            ['terms.html', 'شروط الاستخدام'],
+            ['about.html#hayyiz-backup-section', 'النسخ الاحتياطي والاستعادة']
+        ].forEach(([href, label]) => {
+            if (!footerLinks.querySelector('a[href="' + href + '"]')) {
+                const anchor = document.createElement('a');
+                anchor.href = href;
+                anchor.className = 'site-footer-link';
+                anchor.textContent = label;
+                footerLinks.appendChild(anchor);
+            }
+        });
+    }
 
     // الثيم
     const savedTheme = hayyizStorage.getItem('hayyiz-theme') || 'light';
@@ -140,17 +244,15 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             const isOpen = parentDropdown.classList.contains('open');
             document.querySelectorAll('.nav-dropdown.open').forEach(d => {
-                if (d !== parentDropdown) d.classList.remove('open');
+                if (d !== parentDropdown) { d.classList.remove('open'); const otherToggle = d.querySelector('.nav-dropdown-toggle'); if (otherToggle) otherToggle.setAttribute('aria-expanded', 'false'); }
             });
             parentDropdown.classList.toggle('open', !isOpen);
             toggle.setAttribute('aria-expanded', String(!isOpen));
         });
 
+        // Enter and Space activate native buttons; only Escape needs custom handling.
         toggle.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggle.click();
-            } else if (e.key === 'Escape') {
+            if (e.key === 'Escape') {
                 parentDropdown.classList.remove('open');
                 toggle.setAttribute('aria-expanded', 'false');
                 toggle.focus();
