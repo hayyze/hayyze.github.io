@@ -1114,7 +1114,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
           ? "الدرجة المطلوبة في القدرات والتحصيلي"
           : `الدرجة المطلوبة في ${res.targetTypeName}`;
       const requiredImageSubjects = components
-        .filter((component) => component.score !== "" && Number.isFinite(parseFloat(component.score)))
+        .filter((component, index) => {
+          if (targetMode === "equal" && (component.name.includes("القدرات") || component.name.includes("التحصيلي"))) return false;
+          if (targetMode === "single" && index === targetIdx) return false;
+          return component.score !== "" && Number.isFinite(parseFloat(component.score));
+        })
         .map((component) => ({
           name: component.name,
           grade: parseFloat(component.score),
@@ -1124,7 +1128,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         requiredImageSubjects.push({
           name: requiredScoreTitle,
           grade: Number(res.requiredScore),
-          weight: Number.isFinite(Number(components[targetIdx] && components[targetIdx].weight))
+          weight: targetMode === "single" && Number.isFinite(Number(components[targetIdx] && components[targetIdx].weight))
             ? Number(components[targetIdx].weight)
             : undefined
         });
@@ -1132,8 +1136,16 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       ensureShareButtons(scoreCard, requiredScoreLabel, requiredScoreTitle, {
         imageSubtitle: "نتيجتي في القبول الجامعي",
         stageLabel: "حاسبة الدرجة المطلوبة للقبول الجامعي",
-        resultLabel: res.rangeStatus === "too_low" ? "حالة الهدف" : "الدرجة المطلوبة",
-        scoreText: res.rangeStatus === "too_low" ? "الهدف متحقق" : requiredScoreLabel,
+        resultLabel: res.rangeStatus === "too_low"
+          ? "حالة الهدف"
+          : res.rangeStatus === "too_high"
+            ? "أقصى موزونة ممكنة"
+            : "الدرجة المطلوبة",
+        scoreText: res.rangeStatus === "too_low"
+          ? "الهدف متحقق"
+          : res.rangeStatus === "too_high"
+            ? Number(res.maxPossibleWeighted).toFixed(2)
+            : res.requiredScore.toFixed(2),
         detailsTitle: "مكونات النسبة والدرجات",
         weightSuffix: "%",
         gpa: Number(res.requiredScore) || 0,
