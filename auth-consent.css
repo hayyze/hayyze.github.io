@@ -141,3 +141,19 @@
 .auth-consent-back[hidden] {
     display: none;
 }
+
+.auth-consent-footer p {
+    margin: 0;
+}
+.auth-consent-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 8px;
+}
+.auth-consent-footer a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
