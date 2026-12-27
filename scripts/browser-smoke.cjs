@@ -70,6 +70,16 @@ const server = http.createServer((req, res) => {
         await navToggles.nth(0).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
         assert(await navPage.locator('#nav-links').getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
+        const toolGroups = navPage.locator('#nav-links .dropdown-group');
+        assert.equal(await toolGroups.count(),3,'Tools menu contains three collapsible groups');
+        for (let i=0;i<3;i++) {
+            assert.equal(await toolGroups.nth(i).evaluate(el=>el.open),false,'Tool group '+i+' starts collapsed');
+        }
+        await toolGroups.nth(0).locator('summary').click();
+        assert.equal(await toolGroups.nth(0).evaluate(el=>el.open),true,'Selecting a group reveals its tools');
+        assert(await toolGroups.nth(0).getByRole('link',{name:'المهام',exact:true}).isVisible(),'Expanded group reveals its tool links');
+        await toolGroups.nth(0).locator('summary').click();
+        assert.equal(await toolGroups.nth(0).evaluate(el=>el.open),false,'Selecting an expanded group collapses it');
         await navToggles.nth(1).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Opening More closes Tools');
         assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'true','More dropdown opens by touch');
