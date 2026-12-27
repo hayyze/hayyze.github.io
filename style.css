@@ -5189,3 +5189,95 @@ html.theme-dark .notes-dropdowns select {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* الصفحة الرئيسية: ثلاث نقاط بداية متساوية وواضحة */
+.home-page .home-hero {
+    max-width: none;
+    padding: 42px 0 0;
+}
+.home-page .home-hero-copy {
+    max-width: 760px;
+}
+.home-page .home-title {
+    max-width: none;
+    margin-bottom: 8px;
+    font-size: clamp(1.8rem, 3.5vw, 2.35rem);
+}
+.home-page .home-lead {
+    max-width: 760px;
+    margin: 0;
+}
+.home-action-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+}
+.home-action-card {
+    display: flex;
+    min-width: 0;
+    min-height: 112px;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-align: center;
+    text-decoration: none;
+    transition: border-color var(--transition), background-color var(--transition);
+}
+.home-action-card strong {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.home-action-card:hover {
+    border-color: var(--color-primary);
+    background: var(--color-surface-alt);
+}
+.home-action-card:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+.home-page .home-all-tools {
+    margin-top: 22px;
+}
+.home-page .home-secondary-tools {
+    margin-top: 0;
+}
+.home-page .home-secondary-tools > summary {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+}
+.home-page .home-resource-groups {
+    grid-template-columns: minmax(0, 1fr);
+}
+.home-page .home-resource-group ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    padding: 0;
+    list-style: none;
+}
+@media (max-width: 640px) {
+    .home-page .home-hero {
+        padding-top: 30px;
+    }
+    .home-action-cards {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+        margin-top: 18px;
+    }
+    .home-action-card {
+        min-height: 68px;
+        padding: 12px 16px;
+    }
+    .home-page .home-all-tools {
+        margin-top: 18px;
+    }
+    .home-page .home-resource-group ul {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
