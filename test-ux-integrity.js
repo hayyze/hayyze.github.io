@@ -92,6 +92,7 @@ function fixture() {
     }
     assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
     assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs remain on About');
+    assert.match(common, /homeLogo\.href = 'index\.html'/, 'The shared logo always returns to the homepage');
     const navStart = common.indexOf('// القائمة الرئيسية:');
     const navEnd = common.indexOf('// الثيم', navStart);
     const nav = common.slice(navStart, navEnd);
