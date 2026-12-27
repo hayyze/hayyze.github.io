@@ -606,8 +606,12 @@ BEGIN
                    AND task_id IS NULL AND workspace_id IS NULL AND duration_seconds = 60) THEN
         RAISE EXCEPTION 'task deletion destroyed another member focus history';
     END IF;
-    IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items') <> 4 THEN
-        RAISE EXCEPTION 'sync policies were not consolidated into four own-row operations';
+    IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items' AND permissive = 'PERMISSIVE') <> 4 THEN
+        RAISE EXCEPTION 'sync table must retain exactly four permissive own-row operations';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items'
+                   AND policyname = 'Require account legal consent' AND permissive = 'RESTRICTIVE') THEN
+        RAISE EXCEPTION 'sync table is missing its restrictive legal-consent gate';
     END IF;
 END;
 $$;
