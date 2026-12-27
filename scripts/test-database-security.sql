@@ -61,6 +61,17 @@ SELECT current_setting('hayyiz_test.' || fixture.name)::uuid, 'authenticated', '
        )
 FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name);
 
+-- These synthetic users exercise workspace and sync behavior after the new
+-- legal-consent gate. Preserve historical Auth metadata and seed a separate
+-- current-version consent record for each eligible fixture.
+INSERT INTO public.hayyiz_auth_consents (
+    user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method
+)
+SELECT current_setting('hayyiz_test.' || fixture.name)::uuid,
+       TRUE, '2026-12-03', '2026-12-27', 'email_password'
+FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name)
+ON CONFLICT (user_id, terms_version, privacy_notice_version) DO NOTHING;
+
 -- This account deliberately omits the age declaration and must not access account services.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 VALUES (
