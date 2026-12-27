@@ -110,11 +110,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 '<button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">' + label + '</button>' +
                 '<div class="nav-dropdown-menu">' + content + '</div>' +
             '</div>';
-        const toolMenu = toolGroups.map(group =>
-            '<section class="dropdown-group">' +
-                '<h3 class="dropdown-group-label">' + group.label + '</h3>' +
-                group.pages.map(item).join('') +
-            '</section>'
+        const toolMenu = toolGroups.map((group, index) =>
+            '<details class="dropdown-group">' +
+                '<summary class="dropdown-group-toggle">' + group.label + '</summary>' +
+                '<div class="dropdown-group-items">' + group.pages.map(item).join('') + '</div>' +
+            '</details>'
         ).join('');
         const activeTools = toolGroups.some(group =>
             group.pages.some(([href]) => currentPage === hayyizNormalizePagePath(href))
@@ -126,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         navLinks.innerHTML = homeLink +
             dropdown('الأدوات', toolMenu, activeTools) +
             dropdown('المزيد', morePages.map(item).join(''), activeMore);
+        navLinks.classList.add('nav-ready');
     }
 
     // روابط السياسات والنسخ الاحتياطي في تذييل جميع الصفحات التي تستخدم common.js.
