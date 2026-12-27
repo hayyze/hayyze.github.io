@@ -56,7 +56,7 @@
         })
       : [];
     if (!subjects.length && !summaryRows.length) {
-      return Promise.reject(new Error("لا توجد بيانات صالحة لإنشاء صورة النتيجة."));
+      return Promise.reject(new Error("لا توجد مواد أو بيانات صالحة لإنشاء صورة النتيجة."));
     }
 
     const rows = subjects.length
