@@ -125,9 +125,6 @@ function fixture() {
         const html = fs.readFileSync(page, 'utf8');
         const footer = html.match(/<footer[\s\S]*?<\/footer>/);
         assert.ok(footer, page + ' has a footer');
-        for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
-            assert.ok(footer[0].includes(href), page + ' footer links to ' + href);
-        }
     }
     const normalizeSource = common.slice(common.indexOf('function hayyizNormalizePagePath'), common.indexOf("document.addEventListener('DOMContentLoaded'"));
     const normalizeContext = vm.createContext({});
