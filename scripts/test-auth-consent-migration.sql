@@ -23,7 +23,7 @@ BEGIN
         RAISE EXCEPTION 'Consent evidence must only be writable by the trusted RPC/trigger';
     END IF;
 
-    IF NOT has_function_privilege('authenticated', 'public.record_hayyiz_auth_consent(text,text)', 'EXECUTE') THEN
+    IF NOT has_function_privilege('authenticated', 'public.record_hayyiz_auth_consent(boolean,text,text)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Authenticated users must be able to submit their self-declaration through the RPC';
     END IF;
 
