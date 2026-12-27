@@ -84,7 +84,7 @@ async function hayyizSignUp(email, password, ageConfirmed18) {
                 hayyiz_age_confirmed_18: true,
                 hayyiz_age_confirmed_18_at: new Date().toISOString(),
                 hayyiz_terms_version: '2026-12-03',
-                hayyiz_privacy_notice_version: '2026-12-03'
+                hayyiz_privacy_notice_version: '2026-12-27'
             }
         }
     });
@@ -136,4 +136,61 @@ function hasSavedSupabaseSession() {
 if (typeof window !== 'undefined') {
     window.ensureSupabaseLoaded = ensureSupabaseLoaded;
     window.hasSavedSupabaseSession = hasSavedSupabaseSession;
+}
+
+
+const HAYYIZ_PENDING_GOOGLE_CONSENT_KEY = 'hayyiz-pending-google-consent';
+
+function hayyizHasPendingGoogleConsent() {
+    try {
+        return typeof sessionStorage !== 'undefined' &&
+            Boolean(sessionStorage.getItem(HAYYIZ_PENDING_GOOGLE_CONSENT_KEY));
+    } catch (_) {
+        return false;
+    }
+}
+
+async function hayyizRecordPendingGoogleConsent(client, user) {
+    if (!client || typeof client.from !== 'function' || !user || !user.id) {
+        throw new Error('تعذر تجهيز سجل الموافقة.');
+    }
+
+    let raw = null;
+    try {
+        raw = sessionStorage.getItem(HAYYIZ_PENDING_GOOGLE_CONSENT_KEY);
+    } catch (_) {}
+    if (!raw) throw new Error('لم نعثر على إقرار العمر والموافقة لهذه الجلسة.');
+
+    let consent;
+    try {
+        consent = JSON.parse(raw);
+    } catch (_) {
+        throw new Error('بيانات الإقرار غير صالحة.');
+    }
+
+    if (!consent || consent.ageConfirmed18 !== true ||
+        consent.termsVersion !== '2026-12-03' ||
+        consent.privacyVersion !== '2026-12-27' ||
+        consent.provider !== 'google') {
+        throw new Error('إقرار العمر أو إصدار الموافقات غير صالح.');
+    }
+
+    const { error } = await client.from('hayyiz_auth_consents').insert({
+        user_id: user.id,
+        age_confirmed_18: true,
+        terms_version: consent.termsVersion,
+        privacy_notice_version: consent.privacyVersion,
+        auth_method: 'google'
+    });
+
+    // A duplicate means this account already has a record for these exact policy versions.
+    if (error && error.code !== '23505') throw error;
+
+    try { sessionStorage.removeItem(HAYYIZ_PENDING_GOOGLE_CONSENT_KEY); } catch (_) {}
+    return true;
+}
+
+if (typeof window !== 'undefined') {
+    window.hayyizHasPendingGoogleConsent = hayyizHasPendingGoogleConsent;
+    window.hayyizRecordPendingGoogleConsent = hayyizRecordPendingGoogleConsent;
 }
