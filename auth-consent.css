@@ -129,3 +129,11 @@
     justify-content: center;
     gap: 9px;
 }
+
+#auth-consent-signout {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
