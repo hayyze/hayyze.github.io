@@ -5233,3 +5233,26 @@ html.theme-dark .notes-dropdowns select {
 .dropdown-group-items {
     padding: 0 0 5px;
 }
+
+
+/* Google sign-in entry in the shared account modal */
+.auth-google-action {
+    margin-top: 14px;
+}
+.auth-google-action .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+.auth-google-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-family: Arial, sans-serif;
+    font-size: .9rem;
+    font-weight: 700;
+}

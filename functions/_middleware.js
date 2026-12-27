@@ -5,6 +5,8 @@ const AUTH_ONLY_PATHS = new Set([
     '/forgot-password.html',
     '/reset-password',
     '/reset-password.html',
+    '/auth-consent',
+    '/auth-consent.html',
     '/analytics-dashboard',
     '/analytics-dashboard.html'
 ]);
@@ -128,6 +130,7 @@ function readCspMeta(html) {
 function countServerView(request, env, waitUntil) {
     const url = new URL(request.url);
     const page = url.pathname.replace(/\/$/, '') || '/';
+    if (page === '/auth-consent' || page === '/auth-consent.html') return;
     if (!env?.USAGE_ANALYTICS || url.hostname !== 'hayyze.pages.dev' || url.search ||
         !ALLOWED_PAGES.has(page) ||
         request.headers.get('Sec-Fetch-Dest') !== 'document' ||

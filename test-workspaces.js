@@ -1266,6 +1266,7 @@ async function runAsyncScenarios() {
         const browser = vm.createContext({
             console, navigator: {}, setTimeout, clearTimeout, addEventListener() {},
             supabaseClient: client, ensureSupabaseLoaded: async () => client,
+            hayyizHasAccountConsent: async () => true,
             localStorage: {
                 getItem(key) { return data.get(key) ?? null; },
                 setItem(key, value) { data.set(key, String(value)); }, removeItem(key) { data.delete(key); }

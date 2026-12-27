@@ -13,6 +13,7 @@ function fixture() {
     const context = vm.createContext({ console: { log() {}, warn() {} }, localStorage: storage, navigator: {},
         document: { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } },
         location: { href: '', search: '' }, addEventListener() {}, setTimeout, clearTimeout,
+        hayyizHasAccountConsent: async () => true,
         supabaseClient: {
             auth: { async getUser() { return { data: { user: { id: 'synthetic-account' } } }; } },
             from() {

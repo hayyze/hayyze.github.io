@@ -100,6 +100,7 @@ c.supabaseClient = { auth:{ async getUser(){return {data:{user:{id:'student'}}};
             return {data:null,error:null}; }
     };return query;
 }};
+c.hayyizHasAccountConsent = async () => true;
 vm.runInContext(fs.readFileSync('sync.js','utf8'),c);
 (async()=>{
     await c.hayyizSyncAllUserData();

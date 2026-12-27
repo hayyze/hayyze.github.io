@@ -47,13 +47,50 @@ SELECT set_config('hayyiz_test.owner', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.member', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.other', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.unverified', gen_random_uuid()::text, true);
+SELECT set_config('hayyiz_test.unconsented', gen_random_uuid()::text, true);
 
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 SELECT current_setting('hayyiz_test.' || fixture.name)::uuid, 'authenticated', 'authenticated',
        current_setting('hayyiz_test.' || fixture.name) || '@example.invalid',
        CASE WHEN fixture.name = 'unverified' THEN NULL ELSE now() END,
-       jsonb_build_object('display_name', 'Hayyiz transactional test')
+       jsonb_build_object(
+           'display_name', 'Hayyiz transactional test',
+           'hayyiz_age_confirmed_18', true,
+           'hayyiz_terms_version', '2026-12-03',
+           'hayyiz_privacy_notice_version', '2026-12-03'
+       )
 FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name);
+
+-- These synthetic users exercise workspace and sync behavior after the new
+-- legal-consent gate. Preserve historical Auth metadata and seed a separate
+-- current-version consent record when the consent migration is present. This
+-- script also runs against the pre-consent schema during atomic integrity tests.
+DO $consent_fixtures$
+BEGIN
+    IF to_regclass('public.hayyiz_auth_consents') IS NOT NULL THEN
+        EXECUTE $consent_insert$
+            INSERT INTO public.hayyiz_auth_consents (
+                user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method
+            )
+            SELECT current_setting('hayyiz_test.' || fixture.name)::uuid,
+                   TRUE, '2026-12-03', '2026-12-27', 'email_password'
+            FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name)
+            ON CONFLICT (user_id, terms_version, privacy_notice_version) DO NOTHING
+        $consent_insert$;
+    END IF;
+END;
+$consent_fixtures$;
+
+-- This account deliberately omits the age declaration and must not access account services.
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+VALUES (
+    current_setting('hayyiz_test.unconsented')::uuid,
+    'authenticated',
+    'authenticated',
+    current_setting('hayyiz_test.unconsented') || '@example.invalid',
+    now(),
+    jsonb_build_object('display_name', 'Unconsented transactional test')
+);
 
 -- A poisoned legacy profile must neither impersonate a verified email nor hide its owner.
 UPDATE public.profiles
@@ -72,7 +109,17 @@ SELECT set_config('hayyiz_test.foreign_task', public.create_synchronized_task(
 )->'task'->>'id', true);
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.owner'), 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.owner'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
+)::text, true);
+SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.owner'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
+)::text, true);
 SELECT set_config('hayyiz_test.workspace', public.create_workspace('transactional workspace', NULL)->'workspace'->>'id', true);
 
 DO $$
@@ -579,8 +626,17 @@ BEGIN
                    AND task_id IS NULL AND workspace_id IS NULL AND duration_seconds = 60) THEN
         RAISE EXCEPTION 'task deletion destroyed another member focus history';
     END IF;
-    IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items') <> 4 THEN
-        RAISE EXCEPTION 'sync policies were not consolidated into four own-row operations';
+    IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items' AND permissive = 'PERMISSIVE') <> 4 THEN
+        RAISE EXCEPTION 'sync table must retain exactly four permissive own-row operations';
+    END IF;
+    -- This shared security suite also runs before the legal-consent migration
+    -- as part of the base-schema integrity check. Require the gate only once
+    -- the consent table has been installed; the dedicated migration test below
+    -- verifies it unconditionally after applying that migration.
+    IF to_regclass('public.hayyiz_auth_consents') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items'
+                       AND policyname = 'Require account legal consent' AND permissive = 'RESTRICTIVE') THEN
+        RAISE EXCEPTION 'sync table is missing its restrictive legal-consent gate';
     END IF;
 END;
 $$;
@@ -599,6 +655,7 @@ BEGIN
     END IF;
 END;
 $$;
+
 
 SELECT 'database security regression checks passed; all fixtures rolled back' AS result;
 ROLLBACK;

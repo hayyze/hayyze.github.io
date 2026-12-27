@@ -11,9 +11,19 @@ VALUES (
     'authenticated',
     'sync-hardening-test@example.invalid',
     now(),
-    '{"display_name":"Sync hardening test"}'::jsonb
+    '{"display_name":"Sync hardening test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;
+
+-- The account-consent migration now gates every authenticated sync write.
+-- Give this synthetic account a current-version declaration for the duration
+-- of the rollback-only test, in addition to the historical Auth metadata.
+INSERT INTO public.hayyiz_auth_consents (
+    user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method
+) VALUES (
+    '00000000-0000-4000-8000-000000000042',
+    TRUE, '2026-12-03', '2026-12-27', 'email_password'
+) ON CONFLICT (user_id, terms_version, privacy_notice_version) DO NOTHING;
 
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000042', true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
@@ -163,9 +173,16 @@ $hayyiz_sync_hardening$;
 RESET ROLE;
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 VALUES
-    ('00000000-0000-4000-8000-000000000044','authenticated','authenticated','sync-account-items@example.invalid',now(),'{"display_name":"Sync aggregate test"}'),
-    ('00000000-0000-4000-8000-000000000045','authenticated','authenticated','sync-account-bytes@example.invalid',now(),'{"display_name":"Sync byte quota test"}')
+    ('00000000-0000-4000-8000-000000000044','authenticated','authenticated','sync-account-items@example.invalid',now(),'{"display_name":"Sync aggregate test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}'),
+    ('00000000-0000-4000-8000-000000000045','authenticated','authenticated','sync-account-bytes@example.invalid',now(),'{"display_name":"Sync byte quota test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}')
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.hayyiz_auth_consents (
+    user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method
+) VALUES
+    ('00000000-0000-4000-8000-000000000044', TRUE, '2026-12-03', '2026-12-27', 'email_password'),
+    ('00000000-0000-4000-8000-000000000045', TRUE, '2026-12-03', '2026-12-27', 'email_password')
+ON CONFLICT (user_id, terms_version, privacy_notice_version) DO NOTHING;
 
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000044', true);
 SELECT set_config('request.jwt.claim.role', 'service_role', true);

@@ -97,6 +97,21 @@ async function authenticate(request) {
     return user && typeof user.id === 'string' ? { id: user.id, token: match[1] } : null;
 }
 
+async function hasAccountConsent(user) {
+    if (!user || typeof user.id !== 'string' || typeof user.token !== 'string') return false;
+    const url = SUPABASE_URL + '/rest/v1/hayyiz_auth_consents?select=user_id&user_id=eq.' +
+        encodeURIComponent(user.id) + '&age_confirmed_18=is.true&terms_version=eq.2026-12-03&privacy_notice_version=eq.2026-12-27&limit=1';
+    const response = await fetch(url, {
+        headers: {
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': 'Bearer ' + user.token
+        }
+    });
+    if (!response.ok) throw new Error('ACCOUNT_CONSENT_CHECK_FAILED');
+    const rows = await response.json().catch(() => null);
+    return Array.isArray(rows) && rows.some(row => row && row.user_id === user.id);
+}
+
 async function enforceRateLimit(user) {
     if (!user || typeof user.token !== 'string') throw new Error('RATE_LIMIT_AUTH_REQUIRED');
     const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_quota', {
@@ -569,6 +584,16 @@ export async function onRequestPost({ request, env }) {
     }
     const user = await authenticate(request).catch(() => null);
     if (!user) return json({ error: 'يلزم تسجيل الدخول لاستخدام المساعد.' }, 401);
+
+    let consented = false;
+    try {
+        consented = await hasAccountConsent(user);
+    } catch (_) {
+        return json({ error: 'تعذر التحقق من موافقة الحساب. حاول لاحقًا.' }, 503);
+    }
+    if (!consented) {
+        return json({ error: 'أكمل إقرار العمر والموافقة على الشروط وسياسة الخصوصية قبل استخدام المساعد.' }, 403);
+    }
 
     let bodyRead;
     try {
