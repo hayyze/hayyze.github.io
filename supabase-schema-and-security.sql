@@ -2098,7 +2098,6 @@ BEGIN
         'tasks',
         'task_members',
         'task_progress',
-        'focus_sessions',
         'focus_sessions'
     ] LOOP
         IF to_regclass('public.' || v_table) IS NOT NULL THEN
