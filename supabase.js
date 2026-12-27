@@ -195,6 +195,9 @@ async function hayyizHasAccountConsent(user) {
         .from('hayyiz_auth_consents')
         .select('user_id')
         .eq('user_id', user.id)
+        .eq('terms_version', '2026-12-03')
+        .eq('privacy_notice_version', '2026-12-27')
+        .eq('age_confirmed_18', true)
         .limit(1);
     if (error) throw error;
     return Array.isArray(data) && data.length > 0;
