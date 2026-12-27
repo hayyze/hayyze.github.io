@@ -70,6 +70,45 @@ VALUES (
     now(),
     jsonb_build_object('display_name', 'Unconsented consent-migration test')
 );
+
+SELECT set_config('hayyiz_test.email_user', gen_random_uuid()::text, true);
+SELECT set_config('hayyiz_test.google_user', gen_random_uuid()::text, true);
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+VALUES (
+    current_setting('hayyiz_test.email_user')::uuid,
+    'authenticated',
+    'authenticated',
+    current_setting('hayyiz_test.email_user') || '@example.invalid',
+    now(),
+    jsonb_build_object(
+        'hayyiz_age_confirmed_18', true,
+        'hayyiz_terms_version', '2026-12-03',
+        'hayyiz_privacy_notice_version', '2026-12-27'
+    )
+);
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+VALUES (
+    current_setting('hayyiz_test.google_user')::uuid,
+    'authenticated',
+    'authenticated',
+    current_setting('hayyiz_test.google_user') || '@example.invalid',
+    now(),
+    jsonb_build_object('display_name', 'Google consent-migration test')
+);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.hayyiz_auth_consents
+        WHERE user_id = current_setting('hayyiz_test.email_user')::uuid
+          AND age_confirmed_18 IS TRUE
+          AND auth_method = 'email_password'
+          AND terms_version = '2026-12-03'
+          AND privacy_notice_version = '2026-12-27'
+    ) THEN
+        RAISE EXCEPTION 'Email sign-up declaration was not captured by the Auth trigger';
+    END IF;
+END;
+$$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.unconsented'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object(
@@ -86,5 +125,26 @@ BEGIN
     END;
 END;
 $$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.google_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.google_user'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'google', 'providers', jsonb_build_array('google'))
+)::text, true);
+SELECT public.record_hayyiz_auth_consent(TRUE, '2026-12-03', '2026-12-27');
+DO $
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.hayyiz_auth_consents
+        WHERE user_id = auth.uid()
+          AND terms_version = '2026-12-03'
+          AND privacy_notice_version = '2026-12-27'
+          AND auth_method = 'google'
+    ) THEN
+        RAISE EXCEPTION 'Google consent RPC did not derive the provider from the JWT';
+    END IF;
+END;
+$;
 RESET ROLE;
 ROLLBACK;
