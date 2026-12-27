@@ -131,11 +131,13 @@ function fixture() {
     // Every user-facing HTML page has a footer; pages without common.js carry the links directly.
     for (const page of fs.readdirSync('.').filter(name => name.endsWith('.html') && name !== 'google0a782fcea85d8e7e.html')) {
         const html = fs.readFileSync(page, 'utf8');
-        const footer = html.match(/<footer[\\s\\S]*?<\\/footer>/);
-        assert.ok(footer, page + ' has a footer');
+        const footerStart = html.indexOf('<footer');
+        const footerEnd = html.indexOf('</footer>', footerStart);
+        assert.ok(footerStart >= 0 && footerEnd > footerStart, page + ' has a footer');
+        const footer = html.slice(footerStart, footerEnd + '</footer>'.length);
         if (!html.includes('common.js')) {
             for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
-                assert.ok(footer[0].includes(href), page + ' includes ' + href + ' directly in its footer');
+                assert.ok(footer.includes(href), page + ' includes ' + href + ' directly in its footer');
             }
         }
     }
