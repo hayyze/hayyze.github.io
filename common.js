@@ -99,6 +99,31 @@ document.addEventListener('DOMContentLoaded', () => {
             dropdown('المزيد', morePages, activeMore);
     }
 
+    // روابط السياسات والنسخ الاحتياطي في تذييل جميع الصفحات التي تستخدم common.js.
+    const siteFooter = document.querySelector('.site-footer');
+    if (siteFooter) {
+        let footerLinks = siteFooter.querySelector('.site-footer-links');
+        if (!footerLinks) {
+            footerLinks = document.createElement('nav');
+            footerLinks.className = 'site-footer-links';
+            footerLinks.setAttribute('aria-label', 'روابط التذييل');
+            siteFooter.appendChild(footerLinks);
+        }
+        [
+            ['privacy.html', 'سياسة الخصوصية'],
+            ['terms.html', 'شروط الاستخدام'],
+            ['about.html#hayyiz-backup-section', 'النسخ الاحتياطي والاستعادة']
+        ].forEach(([href, label]) => {
+            if (!footerLinks.querySelector('a[href="' + href + '"]')) {
+                const anchor = document.createElement('a');
+                anchor.href = href;
+                anchor.className = 'site-footer-link';
+                anchor.textContent = label;
+                footerLinks.appendChild(anchor);
+            }
+        });
+    }
+
     // الثيم
     const savedTheme = hayyizStorage.getItem('hayyiz-theme') || 'light';
     const isDark = savedTheme === 'dark';
