@@ -1303,7 +1303,6 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         plannerLink.className = "gpa-study-planner-link";
         plannerLink.href = "study-planner.html";
         plannerLink.textContent = "تريد رفع معدلك؟ رتّب مذاكرتك";
-        plannerLink.style.cssText = "display:block; width:fit-content; margin:1rem auto 0; color:var(--text-muted); font-size:.9rem; text-decoration:underline; text-underline-offset:3px;";
         resultBox.appendChild(plannerLink);
       }
       ensureShareButtons(resultBox, gpa.toFixed(2), "المعدل الموزون", {
