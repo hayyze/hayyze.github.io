@@ -42,6 +42,45 @@ const server = http.createServer((req, res) => {
         page.setDefaultTimeout(10000);
         page.on('dialog', async dialog => { await dialog.accept(); });
         const errors = []; page.on('pageerror', error => errors.push(error.message));
+
+        // Shared navigation: touch, native keyboard activation, RTL and dark mode.
+        const navContext = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+        await navContext.addInitScript(() => { window.global = window; });
+        await navContext.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+        const navPage = await navContext.newPage();
+        navPage.setDefaultTimeout(10000);
+        await navPage.goto(base, {waitUntil:'load'});
+        const navToggles = navPage.locator('.nav-dropdown-toggle');
+        assert.equal(await navToggles.count(),2,'Navigation contains only Tools and More dropdowns');
+        assert.equal(await navPage.locator('.logo').getAttribute('href'),'index.html','Logo returns to homepage');
+        assert.equal(await navPage.evaluate(()=>getComputedStyle(document.documentElement).direction),'rtl','Navigation retains RTL direction');
+        const actionCards = navPage.locator('.home-action-card');
+        assert.equal(await actionCards.count(),3,'Homepage shows three starting cards');
+        const cardRects = await actionCards.evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {top:r.top,height:r.height};}));
+        assert(cardRects[0].top < cardRects[1].top && cardRects[1].top < cardRects[2].top,'Mobile starting cards are vertically stacked');
+        assert(Math.max(...cardRects.map(r=>r.height))-Math.min(...cardRects.map(r=>r.height)) <= 1,'Starting cards have equal heights');
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu opens by touch');
+        await navToggles.nth(0).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
+        assert(await navPage.getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
+        await navToggles.nth(1).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Opening More closes Tools');
+        assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'true','More dropdown opens by touch');
+        await navToggles.nth(1).focus();
+        await navToggles.nth(1).press('Escape');
+        assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'false','Escape closes the focused dropdown');
+        await navToggles.nth(0).focus();
+        await navToggles.nth(0).press('Enter');
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Enter activates the native dropdown button');
+        await navToggles.nth(0).press('Space');
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Space activates the native dropdown button');
+        await navPage.locator('#theme-toggle').tap();
+        assert(await navPage.evaluate(()=>document.documentElement.classList.contains('theme-dark')),'Dark mode toggles on');
+        await navToggles.nth(0).tap();
+        assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown remains operable in dark mode');
+        await navContext.close();
+
         await page.goto(base, {waitUntil:'load'});
         await page.locator('#student-quick-setup').waitFor();
         await page.locator('#setup-subject').fill('الرياضيات');
