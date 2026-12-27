@@ -11,7 +11,7 @@ VALUES (
     'authenticated',
     'sync-hardening-test@example.invalid',
     now(),
-    '{"display_name":"Sync hardening test"}'::jsonb
+    '{"display_name":"Sync hardening test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -163,8 +163,8 @@ $hayyiz_sync_hardening$;
 RESET ROLE;
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 VALUES
-    ('00000000-0000-4000-8000-000000000044','authenticated','authenticated','sync-account-items@example.invalid',now(),'{"display_name":"Sync aggregate test"}'),
-    ('00000000-0000-4000-8000-000000000045','authenticated','authenticated','sync-account-bytes@example.invalid',now(),'{"display_name":"Sync byte quota test"}')
+    ('00000000-0000-4000-8000-000000000044','authenticated','authenticated','sync-account-items@example.invalid',now(),'{"display_name":"Sync aggregate test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}'),
+    ('00000000-0000-4000-8000-000000000045','authenticated','authenticated','sync-account-bytes@example.invalid',now(),'{"display_name":"Sync byte quota test","hayyiz_age_confirmed_18":true,"hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-03"}')
 ON CONFLICT (id) DO NOTHING;
 
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000044', true);

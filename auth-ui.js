@@ -167,6 +167,13 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         document.body.appendChild(modalOverlay);
 
         renderModalBody(currentMode);
+        try {
+            const savedConsentError = sessionStorage.getItem('hayyiz-google-consent-error');
+            if (savedConsentError) {
+                sessionStorage.removeItem('hayyiz-google-consent-error');
+                showAuthAlert(savedConsentError, 'danger');
+            }
+        } catch (_) {}
 
         function renderModalBody(viewMode) {
             const previousEmail = modalContent.querySelector('#auth-email');
@@ -368,7 +375,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                         <div class="auth-field-group auth-legal-acceptance">
                             <label class="auth-consent-label" for="auth-terms-privacy-accept">
                                 <input type="checkbox" id="auth-terms-privacy-accept" required>
-                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق عليهما.
+                                قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق على شروط الاستخدام.
                             </label>
                             <label class="auth-consent-label" for="auth-age-18-accept">
                                 <input type="checkbox" id="auth-age-18-accept" required>
@@ -379,6 +386,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                             <i class="fa-solid fa-user-plus" aria-hidden="true"></i> إنشاء الحساب
                         </button>
                     </form>
+                    <div class="auth-google-action">
+                        <a id="auth-google-link" href="/auth-consent.html" class="btn btn-outline width-full">
+                            <span class="auth-google-mark" aria-hidden="true">G</span>
+                            المتابعة باستخدام Google
+                        </a>
+                    </div>
                     <div class="auth-modal-footer">
                         <span>لدي حساب؟</span>
                         <button type="button" id="switch-to-login" class="auth-switch-link">تسجيل الدخول</button>
@@ -441,7 +454,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                                         hayyiz_age_confirmed_18: true,
                                         hayyiz_age_confirmed_18_at: new Date().toISOString(),
                                         hayyiz_terms_version: '2026-12-03',
-                                        hayyiz_privacy_notice_version: '2026-12-03'
+                                        hayyiz_privacy_notice_version: '2026-12-27'
                                     }
                                 }
                             });
@@ -498,6 +511,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                             <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> تسجيل الدخول
                         </button>
                     </form>
+                    <div class="auth-google-action">
+                        <a id="auth-google-link" href="/auth-consent.html" class="btn btn-outline width-full">
+                            <span class="auth-google-mark" aria-hidden="true">G</span>
+                            المتابعة باستخدام Google
+                        </a>
+                    </div>
                     <div class="auth-modal-footer">
                         <span>ليس لديك حساب؟</span>
                         <button type="button" id="switch-to-signup" class="auth-switch-link">إنشاء حساب</button>
@@ -646,6 +665,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         updateNavAuthButton(null);
         const attachedClients = new WeakSet();
         let authRenderEpoch = 0;
+        let consentProcessingUserId = null;
 
         const applyClientAuth = (client) => {
             if (!client || !client.auth || attachedClients.has(client)) return;
@@ -669,6 +689,47 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     authRenderEpoch++;
                     const user = session ? session.user : null;
                     updateNavAuthButton(user);
+
+                    let pendingConsent = null;
+                    try { pendingConsent = sessionStorage.getItem('hayyiz-pending-google-consent'); } catch (_) {}
+                    const isGoogleIdentity = Boolean(
+                        user && user.app_metadata && user.app_metadata.provider === 'google'
+                    );
+
+                    if (user && pendingConsent && isGoogleIdentity) {
+                        if (consentProcessingUserId !== user.id) {
+                            consentProcessingUserId = user.id;
+                            // Do not await Supabase calls inside its auth-state callback.
+                            setTimeout(async () => {
+                                try {
+                                    if (typeof hayyizRecordPendingGoogleConsent !== 'function') {
+                                        throw new Error('خدمة تسجيل الموافقة غير متاحة.');
+                                    }
+                                    await hayyizRecordPendingGoogleConsent(client, user);
+                                    if (typeof hayyizSyncAllUserData === 'function') {
+                                        await hayyizSyncAllUserData();
+                                    }
+                                } catch (error) {
+                                    try { sessionStorage.removeItem('hayyiz-pending-google-consent'); } catch (_) {}
+                                    try {
+                                        sessionStorage.setItem(
+                                            'hayyiz-google-consent-error',
+                                            'تعذر حفظ إقرار العمر والموافقة في قاعدة البيانات؛ لم تبدأ المزامنة. أعد المحاولة لاحقًا.'
+                                        );
+                                    } catch (_) {}
+                                    try { await client.auth.signOut(); } catch (_) {}
+                                } finally {
+                                    consentProcessingUserId = null;
+                                }
+                            }, 0);
+                        }
+                        return;
+                    }
+
+                    // A cancelled Google flow must not affect a later email/password login.
+                    if (user && pendingConsent && !isGoogleIdentity) {
+                        try { sessionStorage.removeItem('hayyiz-pending-google-consent'); } catch (_) {}
+                    }
 
                     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
                         if (user && typeof hayyizSyncAllUserData === 'function') {

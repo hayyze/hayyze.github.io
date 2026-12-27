@@ -127,6 +127,15 @@ function parseHTMLToTree(parent, htmlStr) {
         parent.children.push(deleteButton);
     }
 
+    // Extract the Google OAuth link from login and sign-up modal markup.
+    if (htmlStr.includes('id="auth-google-link"')) {
+        const googleLink = createMockElement('a');
+        googleLink.id = 'auth-google-link';
+        const hrefMatch = htmlStr.match(/id="auth-google-link"[^>]*href="([^"]+)"/);
+        googleLink.href = hrefMatch ? hrefMatch[1] : '';
+        parent.children.push(googleLink);
+    }
+
     // Extract auth-submit-btn
     if (htmlStr.includes('id="auth-submit-btn"')) {
         const submitBtn = createMockElement('button');
@@ -325,10 +334,15 @@ async function runAuthTests() {
     navBtn.listeners['click'][0]();
     const modal = document.getElementById('hayyiz-auth-modal');
     assert(modal !== null, 'Test 2: Clicking nav button opens modal overlay');
+    const loginGoogleLink = modal.querySelector('#auth-google-link');
+    assert(loginGoogleLink && loginGoogleLink.href === '/auth-consent.html', 'Login offers Google through the legal-consent page');
 
     // Test 3: Password mismatch validation in signup mode
     hayyizOpenAuthModal('signup');
-    const signupForm = document.getElementById('hayyiz-auth-modal').querySelector('#auth-form');
+    const signupModal = document.getElementById('hayyiz-auth-modal');
+    const signupGoogleLink = signupModal.querySelector('#auth-google-link');
+    assert(signupGoogleLink && signupGoogleLink.href === '/auth-consent.html', 'Sign-up offers Google through the same legal-consent page');
+    const signupForm = signupModal.querySelector('#auth-form');
     signupForm.querySelector('#auth-email').value = 'test@example.com';
     signupForm.querySelector('#auth-password').value = '123456';
     signupForm.querySelector('#auth-confirm-password').value = '654321';
@@ -367,7 +381,7 @@ async function runAuthTests() {
     assert(recordedConsent.hayyiz_age_confirmed_18 === true, 'Sign-up metadata records the self-declared age confirmation');
     assert(Boolean(recordedConsent.hayyiz_age_confirmed_18_at) && new Date(recordedConsent.hayyiz_age_confirmed_18_at).toISOString() === recordedConsent.hayyiz_age_confirmed_18_at, 'Sign-up metadata records an ISO timestamp for the age declaration');
     assert(recordedConsent.hayyiz_terms_version === '2026-12-03', 'Sign-up metadata records the terms version');
-    assert(recordedConsent.hayyiz_privacy_notice_version === '2026-12-03', 'Sign-up metadata records the privacy notice version');
+    assert(recordedConsent.hayyiz_privacy_notice_version === '2026-12-27', 'Sign-up metadata records the privacy notice version');
 
     // Test 5: Rate limit 429 error produces friendly Arabic warning
     signupForm.querySelector('#auth-email').value = 'ratelimit@example.com';

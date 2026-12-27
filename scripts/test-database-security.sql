@@ -47,13 +47,30 @@ SELECT set_config('hayyiz_test.owner', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.member', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.other', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.unverified', gen_random_uuid()::text, true);
+SELECT set_config('hayyiz_test.unconsented', gen_random_uuid()::text, true);
 
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 SELECT current_setting('hayyiz_test.' || fixture.name)::uuid, 'authenticated', 'authenticated',
        current_setting('hayyiz_test.' || fixture.name) || '@example.invalid',
        CASE WHEN fixture.name = 'unverified' THEN NULL ELSE now() END,
-       jsonb_build_object('display_name', 'Hayyiz transactional test')
+       jsonb_build_object(
+           'display_name', 'Hayyiz transactional test',
+           'hayyiz_age_confirmed_18', true,
+           'hayyiz_terms_version', '2026-12-03',
+           'hayyiz_privacy_notice_version', '2026-12-03'
+       )
 FROM (VALUES ('owner'), ('member'), ('other'), ('unverified')) AS fixture(name);
+
+-- This account deliberately omits the age declaration and must not access account services.
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+VALUES (
+    current_setting('hayyiz_test.unconsented')::uuid,
+    'authenticated',
+    'authenticated',
+    current_setting('hayyiz_test.unconsented') || '@example.invalid',
+    now(),
+    jsonb_build_object('display_name', 'Unconsented transactional test')
+);
 
 -- A poisoned legacy profile must neither impersonate a verified email nor hide its owner.
 UPDATE public.profiles
@@ -72,7 +89,17 @@ SELECT set_config('hayyiz_test.foreign_task', public.create_synchronized_task(
 )->'task'->>'id', true);
 
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.owner'), 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.owner'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
+)::text, true);
+SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.owner'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('hayyiz_test.owner'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'))
+)::text, true);
 SELECT set_config('hayyiz_test.workspace', public.create_workspace('transactional workspace', NULL)->'workspace'->>'id', true);
 
 DO $$
@@ -599,6 +626,19 @@ BEGIN
     END IF;
 END;
 $$;
+
+DO $
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'workspace_members'
+          AND policyname = 'Owners can add members'
+    ) THEN
+        RAISE EXCEPTION 'direct workspace-member INSERT policy must remain removed';
+    END IF;
+END;
+$;
 
 SELECT 'database security regression checks passed; all fixtures rolled back' AS result;
 ROLLBACK;

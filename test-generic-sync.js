@@ -116,6 +116,7 @@ global.supabaseClient = {
 const commonJs = fs.readFileSync('./common.js', 'utf8');
 eval(commonJs);
 
+global.hayyizHasAccountConsent = async () => true;
 const syncJs = fs.readFileSync('./sync.js', 'utf8');
 eval(syncJs);
 

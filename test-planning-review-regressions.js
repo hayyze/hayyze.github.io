@@ -85,7 +85,7 @@ await check('Omitted subjects stay canonical and are reported instead of being d
 await check('Saving during an upload drains the latest plan map before resolving',async()=>{
     const c=device(); let remote=[],uploads=0,release,started;
     const uploadStarted=new Promise(r=>started=r);
-    c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
+    c.hayyizHasAccountConsent=async()=>true; c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
         select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},gt(){return this;},
         then(resolve){resolve({data:JSON.parse(JSON.stringify(remote.filter(r=>r.tool===this.tool))),error:null});},
         async upsert(payload){ const rows=JSON.parse(JSON.stringify(Array.isArray(payload)?payload:[payload])); uploads++;
@@ -101,7 +101,7 @@ await check('Saving during an upload drains the latest plan map before resolving
 await check('An upload failure stops draining, preserves edits and retries explicitly',async()=>{
     const c=device(); let uploads=0, release, started, fail=true, remote=[];
     const uploadStarted=new Promise(r=>started=r);
-    c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
+    c.hayyizHasAccountConsent=async()=>true; c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
         select(){return this;},eq(){return this;},gt(){return this;},then(resolve){resolve({data:remote,error:null});},
         async upsert(payload){uploads++; if(uploads===1){started(); await new Promise(r=>release=r);}
             if(fail)return {error:{message:'offline'}}; remote=[JSON.parse(JSON.stringify(payload))]; return {error:null};}
@@ -147,7 +147,7 @@ await check('Duplicate subject rows preserve the sum and strongest priority on r
 await check('Preferences saves share a serial drain, including capacity changes during upload',async()=>{
     const c=device(); let remote=[],uploads=0,active=0,maxActive=0,release,started;
     const firstStarted=new Promise(r=>started=r);
-    c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
+    c.hayyizHasAccountConsent=async()=>true; c.supabaseClient={auth:{async getUser(){return {data:{user:{id:'student'}}};}},from(){return {
         select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},gt(){return this;},
         then(resolve){resolve({data:JSON.parse(JSON.stringify(remote.filter(r=>r.tool===this.tool))),error:null});},
         async upsert(payload){

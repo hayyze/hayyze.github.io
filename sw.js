@@ -56,6 +56,8 @@ const ASSETS = [
   './supabase.js',
   './sync.js',
   './auth-ui.js',
+  './auth-consent.css',
+  './auth-consent.js',
   './password-recovery.css',
   './password-recovery-theme.js',
   './password-recovery.js',
