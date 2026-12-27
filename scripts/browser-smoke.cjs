@@ -53,6 +53,8 @@ const server = http.createServer((req, res) => {
         const navToggles = navPage.locator('.nav-dropdown-toggle');
         assert.equal(await navToggles.count(),2,'Navigation contains only Tools and More dropdowns');
         assert.equal(await navPage.locator('.logo').getAttribute('href'),'index.html','Logo returns to homepage');
+        assert.equal(await navPage.locator('#nav-links .nav-home-link').getAttribute('href'),'index.html','Navigation exposes an explicit homepage link');
+        assert.equal(await navPage.locator('.dropdown-group').count(),3,'Tools menu is split into three groups');
         assert.equal(await navPage.evaluate(()=>getComputedStyle(document.documentElement).direction),'rtl','Navigation retains RTL direction');
         const actionCards = navPage.locator('.home-action-card');
         assert.equal(await actionCards.count(),3,'Homepage shows three starting cards');
@@ -84,6 +86,11 @@ const server = http.createServer((req, res) => {
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Space activates the native dropdown button');
         await navPage.locator('#theme-toggle').tap();
         assert(await navPage.evaluate(()=>document.documentElement.classList.contains('theme-dark')),'Dark mode toggles on');
+        await navPage.goto(new URL('gpa.html', base).href, {waitUntil:'load'});
+        await navPage.locator('#menu-toggle').tap();
+        await navPage.locator('#nav-links .nav-home-link').click();
+        await navPage.waitForURL(url => url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
+        assert(await navPage.evaluate(()=>location.pathname.endsWith('/') || location.pathname.endsWith('/index.html')),'Explicit homepage link returns from a tool page');
         await navToggles.nth(0).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown remains operable in dark mode');
         await navContext.close();
