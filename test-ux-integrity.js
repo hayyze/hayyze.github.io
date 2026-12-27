@@ -101,7 +101,7 @@ function fixture() {
     }
     assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
     assert.match(nav, /class="nav-home-link[\s\S]*?الصفحة الرئيسية/, 'Navigation has an explicit homepage link');
-    assert.equal((nav.match(/class="dropdown-group"/g) || []).length, 3, 'Tools are divided into three clear groups');
+    assert.equal((nav.match(/label: '(?:تنظيم المذاكرة|الدراسة والدرجات|أدوات إضافية)'/g) || []).length, 3, 'Tools are divided into three clear groups');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
     for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
         assert.ok(common.includes("['" + href + "'"), 'Shared footer adds ' + href);
