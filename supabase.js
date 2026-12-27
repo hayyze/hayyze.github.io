@@ -176,6 +176,7 @@ async function hayyizRecordPendingGoogleConsent(client, user) {
     }
 
     const { error } = await client.rpc('record_hayyiz_auth_consent', {
+        p_age_confirmed_18: true,
         p_terms_version: consent.termsVersion,
         p_privacy_notice_version: consent.privacyVersion
     });
