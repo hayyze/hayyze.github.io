@@ -79,6 +79,7 @@ WHERE id = current_setting('hayyiz_test.other')::uuid;
 UPDATE public.profiles SET email = 'stale-' || id::text || '@example.invalid'
 WHERE id = current_setting('hayyiz_test.member')::uuid;
 
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', current_setting('hayyiz_test.other'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('hayyiz_test.other'), 'role', 'authenticated')::text, true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
