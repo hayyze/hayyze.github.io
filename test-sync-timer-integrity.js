@@ -139,7 +139,7 @@ function browser({ sync = false, timer = false, search = '', initial = {}, now, 
         history: { replaceState(state, title, value) { const url = new URL(value, location.href); location.href = url.href; location.search = url.search; } },
         addEventListener(type, callback) { if (!windowListeners.has(type)) windowListeners.set(type, []); windowListeners.get(type).push(callback); },
         dispatchEvent(event) { for (const callback of windowListeners.get(event.type) || []) callback(event); return true; },
-        supabaseClient: server, ensureSupabaseLoaded: async () => server
+        supabaseClient: server, ensureSupabaseLoaded: async () => server, hayyizHasAccountConsent: async () => true
     });
     context.window = context; context.global = context;
     const load = file => vm.runInContext(sources[file], context, { filename: file });
