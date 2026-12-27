@@ -1103,13 +1103,42 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         scoreCard.appendChild(warnBox);
       }
 
-      if (res.rangeStatus === "too_low") {
-        ensureShareButtons(scoreCard, "الهدف متحقق بالفعل", `نتيجة القبول للموزونة المستهدفة (${res.targetWeighted}%)`);
-      } else if (res.rangeStatus === "too_high") {
-        ensureShareButtons(scoreCard, `أقصى موزونة ممكنة: ${res.maxPossibleWeighted.toFixed(2)}%`, `حاسبة الدرجة المطلوبة`);
-      } else {
-        ensureShareButtons(scoreCard, res.requiredScore.toFixed(2), res.equalAssumption ? `الدرجة المطلوبة في كل من اختباري القدرات والتحصيلي` : `الدرجة المطلوبة في ${res.targetTypeName}`);
+      const requiredScoreLabel = res.rangeStatus === "too_low"
+        ? "الهدف متحقق بالفعل"
+        : res.rangeStatus === "too_high"
+          ? `أقصى موزونة ممكنة: ${res.maxPossibleWeighted.toFixed(2)}%`
+          : res.requiredScore.toFixed(2);
+      const requiredScoreTitle = res.rangeStatus === "too_low"
+        ? `نتيجة القبول للموزونة المستهدفة (${res.targetWeighted}%)`
+        : res.equalAssumption
+          ? "الدرجة المطلوبة في القدرات والتحصيلي"
+          : `الدرجة المطلوبة في ${res.targetTypeName}`;
+      const requiredImageSubjects = components
+        .filter((component) => component.score !== "" && Number.isFinite(parseFloat(component.score)))
+        .map((component) => ({
+          name: component.name,
+          grade: parseFloat(component.score),
+          weight: parseFloat(component.weight)
+        }));
+      if (res.rangeStatus !== "too_low" && Number.isFinite(Number(res.requiredScore))) {
+        requiredImageSubjects.push({
+          name: requiredScoreTitle,
+          grade: Number(res.requiredScore),
+          weight: Number.isFinite(Number(components[targetIdx] && components[targetIdx].weight))
+            ? Number(components[targetIdx].weight)
+            : undefined
+        });
       }
+      ensureShareButtons(scoreCard, requiredScoreLabel, requiredScoreTitle, {
+        imageSubtitle: "نتيجتي في القبول الجامعي",
+        stageLabel: "حاسبة الدرجة المطلوبة للقبول الجامعي",
+        resultLabel: res.rangeStatus === "too_low" ? "حالة الهدف" : "الدرجة المطلوبة",
+        scoreText: res.rangeStatus === "too_low" ? "الهدف متحقق" : requiredScoreLabel,
+        detailsTitle: "مكونات النسبة والدرجات",
+        weightSuffix: "%",
+        gpa: Number(res.requiredScore) || 0,
+        subjects: requiredImageSubjects
+      });
       box.appendChild(scoreCard);
 
       // قسم الخطوات والمعادلة
@@ -1377,7 +1406,19 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       const cumulative = y1 * 0.20 + y2 * 0.40 + y3 * 0.40;
       cumScore.textContent = cumulative.toFixed(2);
       cumResult.classList.remove("hidden");
-      ensureShareButtons(cumResult, cumulative.toFixed(2), "المعدل التراكمي");
+      ensureShareButtons(cumResult, cumulative.toFixed(2), "المعدل التراكمي", {
+        imageSubtitle: "نتيجتي في المعدل التراكمي للثانوية",
+        resultLabel: "المعدل التراكمي",
+        stageLabel: "المعدل التراكمي للمرحلة الثانوية",
+        detailsTitle: "تفاصيل المعدلات السنوية",
+        weightSuffix: "%",
+        gpa: cumulative,
+        subjects: [
+          { name: "أول ثانوي", grade: y1, weight: 20 },
+          { name: "ثاني ثانوي", grade: y2, weight: 40 },
+          { name: "ثالث ثانوي", grade: y3, weight: 40 }
+        ]
+      });
     }
 
     function resetCumulative() {
