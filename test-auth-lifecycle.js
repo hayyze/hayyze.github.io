@@ -192,7 +192,9 @@ async function check(name, run) {
         assert.equal(b.scripts.length, 0); assert.equal(b.creations, 0);
         const first = b.context.ensureSupabaseLoaded(), second = b.context.ensureSupabaseLoaded();
         assert.equal(first, second); assert.equal(b.scripts.length, 1);
-        assert(b.scripts[0].src.includes('@supabase/supabase-js@2'));
+        assert.equal(b.scripts[0].src, 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js');
+        assert.equal(b.scripts[0].integrity, 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK');
+        assert.equal(b.scripts[0].crossOrigin, 'anonymous');
         b.loadSDK();
         assert.equal(await first, b.client); assert.equal(await second, b.client);
         assert.equal(b.context.supabaseClient, b.client); assert.equal(b.creations, 1);

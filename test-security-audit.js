@@ -211,6 +211,19 @@ runTest('Supply-chain Security: browser SDK and local PDF.js artifacts are versi
     const worker = fs.readFileSync(path.join(__dirname, 'pdf.worker.min.mjs'), 'utf8');
     assert.ok(supabase.includes('@supabase/supabase-js@2.118.0/dist/umd/supabase.js'),
         'Supabase SDK must be pinned to a tested release');
+    assert.ok(supabase.includes("script.integrity = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK'"), 'Dynamic Supabase SDK must use the verified SRI hash');
+    assert.ok(supabase.includes("script.crossOrigin = 'anonymous'"), 'Dynamic Supabase SDK must use anonymous CORS');
+    const htmlFiles = fs.readdirSync(__dirname).filter(file => file.endsWith('.html'));
+    const sdkTags = htmlFiles.flatMap(file => {
+        const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
+        return [...html.matchAll(/<script\b[^>]*@supabase\/supabase-js@2[^>]*><\/script>/g)].map(match => ({ file, tag: match[0] }));
+    });
+    assert.equal(sdkTags.length, 11, 'Exactly 11 HTML pages should load the browser Supabase SDK directly');
+    sdkTags.forEach(({ file, tag }) => {
+        assert.ok(tag.includes('supabase-js@2.118.0/dist/umd/supabase.js'), `${file} must use the pinned SDK`);
+        assert.ok(tag.includes('integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"'), `${file} must include the SRI hash`);
+        assert.ok(tag.includes('crossorigin="anonymous"'), `${file} must use anonymous CORS`);
+    });
     assert.match(draw, /PDFJS_VERSION\s*=\s*['"]6\.4\.299['"]/,
         'PDF.js ESM must be pinned to a patched upstream release');
     assert.match(core, /6\.4\.299/, 'The vendored PDF.js core must match the pinned release');
