@@ -67,28 +67,60 @@ function fixture() {
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
 
-// Homepage must explain the product and expose one clear starting point.
+// Homepage, navigation and footer stay focused and preserve every destination.
 {
     const home = fs.readFileSync('index.html', 'utf8');
     const about = fs.readFileSync('about.html', 'utf8');
     const common = fs.readFileSync('common.js', 'utf8');
     const styles = fs.readFileSync('style.css', 'utf8');
     const notes = fs.readFileSync('notes.html', 'utf8');
-    assert.match(home, /<h1 class="home-title" id="home-title">ابدأ من هنا<\/h1>/);
-    assert.match(home, /اختر الأداة التي تحتاجها الآن\./);
-    assert.match(home, /href="gpa\.html" class="btn btn-primary btn-lg">احسب معدلك/);
-    assert.doesNotMatch(home, /home-hero-actions[\s\S]*?رتّب مذاكرتك/);
-    assert.doesNotMatch(home, /home-hero-note|بدون إنشاء حساب/);
-    assert.match(home, /class="home-start-links"/);
-    assert.match(home, /class="home-secondary-tools"/);
-    assert.doesNotMatch(home, /<li><a href="gpa\.html">/);
-    assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
-    assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs move to About');
-    for (const label of ['حاسبة المعدل','المهام','المؤقت','كل الأدوات','المساعد','المدونة','عن حيز']) {
-        assert.ok(common.includes(label), 'Shared navigation includes ' + label);
+    const gpa = fs.readFileSync('gpa.js', 'utf8');
+    assert.match(home, /<h1 class="home-title" id="home-title">ماذا تريد أن تفعل الآن؟<\/h1>/);
+    assert.match(home, /أدوات مجانية تساعدك على المذاكرة، ويمكنك البدء دون حساب\./);
+    for (const [href, label] of [['gpa.html','أحسب معدلي'], ['todo.html','أرتّب مهامي'], ['pomodoro.html','أذاكر بتركيز']]) {
+        assert.ok(home.includes('href="' + href + '"><strong>' + label + '</strong></a>'));
     }
-    assert.match(styles, /\.home-start-links/);
-    // Extensionless and .html routes share the same current-page identity.
+    assert.equal((home.match(/class="home-action-card"/g) || []).length, 3);
+    assert.doesNotMatch(home, /احسب معدلك|أدوات تستخدمها كثيراً|home-start-links/);
+    assert.match(home, /<details class="home-secondary-tools">/);
+    assert.match(home, /<summary id="home-all-title">كل الأدوات<\/summary>/);
+    for (const href of ['gpa.html','todo.html','pomodoro.html']) {
+        assert.doesNotMatch(home, new RegExp('href="' + href + '"[^>]*>'));
+    }
+    assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
+    assert.equal((about.match(/class="home-faq-item"/g) || []).length, 7, 'The remaining seven FAQs remain on About');
+    const navStart = common.indexOf('// القائمة الرئيسية:');
+    const navEnd = common.indexOf('// الثيم', navStart);
+    const nav = common.slice(navStart, navEnd);
+    for (const label of ['الأدوات','المزيد','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
+        assert.ok(nav.includes(label), 'Shared navigation includes ' + label);
+    }
+    assert.equal((nav.match(/nav-dropdown-toggle/g) || []).length, 2, 'Navigation contains exactly two dropdowns');
+    assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
+    assert.match(common, /addEventListener\('keydown'/, 'Dropdowns support keyboard interaction');
+    assert.match(common, /aria-expanded/, 'Dropdowns expose their expanded state');
+    assert.match(styles, /\.nav-dropdown\.open \.nav-dropdown-menu\s*\{\s*display:\s*flex/s, 'Dropdown opens on mobile');
+    assert.match(styles, /\.home-action-cards[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.match(styles, /@media \(max-width: 640px\)[\s\S]*?\.home-action-cards[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
+    assert.match(gpa, /gpa-study-planner-link/);
+    assert.match(gpa, /تريد رفع معدلك؟ رتّب مذاكرتك/);
+    for (const page of ['assistant.html','draw.html','forgot-password.html','reset-password.html','analytics-dashboard.html']) {
+        const html = fs.readFileSync(page, 'utf8');
+        const footer = html.match(/<footer[\s\S]*?<\/footer>/);
+        assert.ok(footer, page + ' has a footer');
+        for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
+            assert.ok(footer[0].includes(href), page + ' footer links to ' + href);
+        }
+    }
+    for (const page of ['index.html','gpa.html','todo.html','pomodoro.html','about.html','contact.html','privacy.html','terms.html','blog.html','study-planner.html','notes.html','calculator.html','subject.html','habits.html','workspaces.html','game.html']) {
+        const html = fs.readFileSync(page, 'utf8');
+        const footer = html.match(/<footer[\s\S]*?<\/footer>/);
+        assert.ok(footer, page + ' has a footer');
+        for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
+            assert.ok(footer[0].includes(href), page + ' footer links to ' + href);
+        }
+    }
     const normalizeSource = common.slice(common.indexOf('function hayyizNormalizePagePath'), common.indexOf("document.addEventListener('DOMContentLoaded'"));
     const normalizeContext = vm.createContext({});
     vm.runInContext(normalizeSource, normalizeContext);
@@ -99,13 +131,4 @@ function fixture() {
     assert.equal(normalizeContext.hayyizIsCurrentPage('/gpa.html', 'gpa'), true);
     assert.equal(normalizeContext.hayyizIsCurrentPage('/gpa', 'gpa.html'), true);
     assert.equal(normalizeContext.hayyizIsCurrentPage('/todo.html', 'gpa'), false);
-    assert.match(common, /toolLink\('notes\.html', 'الملاحظات'\)/);
-    assert.doesNotMatch(common, /toolLink\('draw\.html'/, 'Drawing is not duplicated in the dropdown');
-    assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
-    assert.match(common, /const allToolPages = \['study-planner','workspaces','subject','notes','habits','calculator','game'\]/, 'Tool active-state paths use normalized names');
-    for (const href of ['pomodoro.html','todo.html','gpa.html','study-planner.html','workspaces.html','subject.html','notes.html','habits.html','calculator.html','game.html','assistant.html','blog.html','about.html','contact.html','privacy.html','terms.html','about.html#hayyiz-backup-section']) {
-        assert.ok(common.includes(href), 'Navigation preserves existing destination ' + href);
-    }
-    assert.match(styles, /\.nav-dropdown\.open \.nav-dropdown-menu\s*\{\s*display:\s*flex/s, 'Dropdown opens on mobile');
-
 }
