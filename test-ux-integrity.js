@@ -96,10 +96,12 @@ function fixture() {
     const navStart = common.indexOf('// القائمة الرئيسية:');
     const navEnd = common.indexOf('// روابط السياسات', navStart);
     const nav = common.slice(navStart, navEnd);
-    for (const label of ['الأدوات','المزيد','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
+    for (const label of ['الصفحة الرئيسية','الأدوات','المزيد','تنظيم المذاكرة','الدراسة والدرجات','أدوات إضافية','حاسبة المعدل','المهام','المؤقت','منظّم المذاكرة','الملاحظات','تقويم الطالب','المواد الدراسية','العادات','المساحات المشتركة','المساعد','لعبة الحروف','عن حيز','المدونة','التواصل']) {
         assert.ok(nav.includes(label), 'Shared navigation includes ' + label);
     }
     assert.ok(nav.includes("dropdown('الأدوات'") && nav.includes("dropdown('المزيد'"), 'Navigation renders exactly the two requested dropdowns');
+    assert.match(nav, /class="nav-home-link[\s\S]*?الصفحة الرئيسية/, 'Navigation has an explicit homepage link');
+    assert.equal((nav.match(/class="dropdown-group"/g) || []).length, 3, 'Tools are divided into three clear groups');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
     for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
         assert.ok(common.includes("['" + href + "'"), 'Shared footer adds ' + href);
