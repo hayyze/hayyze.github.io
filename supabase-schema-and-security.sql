@@ -1995,9 +1995,10 @@ CREATE TRIGGER on_auth_user_created_capture_hayyiz_consent
 AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION private.capture_hayyiz_signup_consent();
 
--- Preserve the declarations already captured by the existing email sign-up flow.
+-- Preserve declarations from existing email accounts; account creation time is
+-- the closest server-held timestamp for the original declaration.
 INSERT INTO public.hayyiz_auth_consents (
-    user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method
+    user_id, age_confirmed_18, terms_version, privacy_notice_version, auth_method, accepted_at
 )
 SELECT
     u.id,
@@ -2012,7 +2013,8 @@ SELECT
             THEN u.raw_user_meta_data ->> 'hayyiz_privacy_notice_version'
         ELSE '2026-12-03'
     END,
-    'email_password'
+    'email_password',
+    u.created_at
 FROM auth.users u
 WHERE u.raw_user_meta_data ->> 'hayyiz_age_confirmed_18' = 'true'
 ON CONFLICT (user_id, terms_version, privacy_notice_version) DO NOTHING;
