@@ -100,7 +100,7 @@ async function authenticate(request) {
 async function hasAccountConsent(user) {
     if (!user || typeof user.id !== 'string' || typeof user.token !== 'string') return false;
     const url = SUPABASE_URL + '/rest/v1/hayyiz_auth_consents?select=user_id&user_id=eq.' +
-        encodeURIComponent(user.id) + '&limit=1';
+        encodeURIComponent(user.id) + '&age_confirmed_18=is.true&terms_version=eq.2026-12-03&privacy_notice_version=eq.2026-12-27&limit=1';
     const response = await fetch(url, {
         headers: {
             'apikey': SUPABASE_PUBLISHABLE_KEY,
