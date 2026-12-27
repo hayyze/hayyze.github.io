@@ -70,6 +70,9 @@ const server = http.createServer((req, res) => {
         await navToggles.nth(1).focus();
         await navToggles.nth(1).press('Escape');
         assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'false','Escape closes the focused dropdown');
+        // Escape also collapses the mobile navigation; reopen it before keyboard checks.
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile navigation can reopen after Escape');
         await navToggles.nth(0).focus();
         await navToggles.nth(0).press('Enter');
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Enter activates the native dropdown button');
