@@ -49,6 +49,10 @@ assert.match(gpaSource, /imageSubtitle: "نتيجتي في المعدل التر
   "cumulative GPA results must include an image snapshot");
 assert.match(gpaSource, /detailsTitle: "تفاصيل المعدلات السنوية"/,
   "cumulative image must identify yearly GPA details");
+assert.match(gpaSource, /renderRequiredResult\(resultBox, res, targetMode, targetIdx\)/,
+  "required-score rendering must receive target mode and index explicitly");
+assert.match(gpaSource, /function renderRequiredResult\(box, res, targetMode, targetIdx\)/,
+  "required-score rendering must not reference caller-local target variables");
 assert.match(gpaSource, /imageSubtitle: "نتيجتي في القبول الجامعي"/,
   "required-score results must include an image snapshot");
 assert.match(gpaSource, /files: \[file\]/, "native sharing must attach the generated image file");
