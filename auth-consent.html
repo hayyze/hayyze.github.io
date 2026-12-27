@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; connect-src 'self' https://dzfdbjnqtgltuguqqdkz.supabase.co; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
+    <title>تأكيد الأهلية والموافقة | حيز</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth-consent.css">
+</head>
+<body class="auth-consent-page">
+    <main class="auth-consent-shell">
+        <a class="auth-consent-brand" href="./" aria-label="العودة إلى حيز">حيز</a>
+        <section class="auth-consent-card" aria-labelledby="auth-consent-title">
+            <div class="auth-consent-mark" aria-hidden="true">ح</div>
+            <h1 id="auth-consent-title">قبل المتابعة إلى حسابك</h1>
+            <p class="auth-consent-intro">يمكنك استخدام أدوات حيز دون حساب. إنشاء الحساب والمزامنة السحابية والمساعد الذكي متاحة لمن أتم 18 سنة هجرية أو أكثر.</p>
+
+            <div class="auth-consent-checks">
+                <label class="auth-consent-label" for="auth-consent-age">
+                    <input type="checkbox" id="auth-consent-age">
+                    <span>أقر بأنني أتممت 18 سنة هجرية أو أكثر.</span>
+                </label>
+                <label class="auth-consent-label" for="auth-consent-policies">
+                    <input type="checkbox" id="auth-consent-policies">
+                    <span>قرأت <a href="terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a> وأوافق عليهما.</span>
+                </label>
+            </div>
+
+            <p id="auth-consent-alert" class="auth-consent-alert" role="alert" aria-live="polite" hidden></p>
+            <button type="button" id="google-oauth-submit" class="btn btn-primary width-full" disabled>
+                <span class="auth-google-mark" aria-hidden="true">G</span>
+                المتابعة باستخدام Google
+            </button>
+            <a class="auth-consent-back" href="./">العودة إلى حيز</a>
+        </section>
+        <p class="auth-consent-footer">لا تطلب حيز صورة الهوية أو تاريخ الميلاد لهذا الإقرار.</p>
+    </main>
+    <script src="supabase.js" defer></script>
+    <script src="auth-consent.js" defer></script>
+</body>
+</html>
