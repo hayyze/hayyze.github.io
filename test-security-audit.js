@@ -216,7 +216,7 @@ runTest('Supply-chain Security: browser SDK and local PDF.js artifacts are versi
     const htmlFiles = fs.readdirSync(__dirname).filter(file => file.endsWith('.html'));
     const sdkTags = htmlFiles.flatMap(file => {
         const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
-        return [...html.matchAll(/<script\\b[^>]*@supabase\\/supabase-js@2[^>]*><\\/script>/g)].map(match => ({ file, tag: match[0] }));
+        return [...html.matchAll(/<script\b[^>]*@supabase\/supabase-js@2[^>]*><\/script>/g)].map(match => ({ file, tag: match[0] }));
     });
     assert.equal(sdkTags.length, 11, 'Exactly 11 HTML pages should load the browser Supabase SDK directly');
     sdkTags.forEach(({ file, tag }) => {
