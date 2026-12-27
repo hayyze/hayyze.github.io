@@ -29,8 +29,16 @@ RETURNS UUID LANGUAGE sql STABLE SET search_path = '' AS $$
     )::uuid;
 $$;
 
+CREATE FUNCTION auth.jwt()
+RETURNS JSONB LANGUAGE sql STABLE SET search_path = '' AS $
+    SELECT coalesce(
+        nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+        '{}'::jsonb
+    );
+$;
+
 CREATE FUNCTION auth.role()
-RETURNS TEXT LANGUAGE sql STABLE SET search_path = '' AS $$
+RETURNS TEXT LANGUAGE sql STABLE SET search_path = '' AS $
     SELECT coalesce(
         nullif(current_setting('request.jwt.claim.role', true), ''),
         nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role'
@@ -38,6 +46,6 @@ RETURNS TEXT LANGUAGE sql STABLE SET search_path = '' AS $$
 $$;
 
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role, authenticator;
-GRANT EXECUTE ON FUNCTION auth.uid(), auth.role() TO anon, authenticated, service_role, authenticator;
+GRANT EXECUTE ON FUNCTION auth.uid(), auth.role(), auth.jwt() TO anon, authenticated, service_role, authenticator;
 -- Keep auth.users private, as it is on Supabase; trusted public trigger/RPC functions own access.
 REVOKE ALL ON auth.users FROM PUBLIC, anon, authenticated;
