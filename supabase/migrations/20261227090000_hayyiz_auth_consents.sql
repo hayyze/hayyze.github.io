@@ -161,7 +161,7 @@ BEGIN
                 v_table
             );
             EXECUTE format(
-                'CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
+                $policy$CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
                  USING (EXISTS (
                      SELECT 1 FROM public.hayyiz_auth_consents c
                      WHERE c.user_id = (SELECT auth.uid())
@@ -175,7 +175,7 @@ BEGIN
                        AND c.age_confirmed_18 IS TRUE
                        AND c.terms_version = '2026-12-03'
                        AND c.privacy_notice_version = '2026-12-27'
-                 ))',
+                 ))$policy$,
                 'Require account legal consent',
                 v_table
             );
