@@ -54,7 +54,7 @@ assert.match(supabase, /hayyiz_age_confirmed_18:\s*true/, 'Supabase registration
 assert.match(supabase, /hayyiz_age_confirmed_18_at:\s*new Date\(\)\.toISOString\(\)/, 'Supabase registration metadata stores the declaration timestamp');
 assert.match(supabase, /hayyiz_terms_version:\s*'2026-12-03'/, 'Supabase metadata records the current terms version');
 assert.match(supabase, /hayyiz_privacy_notice_version:\s*'2026-12-27'/, 'Supabase metadata records the current privacy version');
-assert.match(authUi, /id="auth-google-link" href="auth-consent\.html"/, 'Email sign-in and sign-up route Google through the legal-consent page');
+assert.match(authUi, /id="auth-google-link" href="/auth-consent\.html"/, 'Email sign-in and sign-up route Google through the legal-consent page');
 assert.match(authConsentHtml, /id="auth-consent-age"/, 'Google consent page requires an explicit age declaration');
 assert.match(authConsentHtml, /id="auth-consent-policies"/, 'Google consent page requires a separate terms and privacy acknowledgement');
 assert.match(authConsentHtml, /أقر بأنني أتممت 18 سنة هجرية أو أكثر/, 'Google consent page uses the agreed short age declaration');
