@@ -627,7 +627,7 @@ BEGIN
 END;
 $$;
 
-DO $
+DO $assert$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM pg_policies
@@ -638,7 +638,6 @@ BEGIN
         RAISE EXCEPTION 'direct workspace-member INSERT policy must remain removed';
     END IF;
 END;
-$;
-
+$assert$;
 SELECT 'database security regression checks passed; all fixtures rolled back' AS result;
 ROLLBACK;
