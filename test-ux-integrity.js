@@ -114,6 +114,7 @@ function fixture() {
     assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
     assert.match(gpa, /gpa-study-planner-link/);
     assert.match(gpa, /تريد رفع معدلك؟ رتّب مذاكرتك/);
+    assert.match(styles, /\.gpa-study-planner-link\s*\{/);
     for (const page of ['assistant.html','draw.html','forgot-password.html','reset-password.html','analytics-dashboard.html']) {
         const html = fs.readFileSync(page, 'utf8');
         const footer = html.match(/<footer[\s\S]*?<\/footer>/);
