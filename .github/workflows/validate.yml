@@ -52,7 +52,7 @@ jobs:
           # Apply the already-production-applied PR #158 migration only to this disposable CI database.
           psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227063551_ai_daily_user_quota_and_invite_only_members.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-workspace-member-policy.sql
-          psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227090000_hayyiz_auth_consents.sql
+          psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227123157_hayyiz_auth_consents.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-auth-consent-migration.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-web-push-migration.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-sync-write-hardening.sql
