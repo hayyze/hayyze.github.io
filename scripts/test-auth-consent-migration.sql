@@ -53,6 +53,17 @@ BEGIN
     IF v_restricted_count < 8 THEN
         RAISE EXCEPTION 'Account data tables must require a consent record; found % restrictive policies', v_restricted_count;
     END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'sync_items'
+          AND policyname = 'Require account legal consent'
+          AND permissive = 'RESTRICTIVE'
+          AND roles @> ARRAY['authenticated']::name[]
+    ) THEN
+        RAISE EXCEPTION 'sync_items must have its restrictive legal-consent gate after the consent migration';
+    END IF;
 END;
 $$;
 
