@@ -55,6 +55,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await navPage.locator('.logo').getAttribute('href'),'index.html','Logo returns to homepage');
         assert.equal(await navPage.locator('#nav-links .nav-home-link').getAttribute('href'),'index.html','Navigation exposes an explicit homepage link');
         assert.equal(await navPage.locator('.dropdown-group').count(),3,'Tools menu is split into three groups');
+        assert.deepEqual(await navPage.locator('.dropdown-group-label').allTextContents(),['تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب'],'Tools group headings are visible and descriptive');
         assert.equal(await navPage.evaluate(()=>getComputedStyle(document.documentElement).direction),'rtl','Navigation retains RTL direction');
         const actionCards = navPage.locator('.home-action-card');
         assert.equal(await actionCards.count(),3,'Homepage shows three starting cards');
@@ -71,15 +72,14 @@ const server = http.createServer((req, res) => {
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Tools dropdown opens by touch');
         assert(await navPage.locator('#nav-links').getByRole('link',{name:'حاسبة المعدل',exact:true}).isVisible(),'Tools menu exposes GPA calculator');
         const toolGroups = navPage.locator('#nav-links .dropdown-group');
-        assert.equal(await toolGroups.count(),3,'Tools menu contains three collapsible groups');
-        for (let i=0;i<3;i++) {
-            assert.equal(await toolGroups.nth(i).evaluate(el=>el.open),false,'Tool group '+i+' starts collapsed');
+        assert.equal(await toolGroups.count(),3,'Tools menu contains three groups');
+        assert.deepEqual(await navPage.locator('.dropdown-group-label').allTextContents(),['تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب'],'All group headings are rendered');
+        for (const label of ['المهام','المؤقت','منظّم المذاكرة','الملاحظات','العادات','حاسبة المعدل','تقويم الطالب','المواد الدراسية','المساحات المشتركة','المساعد','لعبة الحروف']) {
+            assert(await navPage.locator('#nav-links').getByRole('link',{name:label,exact:true}).isVisible(), 'Tools menu exposes '+label);
         }
-        await toolGroups.nth(0).locator('summary').click();
-        assert.equal(await toolGroups.nth(0).evaluate(el=>el.open),true,'Selecting a group reveals its tools');
-        assert(await toolGroups.nth(0).getByRole('link',{name:'المهام',exact:true}).isVisible(),'Expanded group reveals its tool links');
-        await toolGroups.nth(0).locator('summary').click();
-        assert.equal(await toolGroups.nth(0).evaluate(el=>el.open),false,'Selecting an expanded group collapses it');
+        const lastTool = navPage.locator('#nav-links').getByRole('link',{name:'لعبة الحروف',exact:true});
+        await lastTool.scrollIntoViewIfNeeded();
+        assert(await lastTool.isVisible(),'The final tool link is reachable by scrolling');
         await navToggles.nth(1).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'false','Opening More closes Tools');
         assert.equal(await navToggles.nth(1).getAttribute('aria-expanded'),'true','More dropdown opens by touch');
@@ -101,6 +101,8 @@ const server = http.createServer((req, res) => {
         await navPage.locator('#nav-links .nav-home-link').click();
         await navPage.waitForURL(url => url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
         assert(await navPage.evaluate(()=>location.pathname.endsWith('/') || location.pathname.endsWith('/index.html')),'Explicit homepage link returns from a tool page');
+        await navPage.locator('#menu-toggle').tap();
+        assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu reopens after returning from a tool');
         await navToggles.nth(0).tap();
         assert.equal(await navToggles.nth(0).getAttribute('aria-expanded'),'true','Dropdown remains operable in dark mode');
         await navContext.close();
