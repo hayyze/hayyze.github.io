@@ -35,6 +35,14 @@ BEGIN
         RAISE EXCEPTION 'Email sign-up must capture the existing declaration at Auth user creation';
     END IF;
 
+    IF (
+        SELECT count(*) FROM pg_trigger
+        WHERE tgname = 'require_account_legal_consent'
+          AND NOT tgisinternal
+    ) < 7 THEN
+        RAISE EXCEPTION 'Account data write triggers must enforce consent, including workspace and sync data';
+    END IF;
+
     SELECT count(*) INTO v_restricted_count
     FROM pg_policies
     WHERE schemaname = 'public'
