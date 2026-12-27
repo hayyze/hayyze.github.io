@@ -609,8 +609,13 @@ BEGIN
     IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items' AND permissive = 'PERMISSIVE') <> 4 THEN
         RAISE EXCEPTION 'sync table must retain exactly four permissive own-row operations';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items'
-                   AND policyname = 'Require account legal consent' AND permissive = 'RESTRICTIVE') THEN
+    -- This shared security suite also runs before the legal-consent migration
+    -- as part of the base-schema integrity check. Require the gate only once
+    -- the consent table has been installed; the dedicated migration test below
+    -- verifies it unconditionally after applying that migration.
+    IF to_regclass('public.hayyiz_auth_consents') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sync_items'
+                       AND policyname = 'Require account legal consent' AND permissive = 'RESTRICTIVE') THEN
         RAISE EXCEPTION 'sync table is missing its restrictive legal-consent gate';
     END IF;
 END;
