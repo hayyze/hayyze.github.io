@@ -2594,7 +2594,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     wrap.className = "share-result-wrap";
     wrap.style.cssText = "margin-top:1.25rem; display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;";
 
-    const pageUrl = window.location.href;
+    const pageUrl = window.location && window.location.href ? window.location.href : "";
     const text = `حسبت ${label} في منصة حيز وكانت النتيجة ${scoreValue} 🎯\n\nجرب حاسبة المعدل من هنا: ${pageUrl}`;
 
     const hasImage = imageData && typeof window.hayyizGenerateGpaShareImage === "function";
