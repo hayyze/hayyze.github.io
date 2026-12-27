@@ -100,6 +100,9 @@ function fixture() {
     }
     assert.equal((nav.match(/nav-dropdown-toggle/g) || []).length, 2, 'Navigation contains exactly two dropdowns');
     assert.doesNotMatch(nav, /privacy\.html|terms\.html|hayyiz-backup-section/);
+    for (const href of ['privacy.html','terms.html','about.html#hayyiz-backup-section']) {
+        assert.ok(common.includes("['" + href + "'"), 'Shared footer adds ' + href);
+    }
     assert.match(common, /addEventListener\('keydown'/, 'Dropdowns support Escape handling');
     assert.match(common, /Enter and Space activate native buttons/, 'Enter and Space use native button activation');
     assert.match(common, /aria-expanded/, 'Dropdowns expose their expanded state');
