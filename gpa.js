@@ -2361,6 +2361,35 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       details.appendChild(tryPlanBtn);
     }
 
+    const shareRows = result.recommendedGrades && result.recommendedGrades.length
+      ? result.recommendedGrades.map((grade) => ({
+          label: grade.name,
+          value: grade.requiredGrade.toFixed(2),
+          meta: `الحالي ${grade.currentGrade.toFixed(2)} · الوزن ${grade.weight}%`
+        }))
+      : list.filter((subject) => subject.grade !== null && subject.grade !== undefined && !isNaN(subject.grade))
+          .map((subject) => ({
+            label: subject.name,
+            value: Number(subject.grade).toFixed(2),
+            meta: `الوزن ${subject.weight}`
+          }));
+    if (result.status === "impossible" && result.maxPossibleGpa !== undefined) {
+      shareRows.unshift({ label: "أقصى معدل ممكن", value: result.maxPossibleGpa.toFixed(2) });
+    }
+    const targetShareValue = result.status === "achieved"
+      ? "الهدف محقق"
+      : result.status === "impossible"
+        ? "الهدف غير ممكن"
+        : result.verifiedGpa.toFixed(2);
+    ensureShareButtons(details, targetShareValue, "تحليل الهدف الأكاديمي", {
+      imageSubtitle: "تحليل الوصول إلى المعدل المستهدف",
+      resultLabel: "نتيجة تحليل الهدف",
+      resultValue: targetShareValue,
+      stageLabel: `الحالي ${realGpa.toFixed(2)}% · المستهدف ${targetGpa.toFixed(2)}%`,
+      detailsTitle: "ملخص درجات المواد",
+      summaryRows: shareRows
+    });
+
     renderSubjectImpactsSection(details, list);
     container.appendChild(details);
     return result;
