@@ -180,6 +180,9 @@ async function userHasAccountConsent(userId: string): Promise<boolean> {
     .from("hayyiz_auth_consents")
     .select("user_id")
     .eq("user_id", userId)
+    .eq("age_confirmed_18", true)
+    .eq("terms_version", "2026-12-03")
+    .eq("privacy_notice_version", "2026-12-27")
     .limit(1);
   if (error) throw error;
   return Array.isArray(data) && data.some((row) => row?.user_id === userId);
