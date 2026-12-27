@@ -627,5 +627,18 @@ BEGIN
 END;
 $$;
 
+DO $
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'workspace_members'
+          AND policyname = 'Owners can add members'
+    ) THEN
+        RAISE EXCEPTION 'direct workspace-member INSERT policy must remain removed';
+    END IF;
+END;
+$;
+
 SELECT 'database security regression checks passed; all fixtures rolled back' AS result;
 ROLLBACK;
