@@ -277,3 +277,65 @@ COMMENT ON TABLE public.hayyiz_auth_consents IS
     'Minimal legal-consent evidence: account id, age declaration, policy versions, auth method, and server timestamp.';
 COMMENT ON COLUMN public.hayyiz_auth_consents.accepted_at IS
     'Server-generated timestamp; authenticated clients cannot insert, update, or delete consent evidence.';
+
+-- Explicitly gate this SECURITY DEFINER entry point before creating a workspace.
+-- Keep this check here in addition to the row trigger so the RPC cannot bypass
+-- the account-consent requirement if trigger execution context changes.
+CREATE OR REPLACE FUNCTION public.create_workspace(
+    p_name TEXT,
+    p_description TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+    v_creator_id UUID := auth.uid();
+    v_clean_name TEXT := trim(p_name);
+    v_workspace RECORD;
+BEGIN
+    IF v_creator_id IS NULL THEN
+        RAISE EXCEPTION 'Unauthorized: Authentication required.' USING ERRCODE = '42501';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.hayyiz_auth_consents c
+        WHERE c.user_id = v_creator_id
+    ) THEN
+        RAISE EXCEPTION 'Account age and policy consent is required.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF v_clean_name IS NULL OR v_clean_name = '' THEN
+        RAISE EXCEPTION 'Invalid argument: Workspace name is required.' USING ERRCODE = '22023';
+    END IF;
+    IF char_length(v_clean_name) > 80 OR COALESCE(char_length(p_description), 0) > 500 THEN
+        RAISE EXCEPTION 'Workspace name or description exceeds the allowed length.' USING ERRCODE = '22023';
+    END IF;
+    IF NOT private.consume_rpc_rate_limit('workspace_create') THEN
+        RAISE EXCEPTION 'Rate limit exceeded. Please retry later.'
+            USING ERRCODE = 'PGRST',
+                  DETAIL = '{"status": 429, "status_text": "Too Many Requests"}',
+                  HINT = 'HTTP 429 Too Many Requests';
+    END IF;
+
+    INSERT INTO public.workspaces (
+        name,
+        description,
+        created_by
+    )
+    VALUES (
+        v_clean_name,
+        p_description,
+        v_creator_id
+    )
+    RETURNING * INTO v_workspace;
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'workspace', row_to_json(v_workspace)
+    );
+END;
+$function$;
