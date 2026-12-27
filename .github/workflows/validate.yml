@@ -51,6 +51,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261201091451_hayyiz_web_push.sql
           # Apply the already-production-applied PR #158 migration only to this disposable CI database.
           psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227063551_ai_daily_user_quota_and_invite_only_members.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/test-workspace-member-policy.sql
           psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227090000_hayyiz_auth_consents.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-auth-consent-migration.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-web-push-migration.sql
@@ -59,6 +60,7 @@ jobs:
       - name: Verify schema can be reapplied without breaking permissions
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase-schema-and-security.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/test-workspace-member-policy.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-sync-write-hardening.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-database-security.sql
   regression:
