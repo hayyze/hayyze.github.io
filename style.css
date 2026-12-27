@@ -3693,24 +3693,7 @@ html.theme-dark .notes-dropdowns select {
     color: var(--color-text-secondary);
     font-size: 1.06rem;
     line-height: 2;
-}
-
-.home-hero-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 13px;
-    margin-top: 24px;
-}
-
-.home-hero-actions .btn {
-    min-height: 46px;
-    padding-inline: 22px;
-    border-radius: 6px;
-    box-shadow: none;
-}
-
-.home-text-link {
+}.home-text-link {
     color: var(--color-primary);
     font-size: 0.92rem;
     font-weight: 700;
@@ -3840,15 +3823,7 @@ html.theme-dark .notes-dropdowns select {
 
 .home-plan-focus-link:hover {
     color: var(--color-accent);
-}
-
-.home-plan-preview :focus-visible,
-.home-hero-actions :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-}
-
-.home-primary-tools,
+}.home-primary-tools,
 .home-more-tools,
 .home-faq {
     margin-top: 48px;
@@ -4481,23 +4456,7 @@ html.theme-dark .notes-dropdowns select {
     .home-lead {
         font-size: 0.97rem;
         line-height: 1.9;
-    }
-
-    .home-hero-actions {
-        align-items: flex-start;
-        gap: 13px;
-    }
-
-    .home-hero-actions .btn {
-        width: 100%;
-        justify-content: center;
-    }
-
-    .home-hero-actions .home-text-link {
-        align-self: flex-start;
-    }
-
-    .home-primary-tools,
+    }.home-primary-tools,
     .home-more-tools {
         margin-top: 38px;
     }
@@ -5065,68 +5024,13 @@ html.theme-dark .notes-dropdowns select {
     max-width: 590px;
     font-size: 1rem;
     line-height: 1.9;
-}
-
-.home-page .home-hero-actions {
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 18px;
-    margin-top: 20px;
-}
-
-.home-page .home-hero-note {
+}.home-page .home-hero-note {
     margin-top: 12px;
 }
 
 .home-page .home-more-tools {
     margin-top: 34px;
-}
-
-.home-start-links {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin: 18px 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-}
-
-.home-start-links li + li {
-    border-right: 1px solid var(--color-border);
-}
-
-.home-start-links a {
-    display: flex;
-    min-height: 92px;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    padding: 14px 18px;
-    color: var(--color-text);
-    text-decoration: none;
-}
-
-.home-start-links a:hover strong {
-    color: var(--color-primary);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-}
-
-.home-start-links strong {
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.home-start-links span {
-    color: var(--color-text-secondary);
-    font-size: 0.84rem;
-    line-height: 1.7;
-}
-
-.home-secondary-tools {
+}.home-secondary-tools {
     margin-top: 18px;
 }
 
@@ -5144,47 +5048,10 @@ html.theme-dark .notes-dropdowns select {
 
 .home-page .home-resource-groups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.home-tools-footnote {
-    margin-top: 12px;
-    font-size: 0.82rem;
-}
-
-.home-tools-footnote a {
-    color: var(--color-text-secondary);
-}
-
-@media (max-width: 640px) {
+}@media (max-width: 640px) {
     .home-page .home-hero {
         padding: 34px 0 24px;
-    }
-
-    .home-page .home-hero-actions {
-        align-items: flex-start;
-        gap: 14px;
-    }
-
-    .home-page .home-hero-actions .btn {
-        width: auto;
-        min-height: 44px;
-    }
-
-    .home-start-links {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .home-start-links li + li {
-        border-right: 0;
-        border-top: 1px solid var(--color-border);
-    }
-
-    .home-start-links a {
-        min-height: 72px;
-        padding: 12px 4px;
-    }
-
-    .home-page .home-resource-groups {
+    }.home-page .home-resource-groups {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -5359,44 +5226,9 @@ html.theme-dark .notes-dropdowns select {
     visibility: hidden;
 }
 
-/* Tool groups are individually collapsed until the visitor opens one. */
+/* Tool group headings remain visible; their links are always available. */
 .dropdown-group {
     margin: 0;
-}
-.dropdown-group + .dropdown-group {
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--color-border);
-}
-.dropdown-group-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 12px;
-    color: var(--color-text);
-    font-size: 0.86rem;
-    font-weight: 700;
-    cursor: pointer;
-    list-style: none;
-}
-.dropdown-group-toggle::-webkit-details-marker {
-    display: none;
-}
-.dropdown-group-toggle::after {
-    content: '+';
-    color: var(--color-text-muted);
-    font-size: 1.05rem;
-    line-height: 1;
-}
-.dropdown-group[open] > .dropdown-group-toggle::after {
-    content: '−';
-}
-.dropdown-group-toggle:hover,
-.dropdown-group-toggle:focus-visible {
-    color: var(--color-primary);
-    background: var(--color-surface-alt);
-    outline-offset: -2px;
 }
 .dropdown-group-items {
     padding: 0 0 5px;
