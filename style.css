@@ -5352,3 +5352,52 @@ html.theme-dark .notes-dropdowns select {
         max-height: min(58vh, 440px);
     }
 }
+
+
+/* Prevent the static, outdated navigation from flashing before common.js renders it. */
+#nav-links:not(.nav-ready) {
+    visibility: hidden;
+}
+
+/* Tool groups are individually collapsed until the visitor opens one. */
+.dropdown-group {
+    margin: 0;
+}
+.dropdown-group + .dropdown-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--color-border);
+}
+.dropdown-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    color: var(--color-text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+.dropdown-group-toggle::-webkit-details-marker {
+    display: none;
+}
+.dropdown-group-toggle::after {
+    content: '+';
+    color: var(--color-text-muted);
+    font-size: 1.05rem;
+    line-height: 1;
+}
+.dropdown-group[open] > .dropdown-group-toggle::after {
+    content: '−';
+}
+.dropdown-group-toggle:hover,
+.dropdown-group-toggle:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-surface-alt);
+    outline-offset: -2px;
+}
+.dropdown-group-items {
+    padding: 0 0 5px;
+}
