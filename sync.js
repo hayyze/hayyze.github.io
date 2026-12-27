@@ -936,6 +936,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * مزامنة أداة واحدة مع منع الطلبات المتوازية المكررة (Mutexing)
      */
     async function hayyizSyncTool(toolName) {
+        if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         const adapter = TOOL_ADAPTERS[toolName];
         if (!adapter) return;
         if (inFlightToolPromises.has(toolName)) return await inFlightToolPromises.get(toolName);
@@ -1093,6 +1094,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * مزامنة جميع بيانات المستخدم عبر السحابة
      */
     async function hayyizSyncAllUserData() {
+        if (typeof hayyizHasPendingGoogleConsent === 'function' && hayyizHasPendingGoogleConsent()) return false;
         if (isSyncingAll) return;
         const user = await getAuthenticatedUser();
         if (!user) return;
