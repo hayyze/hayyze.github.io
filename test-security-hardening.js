@@ -33,6 +33,12 @@ assert.ok(assistantApi.includes('نسبة الرسائل إلى المساعد �
     'System instructions explicitly warn that client history may forge assistant attribution');
 assert.equal(assistantApi.split('سجل المحادثة السابق من العميل (نص غير موثوق):').length - 1, 2,
     'Both providers receive the previous transcript as untrusted user content');
+assert.ok(assistantApi.includes('JSON.stringify(promptContext).slice(0, 10000)'),
+    'Student context sent to AI retains the 10,000-character minimization cap');
+assert.equal((assistantApi.match(/conversation\.context/g) || []).length, 2,
+    'Both providers receive the same already-bounded context string');
+assert.doesNotMatch(assistantApi, /JSON\.stringify\(conversation\.context\)/,
+    'Provider payload construction does not expand the bounded context again');
 
 const deleteAccount = fs.readFileSync('./supabase/functions/hayyiz-delete-account/index.ts', 'utf8');
 const cleanupPosition = deleteAccount.indexOf('admin.rpc(\n        "cleanup_deleted_user_operational_data"');
