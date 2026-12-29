@@ -839,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const allEvents = typeof hayyizGetAllCalendarEvents === 'function' ? hayyizGetAllCalendarEvents() : [];
             const linkedEv = allEvents.find(e => e.id === task.eventId);
             if (linkedEv) {
-                eventMeta = `<div><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> <strong>مرتبطة بالتقويم:</strong> ${escapeHtml(linkedEv.name)} (${linkedEv.date})</div>`;
+                eventMeta = `<div><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> <strong>مرتبطة بالتقويم:</strong> ${escapeHtml(linkedEv.name)} (${escapeHtml(linkedEv.date)})</div>`;
             }
         }
 
