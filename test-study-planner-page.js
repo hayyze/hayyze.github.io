@@ -74,6 +74,10 @@ assert(planner.includes("var STORAGE_KEY = 'hayyiz-study-planner-v2'"), 'Planner
 const common = fs.readFileSync('common.js', 'utf8');
 assert(common.includes("'hayyiz-study-planner-v2'"), 'Planner data is included in the existing backup/sanitization allowlists');
 assert(htmlContent.includes('id="sp2-week-hours"') && htmlContent.includes('id="sp2-plan-view"') && htmlContent.includes('id="sp2-day-nav"'), 'Page exposes weekly availability, plan output and day navigation');
+assert(htmlContent.includes('id="sp2-preset"') && htmlContent.includes('تطبيق الإعداد المقترح'), 'Suggested settings action is the first planning action');
+assert(htmlContent.includes('<details class="sp2-options">') && htmlContent.includes('خيارات إضافية'), 'Weekly availability is collapsed under additional options');
+assert(htmlContent.includes('<details class="sp2-method-details">') && htmlContent.includes('كيف تُحسب خطة المذاكرة؟'), 'Calculation methodology is collapsed below the planner');
+assert(planner.includes('[3, 3, 3, 3, 3, 4, 4]'), 'Fresh plans have useful suggested weekly availability by default');
 assert(htmlContent.includes('لا يستخدم أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
 
 // 5. Arabic copy and duration grammar regressions

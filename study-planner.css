@@ -1032,3 +1032,38 @@ body {
     border-radius: 8px;
     box-shadow: none;
 }
+
+/* تبسيط بداية الخطة: الحقول الأساسية أولًا، والتفاصيل عند الطلب. */
+.sp2-preset-primary { margin: 0 0 16px; }
+.sp2-preset-primary .sp2-button { min-height: 46px; padding-inline: 18px; }
+.sp2-options, .sp2-subject-options, .sp2-method-details {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--sp-line);
+    border-radius: 11px;
+    background: var(--sp-card-soft);
+}
+.sp2-options > summary, .sp2-subject-options > summary, .sp2-method-details > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--sp-ink);
+    font-weight: 800;
+}
+.sp2-subject-options { margin-top: 12px; }
+.sp2-method-details { margin-block: 20px; }
+.sp2-method-details[open] > summary { margin-bottom: 14px; }
+.sp2-options:focus-visible, .sp2-subject-options:focus-visible, .sp2-method-details:focus-visible {
+    outline: 3px solid var(--sp-accent);
+    outline-offset: 3px;
+}
+.sp2-input, .sp2-button, .sp2-remove, .sp2-remove-topic, .sp2-day-tab { min-height: 44px; }
+.sp2-remove, .sp2-remove-topic { min-width: 44px; }
+@media (max-width: 420px) {
+    .sp2-card, .sp-content-section { padding: 14px; }
+    .sp2-subject-card { padding: 11px; }
+    .sp2-preset-primary { align-items: stretch; }
+    .sp2-preset-primary .sp2-button { width: 100%; }
+    .sp2-options { padding: 10px 12px; }
+}

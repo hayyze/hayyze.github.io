@@ -127,30 +127,34 @@
         <section id="sp2-form-card" class="sp2-card" aria-labelledby="sp2-form-title">
             <div class="sp2-section-head">
                 <div>
-                    <h2 id="sp2-form-title">بيانات خطتك</h2>
-                    <p>حدّد الوقت المتاح لك في كل يوم، ثم أضف المواد ومواعيد اختباراتك. ويمكنك إضافة الفصول والموضوعات اختياريًا.</p>
-                    <p class="sp2-note">إذا كان موعد اختبار المادة خلال أقل من خمسة أيام، وكنت قد أضفت فصولًا، يرتّبها المنظم وفق صعوبتها ومستواك الحالي في المادة. ولا يستخدم أوزانًا رسمية للفصول.</p>
-                    <p class="sp2-note">يقدّر المنظم وقت كل فصل بـ90 دقيقة، أو وقت المادة كاملة بثلاث ساعات إذا لم تضف فصولًا، ثم يعدّل التقدير وفق الصعوبة ومستواك الحالي. هذه أوقات إرشادية وليست قياسًا فعليًا لحجم المنهج.</p>
+                    <h2 id="sp2-form-title">ابدأ خطتك</h2>
+                    <p>أدخل المادة وموعد اختبارها، وسنرتّب لك وقت المذاكرة تلقائيًا.</p>
                 </div>
             </div>
             <div id="sp2-error" class="sp2-error" role="alert" aria-live="assertive" hidden></div>
 
-            <fieldset class="sp2-fieldset">
-                <legend>كم ساعة يتاح لك للمذاكرة في كل يوم؟</legend>
-                <div id="sp2-week-hours" class="sp2-week-grid"></div>
-                <div class="sp2-preset-row">
-                    <button type="button" id="sp2-preset" class="sp2-button sp2-button-light" aria-label="تطبيق ساعات مقترحة لأيام الدراسة ونهاية الأسبوع">تطبيق الإعداد المقترح</button>
-                    <span class="sp2-note">يضبط أيام الأحد إلى الخميس على 3 ساعات، والجمعة والسبت على 4 ساعات. ويمكنك تعديل أي قيمة.</span>
-                </div>
-            </fieldset>
+            <div class="sp2-preset-row sp2-preset-primary">
+                <button type="button" id="sp2-preset" class="sp2-button sp2-button-primary">تطبيق الإعداد المقترح</button>
+                <span class="sp2-note">3 ساعات من الأحد إلى الخميس، و4 ساعات يومي الجمعة والسبت.</span>
+            </div>
 
             <div class="sp2-subjects-head">
-                <h3>المواد ومواعيد الاختبارات</h3>
+                <h3>المادة وموعد الاختبار</h3>
                 <button type="button" id="sp-add-subject-btn" class="sp2-button sp2-button-light" aria-label="إضافة مادة جديدة">إضافة مادة</button>
             </div>
             <div id="sp-subjects-list" class="sp2-subjects-list"></div>
+
+            <details class="sp2-options">
+                <summary>خيارات إضافية</summary>
+                <p class="sp2-note">يمكنك تعديل الوقت المتاح وصعوبة المواد ومستواك وإضافة الفصول. الإعداد المقترح يكفي للبدء.</p>
+                <fieldset class="sp2-fieldset">
+                    <legend>كم ساعة يتاح لك للمذاكرة في كل يوم؟</legend>
+                    <div id="sp2-week-hours" class="sp2-week-grid"></div>
+                </fieldset>
+            </details>
+
             <div class="sp2-form-actions">
-                <button type="button" id="sp-generate-plan-btn" class="sp2-button sp2-button-primary" aria-label="إنشاء جدول المذاكرة">احسب الخطة وأنشئ الجدول</button>
+                <button type="button" id="sp-generate-plan-btn" class="sp2-button sp2-button-primary" aria-label="إنشاء جدول المذاكرة">أنشئ جدول مذاكرتي</button>
             </div>
             <p id="sp2-storage-status" class="sp2-storage-status" role="status" aria-live="polite">تُحفَظ خطتك على هذا الجهاز فقط.</p>
         </section>
@@ -202,64 +206,6 @@
             <p>عند اقتراب الاختبار، لا تقتصر الصعوبة على عدد الساعات المتاحة؛ بل تشمل تحديد المواد التي تحتاج إلى وقت أكبر، وتوزيع المذاكرة والمراجعة على الأيام المتبقية.</p>
             <p><strong>لمن تناسب هذه الصفحة؟</strong> تناسب طلاب المرحلة المتوسطة والثانوية والجامعية الذين يستعدون لاختبارات قادمة، ويريدون جدولًا واضحًا يمكنهم تعديله وتنفيذه وفق وقتهم المتاح.</p>
             <a href="#sp2-form-card" class="sp-btn-primary">عدّل بيانات خطتك</a>
-        </section>
-
-        <!-- 4. Section: Original Explanatory Content (Planning Methodology) -->
-        <section class="sp-card sp-content-section">
-            <h2 class="sp-section-title">
-                <i class="fa-solid fa-brain" aria-hidden="true" style="color:var(--sp-accent);"></i> منهجية التخطيط: كيف يعمل هذا المنظم؟
-            </h2>
-            <p style="color:var(--sp-text-muted); font-size:1rem;">
-                يقدّر المنظم الوقت المطلوب لكل مادة أو فصل وفق مستوى صعوبته ومستواك الحالي، ثم يوزّع الجلسات على الأيام التي حددت فيها وقتًا للمذاكرة. كما يراعي قرب موعد الاختبار، ويخصص جزءًا من الأيام الأخيرة للمراجعة والتطبيق. والنتيجة تقدير قابل للتعديل، وليست جدولًا زمنيًا ثابتًا.
-            </p>
-
-            <div class="sp-grid-2">
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-scale-unbalanced-flip" aria-hidden="true"></i> كيف يقدّر المنظم وقت كل مادة؟</h3>
-                    <p>
-                        يبدأ التقدير بـ90 دقيقة لكل فصل تضيفه، أو بثلاث ساعات للمادة كاملة إذا لم تضف فصولًا. ثم يُعدّل بحسب صعوبة المادة أو الفصل ومستواك الحالي فيها. هذه قاعدة تقديرية لمساعدتك على البدء، ولا تقيس حجم المنهج الفعلي أو عدد أسئلته.
-                    </p>
-                </div>
-
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-seedling" aria-hidden="true"></i> كيف تؤثر الصعوبة ومستواك في التوزيع؟</h3>
-                    <p>
-                        يدخل مستوى صعوبة المادة ومستواك الحالي فيها في تقدير الوقت وفي ترتيب أولوية الجلسات. لذلك قد تحصل المادة الأصعب، أو التي تحتاج إلى دعم أكبر، على وقت أكثر من غيرها. ولا يعني ذلك أن المنظم يقيس مستواك؛ فهو يعتمد على الخيارات التي أدخلتها.
-                    </p>
-                </div>
-
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> كيف يراعي المنظم موعد الاختبار؟</h3>
-                    <p>
-                        ترتفع أولوية المادة كلما اقترب موعد اختبارها، مع مراعاة الوقت المتبقي وما أُنجز منها. ولا يحدد المنظم ساعة بدء المذاكرة داخل اليوم؛ بل يوزّع الدقائق على الأيام التي حددت لها وقتًا متاحًا.
-                    </p>
-                </div>
-
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-bolt" aria-hidden="true"></i> كيف يخصص المنظم وقتًا للمراجعة؟</h3>
-                    <p>
-                        يخصص المنظم جزءًا من آخر 20% تقريبًا من أيام المذاكرة المتاحة لكل مادة للمراجعة، ويجعل آخر يوم متاح لها للمراجعة وحل الأسئلة. قد تختلف مدة المراجعة الفعلية باختلاف عدد الأيام المتاحة قبل الاختبار.
-                    </p>
-                </div>
-
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-chart-line" aria-hidden="true"></i> ماذا يحدث عندما يكون الاختبار قريبًا؟</h3>
-                    <p>
-                        إذا كان موعد اختبار المادة خلال أقل من خمسة أيام، وكنت قد أضفت أكثر من فصل واحد، يرتب المنظم الفصول بحسب أولويتها التقديرية ويركز على الأعلى أولوية، وقد يؤجل الفصول الأقل أولوية. هذه الأولوية تقدير داخلي، وليست أوزانًا رسمية للاختبار.
-                    </p>
-                </div>
-
-                <div class="sp-method-card">
-                    <h3><i class="fa-solid fa-circle-check" aria-hidden="true"></i> كيف يوزّع المنظم الجلسات على الأيام؟</h3>
-                    <p>
-                        يعتمد عدد الجلسات على الساعات التي أدخلتها لكل يوم، ولا يحدد وقتًا ثابتًا داخل اليوم. كما يضع جلسات لمادتين كحد أقصى في اليوم الواحد، ويمكنك بدء أي جلسة مباشرةً باستخدام مؤقت بومودورو.
-                    </p>
-                </div>
-            </div>
-
-            <div class="sp-quote-box">
-                <strong>تذكّر:</strong> الخطة تقدير أولي يساعدك على تنظيم وقتك. راجعها بانتظام، وسجّل ما أنجزته، وعدّلها عندما تتغير ظروفك أو يتضح أن تقدير الوقت يحتاج إلى تصحيح.
-            </div>
         </section>
 
         <!-- 5. Section: Real Practical Examples -->
@@ -424,6 +370,67 @@
             </div>
         </section>
 
+
+        <details class="sp2-method-details">
+            <summary>كيف تُحسب خطة المذاكرة؟</summary>
+                    <!-- 4. Section: Original Explanatory Content (Planning Methodology) -->
+                    <section class="sp-card sp-content-section">
+                        <h2 class="sp-section-title">
+                            <i class="fa-solid fa-brain" aria-hidden="true" style="color:var(--sp-accent);"></i> منهجية التخطيط: كيف يعمل هذا المنظم؟
+                        </h2>
+                        <p style="color:var(--sp-text-muted); font-size:1rem;">
+                            يقدّر المنظم الوقت المطلوب لكل مادة أو فصل وفق مستوى صعوبته ومستواك الحالي، ثم يوزّع الجلسات على الأيام التي حددت فيها وقتًا للمذاكرة. كما يراعي قرب موعد الاختبار، ويخصص جزءًا من الأيام الأخيرة للمراجعة والتطبيق. والنتيجة تقدير قابل للتعديل، وليست جدولًا زمنيًا ثابتًا.
+                        </p>
+            
+                        <div class="sp-grid-2">
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-scale-unbalanced-flip" aria-hidden="true"></i> كيف يقدّر المنظم وقت كل مادة؟</h3>
+                                <p>
+                                    يبدأ التقدير بـ90 دقيقة لكل فصل تضيفه، أو بثلاث ساعات للمادة كاملة إذا لم تضف فصولًا. ثم يُعدّل بحسب صعوبة المادة أو الفصل ومستواك الحالي فيها. هذه قاعدة تقديرية لمساعدتك على البدء، ولا تقيس حجم المنهج الفعلي أو عدد أسئلته.
+                                </p>
+                            </div>
+            
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-seedling" aria-hidden="true"></i> كيف تؤثر الصعوبة ومستواك في التوزيع؟</h3>
+                                <p>
+                                    يدخل مستوى صعوبة المادة ومستواك الحالي فيها في تقدير الوقت وفي ترتيب أولوية الجلسات. لذلك قد تحصل المادة الأصعب، أو التي تحتاج إلى دعم أكبر، على وقت أكثر من غيرها. ولا يعني ذلك أن المنظم يقيس مستواك؛ فهو يعتمد على الخيارات التي أدخلتها.
+                                </p>
+                            </div>
+            
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> كيف يراعي المنظم موعد الاختبار؟</h3>
+                                <p>
+                                    ترتفع أولوية المادة كلما اقترب موعد اختبارها، مع مراعاة الوقت المتبقي وما أُنجز منها. ولا يحدد المنظم ساعة بدء المذاكرة داخل اليوم؛ بل يوزّع الدقائق على الأيام التي حددت لها وقتًا متاحًا.
+                                </p>
+                            </div>
+            
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-bolt" aria-hidden="true"></i> كيف يخصص المنظم وقتًا للمراجعة؟</h3>
+                                <p>
+                                    يخصص المنظم جزءًا من آخر 20% تقريبًا من أيام المذاكرة المتاحة لكل مادة للمراجعة، ويجعل آخر يوم متاح لها للمراجعة وحل الأسئلة. قد تختلف مدة المراجعة الفعلية باختلاف عدد الأيام المتاحة قبل الاختبار.
+                                </p>
+                            </div>
+            
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-chart-line" aria-hidden="true"></i> ماذا يحدث عندما يكون الاختبار قريبًا؟</h3>
+                                <p>
+                                    إذا كان موعد اختبار المادة خلال أقل من خمسة أيام، وكنت قد أضفت أكثر من فصل واحد، يرتب المنظم الفصول بحسب أولويتها التقديرية ويركز على الأعلى أولوية، وقد يؤجل الفصول الأقل أولوية. هذه الأولوية تقدير داخلي، وليست أوزانًا رسمية للاختبار.
+                                </p>
+                            </div>
+            
+                            <div class="sp-method-card">
+                                <h3><i class="fa-solid fa-circle-check" aria-hidden="true"></i> كيف يوزّع المنظم الجلسات على الأيام؟</h3>
+                                <p>
+                                    يعتمد عدد الجلسات على الساعات التي أدخلتها لكل يوم، ولا يحدد وقتًا ثابتًا داخل اليوم. كما يضع جلسات لمادتين كحد أقصى في اليوم الواحد، ويمكنك بدء أي جلسة مباشرةً باستخدام مؤقت بومودورو.
+                                </p>
+                            </div>
+                        </div>
+            
+                        <div class="sp-quote-box">
+                            <strong>تذكّر:</strong> الخطة تقدير أولي يساعدك على تنظيم وقتك. راجعها بانتظام، وسجّل ما أنجزته، وعدّلها عندما تتغير ظروفك أو يتضح أن تقدير الوقت يحتاج إلى تصحيح.
+                        </div>
+                    </section>
+        </details>
 
     </main>
 
