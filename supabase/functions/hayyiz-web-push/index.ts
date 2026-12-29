@@ -102,19 +102,16 @@ async function equalSecretFixedTime(supplied: string, expected: string) {
   return difference === 0;
 }
 
-async function authorizeLinkedSubscription(req: Request, deviceHash: string) {
+async function authorizeLinkedSubscription(req: Request, deviceHash: string): Promise<boolean> {
   const { data: existing, error } = await admin.from("hayyiz_push_subscriptions")
     .select("user_id").eq("device_hash", deviceHash).maybeSingle();
   if (error) throw error;
-  if (!existing?.user_id) return null;
+  if (!existing?.user_id) return true;
   const authorization = req.headers.get("authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!tokenMatch) throw new Error("A valid account session is required for this subscription.");
+  if (!tokenMatch) return false;
   const { data: authData, error: authError } = await admin.auth.getUser(tokenMatch[1]);
-  if (authError || !authData.user || authData.user.id !== existing.user_id) {
-    throw new Error("The subscription belongs to a different account.");
-  }
-  return existing.user_id as string;
+  return !authError && Boolean(authData.user && authData.user.id === existing.user_id);
 }
 
 function safeEndpoint(endpoint: unknown): URL {
@@ -349,8 +346,9 @@ Deno.serve(async (req: Request) => {
 
     if (action === "subscribe") {
       let userId: string | null = null;
-      try { await authorizeLinkedSubscription(req, deviceHash); }
-      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
+      if (!(await authorizeLinkedSubscription(req, deviceHash))) {
+        return json({ error: "A valid session for the linked account is required." }, 401, origin);
+      }
       const authorization = req.headers.get("authorization") || "";
       if (authorization) {
         const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -394,8 +392,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "test") {
-      try { await authorizeLinkedSubscription(req, deviceHash); }
-      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
+      if (!(await authorizeLinkedSubscription(req, deviceHash))) {
+        return json({ error: "A valid session for the linked account is required." }, 401, origin);
+      }
       await getPushConfig();
       const { data: sub, error } = await admin.from("hayyiz_push_subscriptions")
         .select("id, subscription, enabled, last_test_sent_at")
@@ -434,8 +433,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "schedule") {
-      try { await authorizeLinkedSubscription(req, deviceHash); }
-      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
+      if (!(await authorizeLinkedSubscription(req, deviceHash))) {
+        return json({ error: "A valid session for the linked account is required." }, 401, origin);
+      }
       const mode = body.mode;
       const sessionId = body.sessionId;
       const scheduledAt = new Date(String(body.scheduledAt || ""));
