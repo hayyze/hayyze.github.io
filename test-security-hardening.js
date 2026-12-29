@@ -6,7 +6,7 @@ const pomodoro = fs.readFileSync('./pomodoro.js', 'utf8');
 const assistantUi = fs.readFileSync('./assistant.js', 'utf8');
 assert.match(todo, /escapeHtml\(linkedEv\.date\)/, 'Linked calendar date is escaped');
 assert.match(push, /authorizeLinkedSubscription\(req, deviceHash\)/, 'Linked push actions authorize account ownership');
-assert.match(push, /authData\.user\.id !== existing\.user_id/, 'JWT must match the subscription owner');
+assert.match(push, /return !authError && Boolean\(authData\.user && authData\.user\.id === existing\.user_id\)/, 'JWT must match the subscription owner');
 assert.match(push, /if \(action === "subscribe"\)[\s\S]*?authorizeLinkedSubscription/, 'Subscribe checks ownership');
 assert.match(push, /if \(action === "schedule"\)[\s\S]*?authorizeLinkedSubscription/, 'Schedule checks ownership');
 assert.match(push, /if \(action === "test"\)[\s\S]*?authorizeLinkedSubscription/, 'Test checks ownership');
