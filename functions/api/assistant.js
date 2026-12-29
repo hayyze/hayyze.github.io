@@ -653,10 +653,7 @@ export async function onRequestPost({ request, env }) {
             : cloudflareFailure === 'ai_not_configured'
                 ? 'لم يكتمل إعداد خدمة الذكاء الاصطناعي في Cloudflare.'
                 : 'تعذر الحصول على إجابة من مزود الذكاء الاصطناعي. حاول مجددًا بعد قليل.';
-        return json({
-            error: errorMessage,
-            
-        }, 503);
+        return json({ error: errorMessage }, 503);
     }
     return json({
         reply: reply.slice(0, 8000),
