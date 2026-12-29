@@ -513,6 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pushDeviceStorage.setItem(PUSH_ACTIVE_SESSION_KEY, sessionId + ':' + mode);
             setNotificationStatus('تمت جدولة إشعار نهاية المؤقت من الخادم. سيصل حتى عند إغلاق حيز.', false);
         } catch (error) {
+            if (await handlePushUnauthorized(error)) return;
             console.warn('[Hayyiz] تعذر جدولة إشعار الخلفية:', error);
             setNotificationStatus(
                 'تعذر جدولة إشعار الخلفية. سيبقى التنبيه المحلي متاحًا ما دامت الصفحة تعمل.',
@@ -1339,6 +1340,22 @@ document.addEventListener('DOMContentLoaded', () => {
         setNotificationStatus('تم إرسال اختبار Web Push عبر الخادم. تحقق من شاشة القفل ومركز الإشعارات.', false);
     }
 
+    async function handlePushUnauthorized(error) {
+        if (error?.status !== 401) return false;
+        try {
+            await disableBackgroundPush();
+        } catch (cleanupError) {
+            console.warn('[Hayyiz] تعذر تنظيف اشتراك الإشعارات بعد انتهاء الجلسة:', cleanupError);
+            pushDeviceStorage.removeItem(PUSH_ENABLED_KEY);
+            pushDeviceStorage.removeItem(PUSH_ACTIVE_SESSION_KEY);
+            pushDeviceStorage.removeItem(PUSH_DEVICE_TOKEN_KEY);
+            preparedPushSubscription = null;
+            updateNotifButton();
+        }
+        setNotificationStatus('أعد تفعيل الإشعارات', true);
+        return true;
+    }
+
     async function disableBackgroundPush() {
         const token = pushDeviceStorage.getItem(PUSH_DEVICE_TOKEN_KEY);
         if (token) {
@@ -1387,6 +1404,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 await enableBackgroundPushFromUserGesture();
             } catch (error) {
+                if (await handlePushUnauthorized(error)) return;
                 console.warn('[Hayyiz] فشل تفعيل Web Push:', error);
                 const message = error && error.message ? error.message : 'تعذر تفعيل إشعارات الخلفية.';
                 setNotificationStatus(message, true);
