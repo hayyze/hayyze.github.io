@@ -211,7 +211,12 @@ function makePrompt(message, history, context) {
         goals: context.goals, academicGoal: context.academicGoal,
         focusMinutesToday: context.focusMinutesToday, workMin: context.workMin
     } : null;
-    return { instructions, history: history.map(item => ({ role: item.role, content: item.content })), context: promptContext, message };
+    return {
+        instructions,
+        history: history.map(item => ({ role: item.role, content: item.content })),
+        context: promptContext || 'لم يشارك الطالب بياناته الدراسية.',
+        message
+    };
 }
 
 function normalizeArabicIntent(value) {
