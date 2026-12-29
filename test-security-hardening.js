@@ -4,6 +4,7 @@ const todo = fs.readFileSync('./todo.js', 'utf8');
 const push = fs.readFileSync('./supabase/functions/hayyiz-web-push/index.ts', 'utf8');
 const pomodoro = fs.readFileSync('./pomodoro.js', 'utf8');
 const assistantUi = fs.readFileSync('./assistant.js', 'utf8');
+const deletionCleanup = fs.readFileSync('./supabase/migrations/20261229150000_cleanup_assistant_quota_on_account_deletion.sql', 'utf8');
 assert.match(todo, /escapeHtml\(linkedEv\.date\)/, 'Linked calendar date is escaped');
 assert.match(push, /authorizeLinkedSubscription\(req, deviceHash\)/, 'Linked push actions authorize account ownership');
 assert.match(push, /return !authError && Boolean\(authData\.user && authData\.user\.id === existing\.user_id\)/, 'JWT must match the subscription owner');
