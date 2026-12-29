@@ -8,8 +8,10 @@ function run(options={}){
  const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
+ const storageData=options.storageData||new Map();
+ const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};
  const context=vm.createContext({
-  window:null,location,navigator,document,Date:FakeDate,URL,
+  window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,
   fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},
   setInterval(fn,delay){const id=++nextTimer;intervals.set(id,{fn,delay});return id},
   clearInterval(id){intervals.delete(id)},
@@ -18,7 +20,7 @@ function run(options={}){
  });
  context.window=context;vm.runInContext(source,context);
  return{
-  requests,location,document,documentListeners,windowListeners,intervals,
+  requests,location,document,documentListeners,windowListeners,intervals,storageData,
   tick(){for(const timer of [...intervals.values()])timer.fn()},
   advance(seconds){now+=seconds*1000},
   fireWindow(name,event={}){windowListeners[name]?.fn(event)},
@@ -109,5 +111,43 @@ function run(options={}){
   }
  }
 
- console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies/storage, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
+ // Campaign attribution: allowlisted utm tags only, first-touch per tab session.
+ const attributed=run({url:'https://hayyze.pages.dev/study-planner?utm_source=Instagram&utm_medium=organic&utm_campaign=Reel03'});
+ assert.deepEqual(attributed.events()[0],{page:'/study-planner',event:'page_view',source:'instagram',medium:'organic',campaign:'reel03'},'Allowlisted utm tags are lowercased and sent with page_view');
+ attributed.fireWindow('hayyiz:study-plan-created');
+ assert.equal(attributed.events().at(-1).event,'study_plan_create','Planner creation event is forwarded');
+ assert.equal(attributed.events().at(-1).source,'instagram','Creation keeps campaign attribution');
+ attributed.fireWindow('hayyiz:study-plan-shared');
+ assert.equal(attributed.events().at(-1).event,'study_plan_share','Planner share event is forwarded');
+ const navigated=run({url:'https://hayyze.pages.dev/todo',storageData:attributed.storageData});
+ assert.deepEqual(navigated.events()[0],{page:'/todo',event:'page_view',source:'instagram',medium:'organic',campaign:'reel03'},'First-touch attribution persists across in-site navigation in the same tab');
+ const retagged=run({url:'https://hayyze.pages.dev/todo?utm_source=youtube&utm_medium=organic&utm_campaign=shorts01',storageData:attributed.storageData});
+ assert.equal(retagged.events()[0].source,'instagram','Later utm tags do not overwrite first-touch attribution');
+ const invalid=run({url:'https://hayyze.pages.dev/study-planner?utm_source=evil-network&utm_medium=organic&utm_campaign=Bad Campaign!'});
+ assert.deepEqual(invalid.events()[0],{page:'/study-planner',event:'page_view'},'Invalid utm values are dropped, never sent raw');
+ assert.equal(invalid.storageData.size,0,'Invalid attribution is not stored');
+ const partial=run({url:'https://hayyze.pages.dev/study-planner?utm_source=tiktok&utm_medium=carrier-pigeon&utm_campaign=profile'});
+ assert.deepEqual(partial.events()[0],{page:'/study-planner',event:'page_view',source:'tiktok',campaign:'profile'},'Invalid medium is dropped while valid source/campaign remain');
+ const arbitraryCampaign=run({url:'https://hayyze.pages.dev/study-planner?utm_source=instagram&utm_medium=organic&utm_campaign=ok_campaign-1'});
+ assert.deepEqual(arbitraryCampaign.events()[0],{page:'/study-planner',event:'page_view',source:'instagram',medium:'organic'},'Campaign names outside the allowlist pattern are dropped');
+ const platformParam=run({url:'https://hayyze.pages.dev/study-planner?utm_source=instagram&igsh=abc'});
+ assert.equal(platformParam.events().length,1,'Platform click IDs do not suppress analytics');
+ assert.equal(platformParam.events()[0].source,'instagram','Attribution still works alongside igsh');
+ assert.ok(!JSON.stringify(platformParam.events()).includes('abc'),'igsh value is never sent');
+ platformParam.location.search='?utm_source=instagram&fbclid=xyz789';
+ platformParam.fireWindow('hayyiz:study-plan-created');
+ assert.equal(platformParam.events().at(-1).event,'study_plan_create','Platform param added after load does not suppress later events');
+ assert.ok(!JSON.stringify(platformParam.events()).includes('xyz789'),'fbclid value is never sent');
+ const mixedQuery=run({url:'https://hayyze.pages.dev/study-planner?utm_source=instagram&task=private'});
+ assert.equal(mixedQuery.events().length,0,'A non-utm query parameter still suppresses analytics');
+ assert.equal(mixedQuery.storageData.size,0,'Suppressed pages store no attribution');
+ for(const options of [{dnt:'1'},{gpc:true}]){
+  const blocked=run({url:'https://hayyze.pages.dev/study-planner?utm_source=instagram&utm_medium=organic&utm_campaign=reel03',...options});
+  assert.equal(blocked.events().length,0,'DNT/GPC suppress attributed page_view');
+  assert.equal(blocked.storageData.size,0,'DNT/GPC store no attribution');
+ }
+ const shareLanding=run({url:'https://hayyze.pages.dev/study-planner?utm_source=share&utm_medium=share&utm_campaign=study_plan_card'});
+ assert.equal(shareLanding.events()[0].source,'share','Plan-card share links are attributable');
+
+ console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies, session-only first-touch campaign attribution, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
 })()

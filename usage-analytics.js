@@ -7,14 +7,52 @@ const normalizePath=path=>(path.replace(/\/$/,'')||'/').replace(/\.html$/,'')||'
 const page=normalizePath(location.pathname);
 const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html','/blog-2.html','/blog-3.html','/blog-4.html','/blog-5.html','/blog-6.html','/blog-7.html','/blog-8.html','/blog-9.html','/blog-10.html','/blog-11.html','/blog-12.html','/blog-13.html','/blog-14.html','/blog-15.html','/blog-16.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
-const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
+const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','study_plan_create','study_plan_share','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
+// Campaign attribution: only allowlisted utm_source/utm_medium/utm_campaign values are
+// ever read or sent. Known platform click IDs (fbclid, igsh, ...) and utm_content/utm_term
+// are ignored entirely: never read, never sent, and they do not suppress analytics. Any
+// other query parameter still suppresses analytics (except the pre-existing /subject
+// behavior). Invalid utm values are dropped, never stored raw.
+const sources=new Set(['instagram','youtube','tiktok','x','reddit','google','whatsapp','share','direct']);
+const mediums=new Set(['organic','social','profile','bio','share','search','referral']);
+const campaignPattern=/^(?:(?:reel|story|post|shorts)\d{2}|study_plan_card|profile)$/;
+const attributionKey='hayyiz_attribution_v1';
+function cleanAttribution(value){
+ if(!value||typeof value!=='object')return null;
+ const source=String(value.source||'').toLowerCase();
+ if(!sources.has(source))return null;
+ const medium=String(value.medium||'').toLowerCase();
+ const campaign=String(value.campaign||'').toLowerCase();
+ const result={source};
+ if(mediums.has(medium))result.medium=medium;
+ if(campaignPattern.test(campaign))result.campaign=campaign;
+ return result;
+}
+const allowedParams=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','igsh','igshid','gclid','ttclid']);
+function queryAllowed(url){
+ if(url.hash||url.username||url.password)return false;
+ if(page==='/subject')return true;
+ for(const key of url.searchParams.keys())if(!allowedParams.has(key))return false;
+ return true;
+}
+function storedAttribution(){
+ try{return cleanAttribution(JSON.parse(sessionStorage.getItem(attributionKey)||'null'))}catch(_){return null}
+}
 const currentUrl=new URL(location.href);
-if(!pages.has(page)||(currentUrl.search&&page!=='/subject')||currentUrl.hash||currentUrl.username||currentUrl.password||privacySignal())return;
+if(!pages.has(page)||!queryAllowed(currentUrl)||privacySignal())return;
+// First-touch within this tab session only (sessionStorage only, no cookie or visitor ID):
+// a stored attribution wins over later utm tags so in-site navigation keeps the source.
+let attribution=storedAttribution();
+if(!attribution){
+ attribution=cleanAttribution({source:currentUrl.searchParams.get('utm_source'),medium:currentUrl.searchParams.get('utm_medium'),campaign:currentUrl.searchParams.get('utm_campaign')});
+ if(attribution){try{sessionStorage.setItem(attributionKey,JSON.stringify(attribution))}catch(_){}}
+}
 function send(event,seconds){
  const activeUrl=new URL(location.href);
- if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||(activeUrl.search&&page!=='/subject')||activeUrl.hash||activeUrl.username||activeUrl.password)return;
+ if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||!queryAllowed(activeUrl))return;
  const data={page,event};
+ if(attribution){data.source=attribution.source;if(attribution.medium)data.medium=attribution.medium;if(attribution.campaign)data.campaign=attribution.campaign}
  if(event==='page_time')data.duration_seconds=seconds;
  const body=JSON.stringify(data);
  fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{});
@@ -58,4 +96,6 @@ addEventListener('hayyiz:note-saved',()=>send('note_save'));
 addEventListener('hayyiz:habit-created',()=>send('habit_create'));
 addEventListener('hayyiz:focus-completed',()=>send('pomodoro_complete'));
 addEventListener('hayyiz:gpa-calculated',()=>send('gpa_calculate'));
+addEventListener('hayyiz:study-plan-created',()=>send('study_plan_create'));
+addEventListener('hayyiz:study-plan-shared',()=>send('study_plan_share'));
 })();

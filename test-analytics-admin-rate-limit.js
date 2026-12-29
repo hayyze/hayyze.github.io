@@ -34,6 +34,7 @@ const assert = require('node:assert/strict');
             throw new Error('Unexpected first() query: ' + sql);
           },
           async all() {
+            if (sql.includes('FROM usage_source_daily')) return { results: [{ source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/study-planner', event: 'page_view', event_count: 3, duration_seconds: 0 }] };
             if (sql.includes('FROM usage_daily')) return { results: [] };
             throw new Error('Unexpected all() query: ' + sql);
           },
@@ -72,6 +73,8 @@ const assert = require('node:assert/strict');
   assert.equal(valid.headers.get('Cache-Control'), 'no-store, private, max-age=0');
   assert.equal(valid.headers.get('Access-Control-Allow-Origin'), 'https://hayyze.pages.dev');
   assert.equal(db.buckets.size, 0, 'Valid administrator requests bypass all abuse counters');
+  const validBody = await valid.json();
+  assert.equal(validBody.source_rows[0].campaign, 'reel03', 'Report includes campaign source aggregates');
 
   const badDb = database();
   for (let i = 0; i < 8; i++) {

@@ -19,11 +19,14 @@ for(const file of ['assistant.html','subject.html','workspaces.html']){
 }
 const sw=fs.readFileSync('sw.js','utf8');
 assert.doesNotMatch(sw,/['"]\.\/analytics\.js['"]/i,'The service worker no longer precaches the removed script');
-assert.match(sw,/heez-v1\.11\.28/,'The service-worker cache version is advanced');
+assert.match(sw,/heez-v1\.11\.29/,'The service-worker cache version is advanced');
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.doesNotMatch(privacy,/Google Analytics|hayyiz-analytics-consent-v1|hayyiz-analytics-preferences/);
 assert.match(privacy,/server_view/);
 assert.match(privacy,/page_time/);
+assert.match(privacy,/utm_source/,'Privacy page discloses campaign-tag attribution');
+assert.match(privacy,/sessionStorage/,'Privacy page discloses session-only attribution storage');
+assert.match(sw,/'\.\/study-plan-share-image\.js'/,'Service worker precaches the plan share card module');
 const index=fs.readFileSync('index.html','utf8');
 assert.match(index,/name="google-site-verification"/,'Search Console meta verification remains present');
 assert.match(fs.readFileSync('google0a782fcea85d8e7e.html','utf8'),/google-site-verification:/,'Search Console HTML verification file remains present');

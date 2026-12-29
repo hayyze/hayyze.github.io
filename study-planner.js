@@ -598,6 +598,7 @@
         importJson: document.getElementById('sp2-import-json'),
         importFile: document.getElementById('sp2-import-file'),
         exportCalendar: document.getElementById('sp2-export-calendar'),
+        sharePlan: document.getElementById('sp2-share-plan'),
         print: document.getElementById('sp2-print'),
         missToday: document.getElementById('sp2-miss-today'),
         recalculate: document.getElementById('sp2-recalculate')
@@ -837,6 +838,9 @@
         if (nodes.error) nodes.error.hidden = true;
         renderPlan();
         persist();
+        // Analytics counts only the first plan; recalculation/re-creation with a
+        // saved plan present is not a new study_plan_create.
+        if (!previous) global.dispatchEvent(new Event('hayyiz:study-plan-created'));
         return true;
     }
 
@@ -1070,6 +1074,76 @@
             : 'أُعيد توزيع الجلسات الفائتة، مع زيادة لا تتجاوز 30 دقيقة على السعة اليومية وبحد أقصى مادتين في اليوم.', result.remainingMinutes > 0);
         persist();
         renderPlan();
+    }
+
+    function sharePlanCard() {
+        if (!state.plan) {
+            showStatus('أنشئ الخطة أولًا قبل مشاركتها.', true);
+            return;
+        }
+        if (typeof global.hayyizGenerateStudyPlanShareImage !== 'function') {
+            showStatus('تعذّر تحميل بطاقة المشاركة. أعد تحميل الصفحة، ثم حاول مرة أخرى.', true);
+            return;
+        }
+        var today = localDateString(new Date());
+        var subjects = (state.plan.subjects || []).slice().sort(function (a, b) {
+            return String(a.examDate || '').localeCompare(String(b.examDate || ''));
+        });
+        var nearestExamDays = null;
+        subjects.forEach(function (subject) {
+            var days = daysBetween(today, subject.examDate);
+            if (days !== null && days >= 0 && (nearestExamDays === null || days < nearestExamDays)) nearestExamDays = days;
+        });
+        var shareText = 'هذي خطتي قبل الاختبار من حيز — سوِّ خطتك مجانًا: ' +
+            'https://hayyze.pages.dev/study-planner?utm_source=share&utm_medium=share&utm_campaign=study_plan_card';
+        if (nodes.sharePlan) nodes.sharePlan.disabled = true;
+        function finish(message) {
+            if (nodes.sharePlan) nodes.sharePlan.disabled = false;
+            global.dispatchEvent(new Event('hayyiz:study-plan-shared'));
+            showStatus(message, false);
+        }
+        function downloadCard(blob) {
+            var url = URL.createObjectURL(blob);
+            var link = element('a');
+            link.href = url;
+            link.download = 'hayyiz-study-plan.png';
+            link.hidden = true;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            global.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            if (global.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareText).catch(function () {});
+            }
+            finish('نُزّلت بطاقة الخطة، ونُسخ رابط المشاركة إن أمكن.');
+        }
+        global.hayyizGenerateStudyPlanShareImage({
+            planDays: state.plan.days.length,
+            totalMinutes: state.plan.totalPlannedMinutes,
+            nearestExamDays: nearestExamDays,
+            subjects: subjects.map(function (subject) {
+                return { name: subject.name, plannedMinutes: subject.plannedMinutes };
+            })
+        }).then(function (blob) {
+            var file = null;
+            try { file = new File([blob], 'hayyiz-study-plan.png', { type: 'image/png' }); } catch (error) { file = null; }
+            if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                return navigator.share({ title: 'خطتي قبل الاختبار — حيز', text: shareText, files: [file] })
+                    .then(function () { finish('تمت مشاركة بطاقة الخطة.'); })
+                    .catch(function (error) {
+                        if (error && error.name === 'AbortError') {
+                            if (nodes.sharePlan) nodes.sharePlan.disabled = false;
+                            return;
+                        }
+                        downloadCard(blob);
+                    });
+            }
+            downloadCard(blob);
+            return null;
+        }).catch(function () {
+            if (nodes.sharePlan) nodes.sharePlan.disabled = false;
+            showStatus('تعذّر إنشاء بطاقة الخطة في هذا المتصفح. جرّب استخدام متصفح آخر.', true);
+        });
     }
 
     function downloadJSON() {
@@ -1307,6 +1381,7 @@
             nodes.importFile.value = '';
         });
         nodes.exportCalendar.addEventListener('click', exportCalendar);
+        if (nodes.sharePlan) nodes.sharePlan.addEventListener('click', sharePlanCard);
         nodes.print.addEventListener('click', function () { global.print(); });
     }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.28';
+const CACHE_NAME = 'heez-v1.11.29';
 
 const ASSETS = [
   './',
@@ -48,6 +48,7 @@ const ASSETS = [
   './study-planner.html',
   './study-planner.css',
   './study-planner.js',
+  './study-plan-share-image.js',
   './workspaces.html',
   './spaces.js',
   './spaces-realtime-runtime.js',

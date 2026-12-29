@@ -5,9 +5,9 @@ const fs=require('node:fs');
  const {onRequestPost,recordUsageEvent}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
  function database(seed={}){
   const counters=new Map([[1,seed.dayCount||0],[2,seed.minuteCount||0]]);
-  const usage=new Map();let usageWrites=0,fail=false;
-  const db={counters,usage,get usageWrites(){return usageWrites},set fail(value){fail=value},
-   prepare(sql){let args=[];const statement={args,bind(...values){args=values;this.args=values;return this},async all(){
+  const usage=new Map();const sourceUsage=new Map();let usageWrites=0,fail=false;
+  const db={counters,usage,sourceUsage,get usageWrites(){return usageWrites},set fail(value){fail=value},
+   prepare(sql){let args=[];const statement={sql,args,bind(...values){args=values;this.args=values;return this},async all(){
     if(fail)throw new Error('D1 unavailable');
     if(!sql.includes('analytics_ingest_rate_limits'))throw new Error('Unexpected query '+sql);
     const [bucket,windowStart,limit]=args,current=counters.get(bucket)||0;
@@ -17,10 +17,19 @@ const fs=require('node:fs');
    }};return statement},
    async batch(statements){
     if(fail)throw new Error('D1 unavailable');
-    const key=statements[0].args[1]+'|'+statements[0].args[2];
-    usageWrites++;
-    const existed=usage.has(key);usage.set(key,(usage.get(key)||0)+1);
-    return[{results:[],meta:{rows_written:existed?1:3}},{results:[],meta:{rows_written:0}}];
+    return statements.map(statement=>{
+     if(statement.sql.includes('INSERT INTO usage_source_daily')){
+      const key=statement.args.slice(1,7).join('|');usageWrites++;
+      const existed=sourceUsage.has(key);sourceUsage.set(key,(sourceUsage.get(key)||0)+1);
+      return{results:[],meta:{rows_written:existed?1:3}};
+     }
+     if(statement.sql.includes('INSERT INTO usage_daily')){
+      const key=statement.args[1]+'|'+statement.args[2];usageWrites++;
+      const existed=usage.has(key);usage.set(key,(usage.get(key)||0)+1);
+      return{results:[],meta:{rows_written:existed?1:3}};
+     }
+     return{results:[],meta:{rows_written:0}};
+    });
    }
   };return db;
  }
@@ -66,5 +75,25 @@ const fs=require('node:fs');
  assert.equal(write.status,202);
  assert.equal(write.rowsWritten,write.counterRowsWritten+write.usageRowsWritten);
  assert.equal(write.usageRowsWritten,write.usageUpsertRowsWritten+write.cleanupRowsWritten);
- console.log('Analytics collector tests passed: origin, 2 KB, allowlists, 1–60 seconds, global limits, 429 no-aggregate-write and fail-closed.');
+ assert.equal(write.sourceRowsWritten,0,'Unattributed events do not write the source table');
+ const attributedDb=database();
+ const attributed=await onRequestPost({request:request({page:'/study-planner',event:'study_plan_create',source:'instagram',medium:'organic',campaign:'reel03'}),env:{USAGE_ANALYTICS:attributedDb}});
+ assert.equal(attributed.status,202,'Allowlisted campaign attribution is accepted');
+ assert.equal([...attributedDb.sourceUsage.values()][0],1,'Attributed event writes one source aggregate');
+ assert.match([...attributedDb.sourceUsage.keys()][0],/instagram\|organic\|reel03\|\/study-planner\|study_plan_create/);
+ const shared=await onRequestPost({request:request({page:'/study-planner',event:'study_plan_share',source:'share',medium:'share',campaign:'study_plan_card'}),env:{USAGE_ANALYTICS:database()}});
+ assert.equal(shared.status,202,'Plan-card share event is accepted');
+ const profileDb=database();
+ const profile=await onRequestPost({request:request({page:'/study-planner',event:'page_view',source:'instagram',medium:'profile',campaign:'profile'}),env:{USAGE_ANALYTICS:profileDb}});
+ assert.equal(profile.status,202,'Live bio/profile campaign name is accepted');
+ const pageTimeDb=database();
+ const attributedPageTime=await onRequestPost({request:request({page:'/study-planner',event:'page_time',duration_seconds:60,source:'instagram',medium:'organic',campaign:'reel03'}),env:{USAGE_ANALYTICS:pageTimeDb}});
+ assert.equal(attributedPageTime.status,202,'Attributed page_time is accepted');
+ assert.equal(pageTimeDb.sourceUsage.size,0,'Attributed page_time is not stored in the source table');
+ assert.equal([...pageTimeDb.usage.values()][0],1,'Attributed page_time still counts in usage_daily');
+ for(const bad of [{source:'evil'},{source:'instagram',medium:'carrier-pigeon'},{source:'instagram',campaign:'Bad Campaign!'},{source:'instagram',campaign:'ok_campaign-1'},{source:'instagram',campaign:'x'.repeat(41)},{medium:'organic'},{campaign:'reel03'},{source:123}]){
+  const rejected=await onRequestPost({request:request({page:'/study-planner',event:'page_view',...bad}),env:{USAGE_ANALYTICS:database()}});
+  assert.equal(rejected.status,400,'Malformed attribution is rejected: '+JSON.stringify(bad));
+ }
+ console.log('Analytics collector tests passed: origin, 2 KB, allowlists, 1–60 seconds, global limits, campaign attribution allowlists/source writes, 429 no-aggregate-write and fail-closed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
