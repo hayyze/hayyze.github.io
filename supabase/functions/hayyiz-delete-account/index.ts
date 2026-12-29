@@ -142,6 +142,26 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Clean account-linked operational data before deleting the Auth user.
+    // If cleanup cannot be confirmed, keep the account intact so deletion can be retried.
+    let cleanupErrorCode = "";
+    try {
+      const { error: operationalCleanupError } = await admin.rpc(
+        "cleanup_deleted_user_operational_data",
+        { p_user_id: userId },
+      );
+      if (operationalCleanupError) cleanupErrorCode = operationalCleanupError.code || "cleanup_error";
+    } catch (_) {
+      cleanupErrorCode = "cleanup_unavailable";
+    }
+    if (cleanupErrorCode) {
+      console.error("Account operational-data cleanup failed:", cleanupErrorCode);
+      return json({
+        error: "تعذر تنظيف بيانات الحساب التشغيلية الآن. لم يُحذف الحساب؛ حاول مجددًا أو تواصل مع الدعم.",
+        code: "ACCOUNT_CLEANUP_FAILED",
+      }, 500, origin);
+    }
+
     // The auth.users foreign-key cascades remove the profile, cloud-sync rows,
     // account-owned workspaces/tasks, sessions, and account-linked push subscriptions.
     // Revoke refresh-token sessions across devices before deleting the user.
@@ -160,14 +180,6 @@ Deno.serve(async (req: Request) => {
       }, 500, origin);
     }
 
-    // The helper only deletes rows keyed by this UUID and does not depend on auth.users.
-    // Cleanup is best-effort because the account has already been permanently deleted.
-    try {
-      const { error: cleanupError } = await admin.rpc("cleanup_deleted_user_operational_data", { p_user_id: userId });
-      if (cleanupError) console.error(cleanupError.code || cleanupError.message || "cleanup_error");
-    } catch (cleanupError) {
-      console.error(cleanupError instanceof Error ? cleanupError.message : "cleanup_error");
-    }
     return json({ ok: true }, 200, origin);
   } catch (error) {
     console.error("Account deletion request failed:", error instanceof Error ? error.message : "unknown_error");
