@@ -19,7 +19,7 @@ assert.match(pomodoro, /headers\.Authorization = 'Bearer ' \+ token/, 'Client se
 assert.match(pomodoro, /async function handlePushUnauthorized\(error\)[\s\S]*?error\?\.status !== 401[\s\S]*?await disableBackgroundPush\(\)[\s\S]*?setNotificationStatus\('أعد تفعيل الإشعارات', true\)/, 'A 401 after logout disables push and asks the user to re-enable notifications');
 assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthorized\(error\)\) return;[\s\S]*?تعذر جدولة إشعار الخلفية/, 'A 401 from queued schedule mutation is handled');
 assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthorized\(error\)\) return;[\s\S]*?فشل تفعيل Web Push/, 'A 401 from subscribe or test is handled');
-assert.match(deletionCleanup, /'assistant:user:' \\|\\| p_user_id::TEXT/, 'Account deletion removes the assistant short-window quota key');
-assert.match(deletionCleanup, /'assistant:user-day:' \\|\\| p_user_id::TEXT/, 'Account deletion removes the assistant daily quota key');
+assert.ok(deletionCleanup.includes("'assistant:user:' || p_user_id::TEXT"), 'Account deletion removes the assistant short-window quota key');
+assert.ok(deletionCleanup.includes("'assistant:user-day:' || p_user_id::TEXT"), 'Account deletion removes the assistant daily quota key');
 assert.ok(deletionCleanup.includes('GRANT EXECUTE ON FUNCTION public.cleanup_deleted_user_operational_data(UUID)') && deletionCleanup.includes('TO service_role;'), 'Operational cleanup remains service-role only');
 console.log('PASS security hardening regression checks');
