@@ -1,0 +1,77 @@
+-- Verify account deletion removes every account-scoped operational quota key.
+-- Synthetic records are inserted and removed in a rollback-only transaction.
+DO $$
+BEGIN
+    IF to_regclass('private.ai_request_events') IS NULL
+       OR to_regclass('private.rate_limits') IS NULL THEN
+        RAISE EXCEPTION 'Operational cleanup tables are missing';
+    END IF;
+    IF NOT has_function_privilege(
+        'service_role', 'public.cleanup_deleted_user_operational_data(uuid)', 'EXECUTE'
+    ) THEN
+        RAISE EXCEPTION 'Only the trusted service role should invoke account cleanup';
+    END IF;
+    IF has_function_privilege(
+        'anon', 'public.cleanup_deleted_user_operational_data(uuid)', 'EXECUTE'
+    ) OR has_function_privilege(
+        'authenticated', 'public.cleanup_deleted_user_operational_data(uuid)', 'EXECUTE'
+    ) THEN
+        RAISE EXCEPTION 'Browser roles must not invoke account operational cleanup';
+    END IF;
+END;
+$$;
+
+BEGIN;
+SELECT set_config('hayyiz_test.cleanup_user', gen_random_uuid()::text, true);
+SELECT set_config('hayyiz_test.other_user', gen_random_uuid()::text, true);
+
+INSERT INTO private.ai_request_events (user_id)
+VALUES
+    (current_setting('hayyiz_test.cleanup_user')::uuid),
+    (current_setting('hayyiz_test.other_user')::uuid);
+
+INSERT INTO private.rate_limits (key, attempts, window_start, expires_at)
+VALUES
+    ('assistant:user:' || current_setting('hayyiz_test.cleanup_user'), 1, now(), now() + interval '1 day'),
+    ('assistant:user-day:' || current_setting('hayyiz_test.cleanup_user'), 1, now(), now() + interval '1 day'),
+    ('rpc:sync_item_write:' || current_setting('hayyiz_test.cleanup_user'), 1, now(), now() + interval '1 day'),
+    ('assistant:global:cleanup-test', 1, now(), now() + interval '1 day'),
+    ('assistant:user:' || current_setting('hayyiz_test.other_user'), 1, now(), now() + interval '1 day');
+
+SET LOCAL ROLE service_role;
+SELECT public.cleanup_deleted_user_operational_data(current_setting('hayyiz_test.cleanup_user')::uuid);
+RESET ROLE;
+
+DO $$
+DECLARE
+    v_user_id UUID := current_setting('hayyiz_test.cleanup_user')::uuid;
+    v_other_id UUID := current_setting('hayyiz_test.other_user')::uuid;
+BEGIN
+    IF EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_user_id) THEN
+        RAISE EXCEPTION 'Deleted-account AI request events were retained';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_other_id) THEN
+        RAISE EXCEPTION 'Cleanup removed another account''s AI request events';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM private.rate_limits
+        WHERE key IN (
+            'assistant:user:' || v_user_id::text,
+            'assistant:user-day:' || v_user_id::text,
+            'rpc:sync_item_write:' || v_user_id::text
+        )
+    ) THEN
+        RAISE EXCEPTION 'Deleted-account quota or RPC rate-limit keys were retained';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM private.rate_limits WHERE key = 'assistant:global:cleanup-test')
+       OR NOT EXISTS (
+           SELECT 1 FROM private.rate_limits
+           WHERE key = 'assistant:user:' || v_other_id::text
+       ) THEN
+        RAISE EXCEPTION 'Cleanup removed global or unrelated account rate-limit keys';
+    END IF;
+END;
+$$;
+ROLLBACK;
+
+SELECT 'Account operational cleanup migration checks passed.' AS result;
