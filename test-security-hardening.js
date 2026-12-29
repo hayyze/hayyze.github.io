@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const todo = fs.readFileSync('./todo.js', 'utf8');
+const push = fs.readFileSync('./supabase/functions/hayyiz-web-push/index.ts', 'utf8');
+const pomodoro = fs.readFileSync('./pomodoro.js', 'utf8');
+assert.match(todo, /escapeHtml\\(linkedEv\\.date\\)/, 'Linked calendar date is escaped');
+assert.match(push, /authorizeLinkedSubscription\\(req, deviceHash\\)/, 'Linked push actions authorize account ownership');
+assert.match(push, /authData\\.user\\.id !== existing\\.user_id/, 'JWT must match the subscription owner');
+assert.match(push, /if \\(action === "subscribe"\\)[\\s\\S]*?authorizeLinkedSubscription/, 'Subscribe checks ownership');
+assert.match(push, /if \\(action === "schedule"\\)[\\s\\S]*?authorizeLinkedSubscription/, 'Schedule checks ownership');
+assert.match(push, /if \\(action === "test"\\)[\\s\\S]*?authorizeLinkedSubscription/, 'Test checks ownership');
+assert.match(push, /equalSecretFixedTime/, 'Dispatch token comparison uses fixed-length SHA-256 digests');
+assert.match(pomodoro, /headers\\.Authorization = 'Bearer ' \\+ token/, 'Client sends JWT for signed-in push actions');
+console.log('PASS security hardening regression checks');
