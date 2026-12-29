@@ -27,14 +27,6 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403, null);
-    // The helper only deletes rows keyed by this UUID and does not depend on auth.users.
-    // Cleanup is best-effort because the account has already been permanently deleted.
-    try {
-      const { error: cleanupError } = await admin.rpc("cleanup_deleted_user_operational_data", { p_user_id: userId });
-      if (cleanupError) console.error(cleanupError.code || cleanupError.message || "cleanup_error");
-    } catch (cleanupError) {
-      console.error(cleanupError instanceof Error ? cleanupError.message : "cleanup_error");
-    }
     return json({ ok: true }, 200, origin);
   }
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, null);
@@ -168,6 +160,14 @@ Deno.serve(async (req: Request) => {
       }, 500, origin);
     }
 
+    // The helper only deletes rows keyed by this UUID and does not depend on auth.users.
+    // Cleanup is best-effort because the account has already been permanently deleted.
+    try {
+      const { error: cleanupError } = await admin.rpc("cleanup_deleted_user_operational_data", { p_user_id: userId });
+      if (cleanupError) console.error(cleanupError.code || cleanupError.message || "cleanup_error");
+    } catch (cleanupError) {
+      console.error(cleanupError instanceof Error ? cleanupError.message : "cleanup_error");
+    }
     return json({ ok: true }, 200, origin);
   } catch (error) {
     console.error("Account deletion request failed:", error instanceof Error ? error.message : "unknown_error");
