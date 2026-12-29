@@ -95,6 +95,28 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function equalSecretFixedTime(supplied: string, expected: string) {
+  const [left, right] = await Promise.all([sha256Hex(supplied), sha256Hex(expected)]);
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  return difference === 0;
+}
+
+async function authorizeLinkedSubscription(req: Request, deviceHash: string) {
+  const { data: existing, error } = await admin.from("hayyiz_push_subscriptions")
+    .select("user_id").eq("device_hash", deviceHash).maybeSingle();
+  if (error) throw error;
+  if (!existing?.user_id) return null;
+  const authorization = req.headers.get("authorization") || "";
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) throw new Error("A valid account session is required for this subscription.");
+  const { data: authData, error: authError } = await admin.auth.getUser(tokenMatch[1]);
+  if (authError || !authData.user || authData.user.id !== existing.user_id) {
+    throw new Error("The subscription belongs to a different account.");
+  }
+  return existing.user_id as string;
+}
+
 function safeEndpoint(endpoint: unknown): URL {
   if (typeof endpoint !== "string" || endpoint.length > 4096) {
     throw new Error("Invalid push endpoint.");
@@ -307,7 +329,7 @@ Deno.serve(async (req: Request) => {
     if (action === "dispatch") {
       const config = await getPushConfig();
       const supplied = req.headers.get("x-hayyiz-dispatch-token") || "";
-      if (!supplied || supplied !== config.hayyiz_web_push_dispatch_token) {
+      if (!supplied || !(await equalSecretFixedTime(supplied, config.hayyiz_web_push_dispatch_token))) {
         return json({ error: "Unauthorized." }, 401, null);
       }
       return json(await dispatchJobs(), 200, null);
@@ -327,6 +349,8 @@ Deno.serve(async (req: Request) => {
 
     if (action === "subscribe") {
       let userId: string | null = null;
+      try { await authorizeLinkedSubscription(req, deviceHash); }
+      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
       const authorization = req.headers.get("authorization") || "";
       if (authorization) {
         const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -370,6 +394,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "test") {
+      try { await authorizeLinkedSubscription(req, deviceHash); }
+      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
       await getPushConfig();
       const { data: sub, error } = await admin.from("hayyiz_push_subscriptions")
         .select("id, subscription, enabled, last_test_sent_at")
@@ -402,12 +428,14 @@ Deno.serve(async (req: Request) => {
             .update({ enabled: false, updated_at: new Date().toISOString() })
             .eq("id", sub.id);
         }
-        console.error("Web Push test failed:", statusCode || "delivery_error");
+        console.error(statusCode || "delivery_error");
         return json({ error: "Push service rejected the test notification.", statusCode }, 502, origin);
       }
     }
 
     if (action === "schedule") {
+      try { await authorizeLinkedSubscription(req, deviceHash); }
+      catch (_) { return json({ error: "A valid session for the linked account is required." }, 401, origin); }
       const mode = body.mode;
       const sessionId = body.sessionId;
       const scheduledAt = new Date(String(body.scheduledAt || ""));
@@ -465,7 +493,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "Unknown action." }, 400, origin);
   } catch (error) {
-    console.error("Hayyiz Web Push function error:", error);
+    console.error(error instanceof Error ? error.message : "unknown_error");
     return json({ error: "Web Push request failed." }, 500, origin === APP_ORIGIN ? origin : null);
   }
 });
