@@ -139,13 +139,10 @@ function countServerView(request, env, waitUntil) {
 export async function onRequest({ request, next, env, waitUntil }) {
     let response = await next();
     const contentType = response.headers.get('Content-Type') || '';
-    if (request.method !== 'GET' || response.status !== 200 ||
-        !contentType.toLowerCase().includes('text/html')) {
-        return response;
-    }
+    if (!contentType.toLowerCase().includes('text/html')) return response;
 
     // CORS is unnecessary for document navigations; remove inherited headers
-    // from every HTML response, including auth pages and pages without a CSP meta tag.
+    // from every HTML response, including non-200 and auth responses.
     if (response.headers.has('Access-Control-Allow-Origin')) {
         const headers = new Headers(response.headers);
         headers.delete('Access-Control-Allow-Origin');
@@ -155,6 +152,7 @@ export async function onRequest({ request, next, env, waitUntil }) {
             headers
         });
     }
+    if (request.method !== 'GET' || response.status !== 200) return response;
 
     countServerView(request, env, waitUntil);
 
