@@ -67,9 +67,7 @@ function applySiteSecurityHeaders(headers, hostname) {
     headers.set('X-Frame-Options', 'DENY');
     headers.set('Strict-Transport-Security', 'max-age=31536000');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (!headers.has('Access-Control-Allow-Origin')) {
-        headers.set('Access-Control-Allow-Origin', '*');
-    }
+    headers.delete('Access-Control-Allow-Origin');
     if (hostname !== 'hayyze.pages.dev') {
         headers.set('X-Robots-Tag', 'noindex');
     }
