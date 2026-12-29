@@ -1,4 +1,17 @@
 -- Remove all account-scoped quota keys when an account is permanently deleted.
+-- Keep the private AI request ledger represented in the repository schema.
+-- It is internal-only and is not exposed to anon/authenticated API roles.
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE TABLE IF NOT EXISTS private.ai_request_events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID NOT NULL,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE private.ai_request_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE private.ai_request_events FROM PUBLIC, anon, authenticated;
+CREATE INDEX IF NOT EXISTS ai_request_events_user_time_idx
+    ON private.ai_request_events (user_id, requested_at DESC);
+
 -- The previous cleanup covered RPC counters but omitted assistant quota keys.
 CREATE OR REPLACE FUNCTION public.cleanup_deleted_user_operational_data(p_user_id UUID)
 RETURNS VOID
