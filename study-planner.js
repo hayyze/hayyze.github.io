@@ -574,6 +574,8 @@
         selectedDate: initial && typeof initial.selectedDate === 'string' ? initial.selectedDate : ''
     };
     if (state.subjects.length === 0) state.subjects = [newSubject()];
+    // Older empty configurations may have persisted seven zero-hour days; use the suggested starting point.
+    if (!state.availability.some(function (hours) { return hours > 0; })) state.availability = [3, 3, 3, 3, 3, 4, 4];
     var nodes = {
         week: document.getElementById('sp2-week-hours'),
         subjects: document.getElementById('sp-subjects-list'),
