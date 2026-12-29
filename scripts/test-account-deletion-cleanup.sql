@@ -6,6 +6,15 @@ BEGIN
        OR to_regclass('private.rate_limits') IS NULL THEN
         RAISE EXCEPTION 'Operational cleanup tables are missing';
     END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('private.ai_request_events')) THEN
+        RAISE EXCEPTION 'The private AI request ledger must have RLS enabled';
+    END IF;
+    IF has_table_privilege('anon', 'private.ai_request_events', 'SELECT')
+       OR has_table_privilege('authenticated', 'private.ai_request_events', 'SELECT')
+       OR has_table_privilege('anon', 'private.ai_request_events', 'INSERT')
+       OR has_table_privilege('authenticated', 'private.ai_request_events', 'INSERT') THEN
+        RAISE EXCEPTION 'Browser roles must not access the private AI request ledger directly';
+    END IF;
     IF NOT has_function_privilege(
         'service_role', 'public.cleanup_deleted_user_operational_data(uuid)', 'EXECUTE'
     ) THEN
