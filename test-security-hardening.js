@@ -15,4 +15,7 @@ assert.doesNotMatch(assistantUi, /fallbackReason|geminiFallbackReason/, 'Assista
 assert.ok(push.includes('unsubscribe'), 'Unsubscribe remains supported');
 assert.ok(push.includes('cancel'), 'Cancel remains supported');
 assert.match(pomodoro, /headers\.Authorization = 'Bearer ' \+ token/, 'Client sends JWT for signed-in push actions');
+assert.match(pomodoro, /async function handlePushUnauthorized\(error\)[\s\S]*?error\?\.status !== 401[\s\S]*?await disableBackgroundPush\(\)[\s\S]*?setNotificationStatus\('أعد تفعيل الإشعارات', true\)/, 'A 401 after logout disables push and asks the user to re-enable notifications');
+assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthorized\(error\)\) return;[\s\S]*?تعذر جدولة إشعار الخلفية/, 'A 401 from queued schedule mutation is handled');
+assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthorized\(error\)\) return;[\s\S]*?فشل تفعيل Web Push/, 'A 401 from subscribe or test is handled');
 console.log('PASS security hardening regression checks');
