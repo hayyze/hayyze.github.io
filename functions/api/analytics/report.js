@@ -13,10 +13,12 @@ function json(data,status=200,extra={}) {
  return new Response(JSON.stringify(data),{status,headers});
 }
 
-function equal(a,b) {
- if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;
+async function equal(a,b) {
+ if(typeof a!=='string'||typeof b!=='string')return false;
+ const digest=async value=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));
+ const [left,right]=await Promise.all([digest(a),digest(b)]);
  let diff=0;
- for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
+ for(let i=0;i<left.length;i++)diff|=left[i]^right[i];
  return diff===0;
 }
 
@@ -72,7 +74,7 @@ export async function onRequestGet({request,env}) {
  }
 
  // A valid administrator credential bypasses abuse counters.
- const authenticated=!!match&&equal(supplied,expected);
+ const authenticated=!!match&&await equal(supplied,expected);
  if(!authenticated) {
   const clientIp=request.headers.get('CF-Connecting-IP');
   if(!clientIp||clientIp.length>64) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
