@@ -27,6 +27,14 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403, null);
+    // The helper only deletes rows keyed by this UUID and does not depend on auth.users.
+    // Cleanup is best-effort because the account has already been permanently deleted.
+    try {
+      const { error: cleanupError } = await admin.rpc("cleanup_deleted_user_operational_data", { p_user_id: userId });
+      if (cleanupError) console.error(cleanupError.code || cleanupError.message || "cleanup_error");
+    } catch (cleanupError) {
+      console.error(cleanupError instanceof Error ? cleanupError.message : "cleanup_error");
+    }
     return json({ ok: true }, 200, origin);
   }
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, null);
@@ -140,20 +148,6 @@ Deno.serve(async (req: Request) => {
           code: "WORKSPACE_TRANSFER_REQUIRED",
         }, 409, origin);
       }
-    }
-
-    // Remove account-specific AI quota events and RPC rate-limit counters that
-    // are intentionally stored outside auth.users foreign-key cascades.
-    const { error: operationalCleanupError } = await admin.rpc(
-      "cleanup_deleted_user_operational_data",
-      { p_user_id: userId },
-    );
-    if (operationalCleanupError) {
-      console.error("Account operational-data cleanup failed:", operationalCleanupError.code || "cleanup_error");
-      return json({
-        error: "تعذر إكمال تنظيف بيانات الحساب الآن. لم يُحذف الحساب؛ حاول لاحقًا أو تواصل مع الدعم.",
-        code: "ACCOUNT_CLEANUP_FAILED",
-      }, 500, origin);
     }
 
     // The auth.users foreign-key cascades remove the profile, cloud-sync rows,
