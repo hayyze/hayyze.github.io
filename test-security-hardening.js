@@ -22,4 +22,14 @@ assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthori
 assert.ok(deletionCleanup.includes("'assistant:user:' || p_user_id::TEXT"), 'Account deletion removes the assistant short-window quota key');
 assert.ok(deletionCleanup.includes("'assistant:user-day:' || p_user_id::TEXT"), 'Account deletion removes the assistant daily quota key');
 assert.ok(deletionCleanup.includes('GRANT EXECUTE ON FUNCTION public.cleanup_deleted_user_operational_data(UUID)') && deletionCleanup.includes('TO service_role;'), 'Operational cleanup remains service-role only');
+const deleteAccount = fs.readFileSync('./supabase/functions/hayyiz-delete-account/index.ts', 'utf8');
+const cleanupPosition = deleteAccount.indexOf('admin.rpc(\n        "cleanup_deleted_user_operational_data"');
+const deletePosition = deleteAccount.indexOf('admin.auth.admin.deleteUser');
+assert.ok(cleanupPosition >= 0 && deletePosition >= 0 && cleanupPosition < deletePosition,
+    'Account operational data is cleaned before deleting the Auth user');
+assert.match(deleteAccount, /if \(cleanupErrorCode\)[\s\S]*?ACCOUNT_CLEANUP_FAILED[\s\S]*?500, origin\)/,
+    'Cleanup failure stops account deletion and returns an explicit failure');
+assert.doesNotMatch(deleteAccount, /best-effort because the account has already been permanently deleted/,
+    'Account deletion does not silently succeed when operational cleanup fails');
+
 console.log('PASS security hardening regression checks');
