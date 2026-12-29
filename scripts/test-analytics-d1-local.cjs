@@ -37,7 +37,7 @@ function runWrangler(args){
   const first=await post('/__record',{data,now});
   assert.equal(first.status,202);
   assert.equal(first.rowsWritten,first.counterRowsWritten+first.usageRowsWritten);
-  assert.equal(first.usageRowsWritten,first.usageUpsertRowsWritten+first.cleanupRowsWritten);
+  assert.equal(first.usageRowsWritten,first.usageUpsertRowsWritten+first.sourceRowsWritten+first.cleanupRowsWritten);
   assert.equal(first.dayCounterRowsWritten,1,'Daily INTEGER PRIMARY KEY counter costs one D1 row write');
   assert.equal(first.minuteCounterRowsWritten,1,'Minute INTEGER PRIMARY KEY counter costs one D1 row write');
   assert.equal(first.cleanupClaimRowsWritten,1,'The once-daily cleanup claim costs one D1 row write');
@@ -50,6 +50,10 @@ function runWrangler(args){
   assert.equal(second.rowsWritten,3,'Repeated event writes two counters and one aggregate row');
   assert.equal(first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,2,'A new aggregate key adds its primary-key and day-index writes');
   assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per UTC day');
+  const attributed=await post('/__record',{data:{page:'/study-planner',event:'study_plan_create',source:'instagram',medium:'organic',campaign:'reel03'},now});
+  assert.equal(attributed.status,202,'Attributed event is accepted against local D1 with migration 0004');
+  assert(attributed.sourceRowsWritten>=1,'Attributed event writes the source aggregate table');
+  assert.equal(attributed.usageRowsWritten,attributed.usageUpsertRowsWritten+attributed.sourceRowsWritten+attributed.cleanupRowsWritten);
   const tooLong=await post('/__collect-limit-test',{seconds:61});
   assert.equal(tooLong.status,400,'Collector rejects page_time above 60 seconds');
   const maxDuration=await post('/__collect-limit-test',{seconds:60});

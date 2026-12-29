@@ -35,8 +35,8 @@ function element() {
     get textContent() { return this._textContent || ''; }
   };
 }
-async function renderPageRows(rows) {
-  const elements = Object.fromEntries(['token', 'status', 'report', 'views', 'time', 'actions', 'pages', 'events', 'days', 'load', 'logout'].map(id => [id, element()]));
+async function renderPageRows(rows, sourceRows) {
+  const elements = Object.fromEntries(['token', 'status', 'report', 'views', 'time', 'actions', 'pages', 'events', 'days', 'sources', 'load', 'logout'].map(id => [id, element()]));
   elements.token.value = 'test-token';
   const document = {
     getElementById(id) { return elements[id] || (elements[id] = element()); },
@@ -44,13 +44,14 @@ async function renderPageRows(rows) {
   };
   const context = {
     document, Intl, Map, Number, String, Math, Error,
-    fetch: async () => ({ ok: true, json: async () => ({ rows, totals: { page_views: rows.length, active_seconds: 120, actions: 0 } }) })
+    fetch: async () => ({ ok: true, json: async () => ({ rows, source_rows: sourceRows || [], totals: { page_views: rows.length, active_seconds: 120, actions: 0 } }) })
   };
   vm.runInNewContext(dashboard, context);
   assert.equal(typeof elements.load.listeners.click, 'function', 'dashboard load handler must be registered');
   await elements.load.listeners.click();
   const pageTable = elements.pages.children[0];
   assert.ok(pageTable, 'pages table must render');
+  renderPageRows.lastSources = elements.sources.children[0] ? elements.sources.children[0].children[1].children.map(row => row.children.map(cell => cell.textContent)) : [];
   return pageTable.children[1].children.map(row => row.children.map(cell => cell.textContent));
 }
 
@@ -88,5 +89,24 @@ async function renderPageRows(rows) {
   const homeRows = mergedRows.filter(row => row[0] === 'الرئيسية');
   assert.equal(homeRows.length, 1, '/ and /index.html must merge into one row');
   assert.equal(homeRows[0][1], '٧', 'home page views must be summed');
+  await renderPageRows(
+    [{ page: '/study-planner', event: 'page_view', event_count: 10, duration_seconds: 0, day: '2026-12-25' }],
+    [
+      { source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/study-planner', event: 'page_view', event_count: 10, duration_seconds: 0 },
+      { source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/todo', event: 'page_view', event_count: 10, duration_seconds: 0 },
+      { source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/study-planner', event: 'study_plan_create', event_count: 4, duration_seconds: 0 },
+      { source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/study-planner', event: 'study_plan_share', event_count: 1, duration_seconds: 0 },
+      { source: 'share', medium: 'share', campaign: 'study_plan_card', page: '/todo', event: 'page_view', event_count: 2, duration_seconds: 0 }
+    ]
+  );
+  const sourceRows = renderPageRows.lastSources;
+  assert.equal(sourceRows.length, 2, 'campaigns aggregate into one row per source/medium/campaign');
+  assert.equal(sourceRows[0][0], 'إنستغرام', 'source label is Arabic');
+  assert.equal(sourceRows[0][2], 'reel03');
+  assert.equal(sourceRows[0][3], '٢٠', 'views column sums all pages');
+  assert.equal(sourceRows[0][4], '٤', 'campaign plan creations are summed');
+  assert.equal(sourceRows[0][6], '٤٠٪', 'conversion denominator is study-planner views only (4/10, not 4/20)');
+  assert.equal(sourceRows[1][3], '٢', 'non-planner views still show in the views column');
+  assert.equal(sourceRows[1][6], '—', 'conversion is an em dash when planner views are zero');
   console.log('Analytics dashboard Arabic labels and normalized page aggregation PASSED');
 })().catch(error => { console.error(error); process.exitCode = 1; });
