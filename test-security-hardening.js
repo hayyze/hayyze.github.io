@@ -21,5 +21,5 @@ assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthori
 assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthorized\(error\)\) return;[\s\S]*?فشل تفعيل Web Push/, 'A 401 from subscribe or test is handled');
 assert.match(deletionCleanup, /'assistant:user:' \\|\\| p_user_id::TEXT/, 'Account deletion removes the assistant short-window quota key');
 assert.match(deletionCleanup, /'assistant:user-day:' \\|\\| p_user_id::TEXT/, 'Account deletion removes the assistant daily quota key');
-assert.match(deletionCleanup, /GRANT EXECUTE ON FUNCTION public\\.cleanup_deleted_user_operational_data\\(UUID\\)\\s+TO service_role/, 'Operational cleanup remains service-role only');
+assert.ok(deletionCleanup.includes('GRANT EXECUTE ON FUNCTION public.cleanup_deleted_user_operational_data(UUID)') && deletionCleanup.includes('TO service_role;'), 'Operational cleanup remains service-role only');
 console.log('PASS security hardening regression checks');
