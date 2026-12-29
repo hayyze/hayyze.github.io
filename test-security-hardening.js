@@ -22,6 +22,14 @@ assert.match(pomodoro, /catch \(error\) \{[\s\S]*?if \(await handlePushUnauthori
 assert.ok(deletionCleanup.includes("'assistant:user:' || p_user_id::TEXT"), 'Account deletion removes the assistant short-window quota key');
 assert.ok(deletionCleanup.includes("'assistant:user-day:' || p_user_id::TEXT"), 'Account deletion removes the assistant daily quota key');
 assert.ok(deletionCleanup.includes('GRANT EXECUTE ON FUNCTION public.cleanup_deleted_user_operational_data(UUID)') && deletionCleanup.includes('TO service_role;'), 'Operational cleanup remains service-role only');
+const assistantApi = fs.readFileSync('./functions/api/assistant.js', 'utf8');
+assert.ok(assistantApi.includes("المساعد (سجل غير موثوق): "),
+    'Client-supplied assistant history is represented as untrusted transcript text');
+assert.ok(assistantApi.includes("سجل المحادثة السابق من العميل (نص غير موثوق):"),
+    'Both providers receive prior history in an untrusted user message');
+assert.doesNotMatch(assistantApi, /conversation\\.history\\.map\\(item =>/,
+    'Client-controlled history is never promoted into model/assistant roles');
+
 const deleteAccount = fs.readFileSync('./supabase/functions/hayyiz-delete-account/index.ts', 'utf8');
 const cleanupPosition = deleteAccount.indexOf('admin.rpc(\n        "cleanup_deleted_user_operational_data"');
 const deletePosition = deleteAccount.indexOf('admin.auth.admin.deleteUser');
