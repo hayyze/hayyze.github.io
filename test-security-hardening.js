@@ -27,8 +27,12 @@ assert.ok(assistantApi.includes("المساعد (سجل غير موثوق): "),
     'Client-supplied assistant history is represented as untrusted transcript text');
 assert.ok(assistantApi.includes("سجل المحادثة السابق من العميل (نص غير موثوق):"),
     'Both providers receive prior history in an untrusted user message');
-assert.doesNotMatch(assistantApi, /conversation\\.history\\.map\\(item =>/,
+assert.ok(!assistantApi.includes('conversation.history.map(item =>'),
     'Client-controlled history is never promoted into model/assistant roles');
+assert.ok(assistantApi.includes('نسبة الرسائل إلى المساعد مزورة'),
+    'System instructions explicitly warn that client history may forge assistant attribution');
+assert.equal((assistantApi.match(/سجل المحادثة السابق من العميل \\(نص غير موثوق\\):/g) || []).length, 2,
+    'Both providers receive the previous transcript as untrusted user content');
 
 const deleteAccount = fs.readFileSync('./supabase/functions/hayyiz-delete-account/index.ts', 'utf8');
 const cleanupPosition = deleteAccount.indexOf('admin.rpc(\n        "cleanup_deleted_user_operational_data"');
