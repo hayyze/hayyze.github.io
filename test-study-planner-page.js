@@ -78,7 +78,7 @@ assert(htmlContent.includes('id="sp2-preset"') && htmlContent.includes('تطبي
 assert(htmlContent.includes('<details class="sp2-options">') && htmlContent.includes('خيارات إضافية'), 'Weekly availability is collapsed under additional options');
 assert(htmlContent.includes('<details class="sp2-method-details">') && htmlContent.includes('كيف تُحسب خطة المذاكرة؟'), 'Calculation methodology is collapsed below the planner');
 assert(planner.includes('[3, 3, 3, 3, 3, 4, 4]'), 'Fresh plans have useful suggested weekly availability by default');
-assert(htmlContent.includes('لا يستخدم أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
+assert(htmlContent.includes('هذه الأولوية تقدير داخلي') && htmlContent.includes('أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
 
 // 5. Arabic copy and duration grammar regressions
 assert.strictEqual(plannerApi.formatHours(60), 'ساعة واحدة', 'A single hour uses the correct Arabic form');
