@@ -150,13 +150,13 @@ function run(options={}){
  assert.equal(shareLanding.events()[0].source,'share','Plan-card share links are attributable');
 
  console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies, session-only first-touch campaign attribution, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
-})()
+})();
 
 (async()=>{
  const first=run();await Promise.resolve();await Promise.resolve();
  assert.deepEqual(first.visitRequests(),[{visit_type:'new'}],'First visit sends only new');
  const today=first.storageData.get('hz_last_visit');
- assert.match(today,/^\\d{4}-\\d{2}-\\d{2}$/,'Stored local date uses YYYY-MM-DD');
+ assert.match(today,/^\d{4}-\d{2}-\d{2}$/,'Stored local date uses YYYY-MM-DD');
  const same=run({storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();
  assert.equal(same.visitRequests().length,0,'Same-day visit sends nothing');
  const later=run({now:Date.parse(today+'T12:00:00Z')+86400000,storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();
