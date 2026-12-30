@@ -1067,3 +1067,33 @@ body {
     .sp2-preset-primary .sp2-button { width: 100%; }
     .sp2-options { padding: 10px 12px; }
 }
+
+/* الوقت المتاح من مدخلات البداية الأساسية، وليس خيارًا ثانويًا. */
+.sp2-availability {
+    margin: 0 0 18px;
+    padding: 14px;
+    border: 1px solid var(--sp-accent);
+    border-radius: 11px;
+    background: var(--sp-accent-soft);
+}
+.sp2-availability legend {
+    padding-inline: 5px;
+    margin-bottom: 10px;
+    color: var(--sp-ink);
+    font-size: 1rem;
+    font-weight: 800;
+}
+.sp2-availability .sp2-day-field label {
+    font-size: .88rem;
+}
+.sp2-guide-details {
+    margin-block: 16px;
+}
+.sp2-guide-details > summary {
+    min-height: 44px;
+}
+@media (max-width: 420px) {
+    .sp2-availability {
+        padding: 11px;
+    }
+}
