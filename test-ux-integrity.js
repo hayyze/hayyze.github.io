@@ -78,17 +78,17 @@ function fixture() {
     const gpa = fs.readFileSync('gpa.js', 'utf8');
     assert.match(home, /<h1 class="home-title" id="home-title">ماذا تريد أن تفعل الآن؟<\/h1>/);
     assert.match(home, /أدوات مجانية تساعدك على المذاكرة، ويمكنك البدء دون حساب\./);
-    for (const [href, label] of [['gpa.html','أحسب معدلي'], ['todo.html','أرتّب مهامي'], ['pomodoro.html','أذاكر بتركيز']]) {
+    for (const [href, label] of [['gpa.html','أحسب معدلي'], ['todo.html','أرتّب مهامي'], ['pomodoro.html','أذاكر بتركيز'], ['study-planner.html','أخطط لمذاكرتي']]) {
         assert.ok(home.includes('href="' + href + '"><strong>' + label + '</strong></a>'));
     }
-    assert.equal((home.match(/class="home-action-card"/g) || []).length, 3);
+    assert.equal((home.match(/class="home-action-card"/g) || []).length, 4);
     assert.doesNotMatch(home, /احسب معدلك|أدوات تستخدمها كثيراً|home-start-links/);
     assert.match(home, /<details class="home-secondary-tools">/);
     assert.match(home, /<summary id="home-all-title">كل الأدوات<\/summary>/);
     const allToolsStart = home.indexOf('<section class="home-all-tools"');
     const allToolsEnd = home.indexOf('</section>', allToolsStart);
     const allTools = home.slice(allToolsStart, allToolsEnd);
-    for (const href of ['gpa.html','todo.html','pomodoro.html']) {
+    for (const href of ['gpa.html','todo.html','pomodoro.html','study-planner.html']) {
         assert.ok(!allTools.includes('href="' + href + '"'), href + ' is not duplicated under All tools');
     }
     assert.equal((home.match(/class="home-faq-item"/g) || []).length, 3, 'Homepage retains exactly three FAQs');
@@ -118,8 +118,8 @@ function fixture() {
     assert.match(common, /aria-expanded/, 'Dropdowns expose their expanded state');
     assert.match(styles, /\.nav-dropdown\.open \.nav-dropdown-menu\s*\{\s*display:\s*flex/s, 'Dropdown opens on mobile');
     assert.doesNotMatch(styles, /:focus-within \.nav-dropdown-menu/, 'Dropdown visibility follows its explicit open state');
-    assert.match(styles, /\.home-action-cards[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
-    assert.match(styles, /@media \(max-width: 640px\)[\s\S]*?\.home-action-cards[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(styles, /\.home-action-cards[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+    assert.match(styles, /@media \(max-width: 900px\)[\s\S]*?\.home-action-cards[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(notes, /href="draw\.html"/, 'Drawing remains accessible from the notes page');
     assert.match(gpa, /gpa-study-planner-link/);
     assert.match(gpa, /تريد رفع معدلك؟ رتّب مذاكرتك/);
