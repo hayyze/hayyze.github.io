@@ -214,6 +214,7 @@ module.exports = async function verifyUx(browser, base) {
         assert.equal(await dailyHours.count(), 7, 'Planner renders one availability input for every weekday');
         for (let i = 0; i < 7; i++) await dailyHours.nth(i).fill('2');
         const subjectCard = plan.locator('#sp-subjects-list .sp2-subject-card').first();
+        await subjectCard.locator('.sp2-subject-options > summary').click();
         await subjectCard.locator('input[type="text"]').first().fill('اختبار واجهة المنظم');
         await subjectCard.locator('input[type="date"]').fill(target);
         await subjectCard.locator('select').nth(0).selectOption('hard');
