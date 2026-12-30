@@ -161,6 +161,8 @@ const server = http.createServer((req, res) => {
         await subjectCard.locator('select').nth(0).selectOption('hard');
         await subjectCard.locator('select').nth(1).selectOption('weak');
         await subjectCard.getByRole('button',{name:'إضافة فصل للمادة 1'}).click();
+        // Adding a topic re-renders the subject card and collapses its advanced section.
+        await subjectCard.locator('.sp2-subject-options > summary').click();
         await subjectCard.locator('.sp2-topic-row input[type="text"]').first().fill('المعادلات');
         await page.locator('#sp-generate-plan-btn').click();
         await page.locator('#sp2-plan-view').waitFor({state:'visible'});
