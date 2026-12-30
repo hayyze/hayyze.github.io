@@ -209,7 +209,7 @@ module.exports = async function verifyUx(browser, base) {
 
         const plan = await page('/study-planner.html');
         const target = await plan.evaluate(() => { const day = new Date(); day.setDate(day.getDate() + 10); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
-        await plan.locator('.sp2-options > summary').click();
+        // Availability is intentionally visible in the simplified planner form.
         const dailyHours = plan.locator('#sp2-week-hours input');
         assert.equal(await dailyHours.count(), 7, 'Planner renders one availability input for every weekday');
         for (let i = 0; i < 7; i++) await dailyHours.nth(i).fill('2');
