@@ -2,11 +2,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 (async()=>{
  const source=fs.readFileSync('functions/api/analytics/collect.js','utf8');
- const {onRequestPost,recordUsageEvent}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const {onRequestPost,recordUsageEvent,recordVisitType}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
  function database(seed={}){
   const counters=new Map([[1,seed.dayCount||0],[2,seed.minuteCount||0]]);
-  const usage=new Map();const sourceUsage=new Map();let usageWrites=0,fail=false;
-  const db={counters,usage,sourceUsage,get usageWrites(){return usageWrites},set fail(value){fail=value},
+  const usage=new Map();const sourceUsage=new Map();const visitUsage=new Map();let usageWrites=0,fail=false;
+  const db={counters,usage,sourceUsage,visitUsage,get usageWrites(){return usageWrites},set fail(value){fail=value},
    prepare(sql){let args=[];const statement={sql,args,bind(...values){args=values;this.args=values;return this},async all(){
     if(fail)throw new Error('D1 unavailable');
     if(!sql.includes('analytics_ingest_rate_limits'))throw new Error('Unexpected query '+sql);
@@ -14,7 +14,7 @@ const fs=require('node:fs');
     if(current>=limit)return{results:[],meta:{rows_written:0}};
     const next=current+1;counters.set(bucket,next);
     return{results:[{request_count:next}],meta:{rows_written:1}};
-   }};return statement},
+   },async run(){if(fail)throw new Error('D1 unavailable');if(sql.includes('INSERT INTO usage_visit_type_daily')){const key=args[0]+'|'+args[1];visitUsage.set(key,(visitUsage.get(key)||0)+1);return{meta:{rows_written:1}}}throw new Error('Unexpected run '+sql)}};return statement},
    async batch(statements){
     if(fail)throw new Error('D1 unavailable');
     return statements.map(statement=>{
@@ -38,6 +38,14 @@ const fs=require('node:fs');
   headers.set('Content-Type','application/json');
   return new Request('https://hayyze.pages.dev/api/analytics/collect',{method:'POST',headers,body:options.raw??JSON.stringify(data)});
  }
+ const visitDb=database();
+ const visitAccepted=await onRequestPost({request:request({visit_type:'new'}),env:{USAGE_ANALYTICS:visitDb}});
+ assert.equal(visitAccepted.status,202,'Valid new classification is accepted');
+ assert.deepEqual([...visitDb.visitUsage.values()],[1],'Visit classification writes one aggregate count');
+ const invalidVisit=await onRequestPost({request:request({visit_type:'visitor-123'}),env:{USAGE_ANALYTICS:database()}});
+ assert.equal(invalidVisit.status,400,'Invalid classification is rejected');
+ const mixedVisit=await onRequestPost({request:request({visit_type:'new',page:'/'}),env:{USAGE_ANALYTICS:database()}});
+ assert.equal(mixedVisit.status,400,'Visit classification cannot be linked to a page');
  const accepted=await onRequestPost({request:request({page:'/pomodoro.html',event:'page_time',duration_seconds:60}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(accepted.status,202,'A 60-second active-time event is accepted');
  const tooLong=await onRequestPost({request:request({page:'/pomodoro.html',event:'page_time',duration_seconds:61}),env:{USAGE_ANALYTICS:database()}});
