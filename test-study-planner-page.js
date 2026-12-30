@@ -77,6 +77,7 @@ assert(htmlContent.includes('id="sp2-week-hours"') && htmlContent.includes('id="
 assert(htmlContent.includes('id="sp2-preset"') && htmlContent.includes('تطبيق الإعداد المقترح'), 'Suggested settings action is the first planning action');
 assert(htmlContent.includes('<fieldset class="sp2-fieldset sp2-availability">') && htmlContent.includes('عدد الساعات المتاحة يوميًا'), 'Weekly availability is a prominent, always-visible primary input');
 assert(htmlContent.indexOf('sp2-availability') < htmlContent.indexOf('sp2-subjects-head'), 'Weekly availability appears before subject details');
+assert(htmlContent.includes('<details class="sp2-method-details sp2-guide-details">') && htmlContent.includes('نصائح وأمثلة لتنظيم المذاكرة'), 'Long-form guidance is collapsed by default to keep the tool focused');
 assert(htmlContent.includes('<details class="sp2-method-details">') && htmlContent.includes('كيف تُحسب خطة المذاكرة؟'), 'Calculation methodology is collapsed below the planner');
 assert(planner.includes('[3, 3, 3, 3, 3, 4, 4]'), 'Fresh plans have useful suggested weekly availability by default');
 assert(htmlContent.includes('هذه الأولوية تقدير داخلي') && htmlContent.includes('أوزانًا رسمية للفصول') && !htmlContent.includes('ذات الوزن الأكبر في الاختبار'), 'Methodology accurately distinguishes priority heuristics from official exam weighting');
