@@ -169,7 +169,7 @@
                 <input type="text" id="todo-input" placeholder="ما هي مهمتك التالية؟ (مثال: حل 20 سؤال قدرات)..." required autocomplete="off">
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> إضافة مهمة</button>
                 <button type="button" id="toggle-more-options" class="btn btn-secondary btn-toggle-options" aria-expanded="false">
-                    <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span id="toggle-options-text">تفاصيل أكثر</span>
+                    <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span id="toggle-options-text">خيارات إضافية</span>
                 </button>
             </div>
 
@@ -184,10 +184,22 @@
                 <button type="button" class="btn-type-shortcut" data-type="project"><i class="fa-solid fa-diagram-project"></i> مشروع</button>
             </div>
 
-            <!-- COLLAPSIBLE DETAILED OPTIONS -->
+            <!-- PRIMARY SCHEDULING FIELDS: kept visible because they shape the daily plan -->
+            <div class="todo-primary-options" aria-label="موعد المهمة ومدتها">
+                <div class="option-field">
+                    <label for="todo-date">موعد التسليم</label>
+                    <input type="datetime-local" id="todo-date">
+                </div>
+                <div class="option-field">
+                    <label for="todo-minutes">المدة التقديرية (دقيقة)</label>
+                    <input type="number" id="todo-minutes" min="1" max="527040" placeholder="مثال: 45">
+                </div>
+            </div>
+
+            <!-- COLLAPSIBLE SECONDARY OPTIONS -->
             <div id="todo-extra-options" class="todo-options hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
                 <div class="option-field">
-                    <label for="todo-task-type">نوع المهمة</label>
+                    <label for="todo-task-type">نوع المهمة الكامل</label>
                     <select id="todo-task-type">
                         <option value="assignment" selected>واجب</option>
                         <option value="exam">اختبار</option>
@@ -220,14 +232,6 @@
                     <select id="todo-goal">
                         <option value="">بدون هدف خاص</option>
                     </select>
-                </div>
-                <div class="option-field">
-                    <label for="todo-date">تاريخ الاستحقاق</label>
-                    <input type="datetime-local" id="todo-date">
-                </div>
-                <div class="option-field">
-                    <label for="todo-minutes">المدة التقديرية (دقيقة)</label>
-                    <input type="number" id="todo-minutes" min="1" max="527040" placeholder="مثال: 45">
                 </div>
                 <div class="option-field" style="grid-column: 1 / -1;">
                     <label for="todo-subject-new">إضافة مادة جديدة (اختياري)</label>

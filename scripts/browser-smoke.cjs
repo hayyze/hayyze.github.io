@@ -268,12 +268,16 @@ const server = http.createServer((req, res) => {
             hayyizSaveTodos([{id:'flex',text:'عمل مرن',minutes:145,focusDone:25,priority:'high'}]);
         });
         await taskPage.reload();
+        await taskPage.setViewportSize({width:390,height:844});
+        assert(await taskPage.locator('#todo-date').isVisible(), 'Task due date is visible without opening secondary options');
+        assert(await taskPage.locator('#todo-minutes').isVisible(), 'Task estimate is visible without opening secondary options');
+        assert(await taskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Todo quick-add has no horizontal overflow at 390px');
         await taskPage.locator('#todo-input').fill('واجب اليوم');
-        await taskPage.locator('#toggle-more-options').click();
-        await taskPage.locator('#todo-priority').selectOption('low');
         const dueValue=await taskPage.evaluate(()=>getTodayLocal()+'T18:30');
         await taskPage.locator('#todo-date').fill(dueValue);
         await taskPage.locator('#todo-minutes').fill('60');
+        await taskPage.locator('#toggle-more-options').click();
+        await taskPage.locator('#todo-priority').selectOption('low');
         await taskPage.locator('#todo-form button[type=submit]').click();
         await taskPage.getByRole('button',{name:'ليس الآن',exact:true}).click();
         await taskPage.getByRole('button',{name:'تعديل مهمة واجب اليوم',exact:true}).click();

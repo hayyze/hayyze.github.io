@@ -2608,6 +2608,31 @@ input[type="radio"] {
     white-space: nowrap;
 }
 
+.todo-primary-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.todo-primary-options .option-field {
+    min-width: 0;
+}
+
+.todo-primary-options .option-field label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.todo-primary-options input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
 .todo-hero-card {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
@@ -5260,4 +5285,47 @@ html.theme-dark .notes-dropdowns select {
     font-family: Arial, sans-serif;
     font-size: .9rem;
     font-weight: 700;
+}
+
+
+/* Todo quick-add: keep scheduling inputs visible and usable on narrow screens */
+@media (max-width: 600px) {
+    .quick-add-group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .quick-add-group input {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        flex: initial;
+    }
+
+    .quick-add-group .btn-primary {
+        grid-column: 1;
+        justify-content: center;
+    }
+
+    .quick-add-group .btn-toggle-options {
+        grid-column: 2;
+    }
+
+    .todo-primary-options {
+        grid-template-columns: minmax(0, 1.2fr) minmax(100px, 0.8fr);
+        gap: 8px;
+    }
+
+    .todo-primary-options input {
+        font-size: 0.9rem;
+        padding-inline: 0.6rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .todo-primary-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

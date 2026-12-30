@@ -304,11 +304,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isHidden) {
                 extraOptionsDiv.classList.remove('hidden');
                 toggleOptionsBtn.setAttribute('aria-expanded', 'true');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات أقل';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'إخفاء الخيارات';
             } else {
                 extraOptionsDiv.classList.add('hidden');
                 toggleOptionsBtn.setAttribute('aria-expanded', 'false');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'تفاصيل أكثر';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات إضافية';
             }
         });
     }
@@ -943,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (extraOptionsDiv && extraOptionsDiv.classList.contains('hidden')) {
                 extraOptionsDiv.classList.remove('hidden');
                 if (toggleOptionsBtn) toggleOptionsBtn.setAttribute('aria-expanded', 'true');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات أقل';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'إخفاء الخيارات';
             }
         }
 
