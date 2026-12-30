@@ -304,11 +304,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isHidden) {
                 extraOptionsDiv.classList.remove('hidden');
                 toggleOptionsBtn.setAttribute('aria-expanded', 'true');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات أقل';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'إخفاء الخيارات';
             } else {
                 extraOptionsDiv.classList.add('hidden');
                 toggleOptionsBtn.setAttribute('aria-expanded', 'false');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'تفاصيل أكثر';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات إضافية';
             }
         });
     }
@@ -547,15 +547,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isCollapsible) {
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'btn btn-outline btn-sm';
-            toggleBtn.textContent = 'عرض / إخفاء';
+            toggleBtn.textContent = 'عرض المكتملة';
             toggleBtn.style.fontSize = '0.8rem';
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('aria-controls', 'todo-completed-list');
             headEl.appendChild(toggleBtn);
 
             const listUl = document.createElement('ul');
             listUl.className = 'todo-list hidden';
+            listUl.id = 'todo-completed-list';
 
             toggleBtn.addEventListener('click', () => {
-                listUl.classList.toggle('hidden');
+                const willExpand = listUl.classList.contains('hidden');
+                listUl.classList.toggle('hidden', !willExpand);
+                toggleBtn.setAttribute('aria-expanded', String(willExpand));
+                toggleBtn.textContent = willExpand ? 'إخفاء المكتملة' : 'عرض المكتملة';
             });
 
             groupTodos.forEach(t => listUl.appendChild(createTaskItemNode(t)));
@@ -792,8 +798,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filter Buttons Click
     filterBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            filterBtns.forEach(b => b.classList.remove('active'));
+            filterBtns.forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
             btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
             currentFilter = btn.dataset.filter;
             renderTodos();
         });
@@ -943,7 +953,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (extraOptionsDiv && extraOptionsDiv.classList.contains('hidden')) {
                 extraOptionsDiv.classList.remove('hidden');
                 if (toggleOptionsBtn) toggleOptionsBtn.setAttribute('aria-expanded', 'true');
-                if (toggleOptionsText) toggleOptionsText.textContent = 'خيارات أقل';
+                if (toggleOptionsText) toggleOptionsText.textContent = 'إخفاء الخيارات';
             }
         }
 

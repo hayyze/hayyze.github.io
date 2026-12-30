@@ -268,12 +268,16 @@ const server = http.createServer((req, res) => {
             hayyizSaveTodos([{id:'flex',text:'عمل مرن',minutes:145,focusDone:25,priority:'high'}]);
         });
         await taskPage.reload();
+        await taskPage.setViewportSize({width:390,height:844});
+        assert(await taskPage.locator('#todo-date').isVisible(), 'Task due date is visible without opening secondary options');
+        assert(await taskPage.locator('#todo-minutes').isVisible(), 'Task estimate is visible without opening secondary options');
+        assert(await taskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Todo quick-add has no horizontal overflow at 390px');
         await taskPage.locator('#todo-input').fill('واجب اليوم');
-        await taskPage.locator('#toggle-more-options').click();
-        await taskPage.locator('#todo-priority').selectOption('low');
         const dueValue=await taskPage.evaluate(()=>getTodayLocal()+'T18:30');
         await taskPage.locator('#todo-date').fill(dueValue);
         await taskPage.locator('#todo-minutes').fill('60');
+        await taskPage.locator('#toggle-more-options').click();
+        await taskPage.locator('#todo-priority').selectOption('low');
         await taskPage.locator('#todo-form button[type=submit]').click();
         await taskPage.getByRole('button',{name:'ليس الآن',exact:true}).click();
         await taskPage.getByRole('button',{name:'تعديل مهمة واجب اليوم',exact:true}).click();
@@ -336,8 +340,58 @@ const server = http.createServer((req, res) => {
         assert.equal(await taskPage.locator('#multi-plan-capacity-custom').evaluate(el=>el.checkValidity()),true);
         await taskPage.locator('#reevaluate-multi-plan-btn').click();
         assert.equal(await taskPage.evaluate(()=>hayyizDefaultCapacity()),75);
+
+        // The task list remains readable and its filters/completed section expose their state.
+        await taskPage.goto(base+'/todo.html');
+        await taskPage.evaluate(() => {
+            const today = getTodayLocal();
+            const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+            const tomorrow = [tomorrowDate.getFullYear(), String(tomorrowDate.getMonth() + 1).padStart(2, '0'), String(tomorrowDate.getDate()).padStart(2, '0')].join('-');
+            hayyizSaveTodos([
+                { id: 'ux-today', text: 'واجب العلوم', date: today, minutes: 30, priority: 'high', taskType: 'assignment', completed: false, created: 1 },
+                { id: 'ux-tomorrow', text: 'مراجعة الرياضيات', date: tomorrow, minutes: 45, priority: 'medium', taskType: 'review', completed: false, created: 2 },
+                { id: 'ux-no-date', text: 'قراءة الفصل', minutes: 20, priority: 'low', taskType: 'reading', completed: false, created: 3 },
+                { id: 'ux-complete', text: 'مهمة مكتملة', minutes: 15, priority: 'medium', taskType: 'assignment', completed: true, created: 4 }
+            ]);
+        });
+        await taskPage.reload();
+        await taskPage.setViewportSize({width:390,height:844});
+        const taskCard = taskPage.locator('.todo-item').filter({hasText:'واجب العلوم'}).first();
+        const taskLayout = await taskCard.evaluate(el => {
+            const content = el.querySelector('.todo-content').getBoundingClientRect();
+            const actions = el.querySelector('.todo-actions').getBoundingClientRect();
+            return {
+                display: getComputedStyle(el).display,
+                contentBottom: content.bottom,
+                actionsTop: actions.top
+            };
+        });
+        assert.equal(taskLayout.display, 'grid', 'Task cards use the compact mobile layout at 390px');
+        assert(taskLayout.actionsTop >= taskLayout.contentBottom - 1, 'Task actions sit below the title and metadata on mobile');
+        assert(await taskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Task cards and filters have no horizontal overflow at 390px');
+        assert(await taskPage.locator('#todo-search-wrap').isVisible(), 'Search appears when the task count reaches four');
+        await taskPage.locator('.filter-btn[data-filter="today"]').click();
+        assert.equal(await taskPage.locator('.filter-btn[data-filter="today"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await taskPage.locator('.todo-item').count(), 1, 'Today filter keeps only today and overdue tasks');
+        await taskPage.locator('.filter-btn[data-filter="completed"]').click();
+        assert.equal(await taskPage.locator('.filter-btn[data-filter="completed"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await taskPage.locator('.todo-item').count(), 1, 'Completed filter shows completed tasks');
+        await taskPage.locator('.filter-btn[data-filter="all"]').click();
+        const completedToggle = taskPage.getByRole('button', {name:'عرض المكتملة',exact:true});
+        assert.equal(await completedToggle.getAttribute('aria-expanded'), 'false');
+        await completedToggle.click();
+        assert.equal(await taskPage.getByRole('button', {name:'إخفاء المكتملة',exact:true}).getAttribute('aria-expanded'), 'true');
+        assert(await taskPage.locator('#todo-completed-list').isVisible(), 'Completed tasks become visible when expanded');
+        await taskPage.getByRole('button', {name:'إخفاء المكتملة',exact:true}).click();
+        assert.equal(await taskPage.locator('#todo-completed-list').evaluate(el=>el.classList.contains('hidden')), true);
+        await taskPage.locator('#todo-search-input').fill('العلوم');
+        assert.equal(await taskPage.locator('.todo-item').count(), 1, 'Task search narrows results without breaking the list');
+        await taskPage.locator('#todo-search-input').fill('');
+        await taskPage.setViewportSize({width:1024,height:900});
+        assert.equal(await taskCard.evaluate(el=>getComputedStyle(el).display), 'flex', 'Desktop task cards retain their existing horizontal layout');
+
         assert.deepEqual(errors,[],'No uncaught application errors in task/calendar integration');
-        console.log('Task/calendar integration PASSED: real datetime input, title-only edits, long estimates, re-adoption, manual edits, restored and zero capacity.');
+        console.log('Task/calendar integration PASSED: deadlines, planning, responsive task cards, filters, search and completed-task disclosure.');
         await standalone.close();
         // Automatic recommendations must follow the same daily allocation across all three tools.
         const recommendations = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
