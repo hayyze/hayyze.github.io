@@ -128,30 +128,26 @@
             <div class="sp2-section-head">
                 <div>
                     <h2 id="sp2-form-title">ابدأ خطتك</h2>
-                    <p>أدخل المادة وموعد اختبارها، وسنرتّب لك وقت المذاكرة تلقائيًا.</p>
+                    
                 </div>
             </div>
             <div id="sp2-error" class="sp2-error" role="alert" aria-live="assertive" hidden></div>
 
             <div class="sp2-preset-row sp2-preset-primary">
                 <button type="button" id="sp2-preset" class="sp2-button sp2-button-primary">تطبيق الإعداد المقترح</button>
-                <span class="sp2-note">3 ساعات من الأحد إلى الخميس، و4 ساعات يومي الجمعة والسبت.</span>
+                <span class="sp2-note">استخدم الساعات المقترحة أو عدّلها.</span>
             </div>
 
+            <fieldset class="sp2-fieldset sp2-availability">
+                <legend>عدد الساعات المتاحة يوميًا</legend>
+                <div id="sp2-week-hours" class="sp2-week-grid"></div>
+            </fieldset>
+
             <div class="sp2-subjects-head">
-                <h3>المادة وموعد الاختبار</h3>
+                <h3>المواد ومواعيد الاختبارات</h3>
                 <button type="button" id="sp-add-subject-btn" class="sp2-button sp2-button-light" aria-label="إضافة مادة جديدة">إضافة مادة</button>
             </div>
             <div id="sp-subjects-list" class="sp2-subjects-list"></div>
-
-            <details class="sp2-options">
-                <summary>خيارات إضافية</summary>
-                <p class="sp2-note">يمكنك تعديل الوقت المتاح وصعوبة المواد ومستواك وإضافة الفصول. الإعداد المقترح يكفي للبدء.</p>
-                <fieldset class="sp2-fieldset">
-                    <legend>كم ساعة يتاح لك للمذاكرة في كل يوم؟</legend>
-                    <div id="sp2-week-hours" class="sp2-week-grid"></div>
-                </fieldset>
-            </details>
 
             <div class="sp2-form-actions">
                 <button type="button" id="sp-generate-plan-btn" class="sp2-button sp2-button-primary" aria-label="إنشاء جدول المذاكرة">أنشئ جدول مذاكرتي</button>
@@ -163,7 +159,7 @@
             <div class="sp2-section-head">
                 <div>
                     <h2 id="sp2-results-title">جدول مذاكرتك اليومي</h2>
-                    <p>استعرض جلسات كل يوم، وسجّل الجلسات التي أنجزتها.</p>
+                    
                 </div>
             </div>
             <div id="sp2-empty-state" class="sp2-empty-state">
@@ -201,7 +197,9 @@
             </div>
         </section>
 
-        <section class="sp-content-section" aria-labelledby="sp2-guide-intro-title">
+        <details class="sp2-method-details sp2-guide-details">
+            <summary>نصائح وأمثلة لتنظيم المذاكرة</summary>
+            <section class="sp-content-section" aria-labelledby="sp2-guide-intro-title">
             <h2 id="sp2-guide-intro-title">كيف تستفيد من منظم المذاكرة؟</h2>
             <p>عند اقتراب الاختبار، لا تقتصر الصعوبة على عدد الساعات المتاحة؛ بل تشمل تحديد المواد التي تحتاج إلى وقت أكبر، وتوزيع المذاكرة والمراجعة على الأيام المتبقية.</p>
             <p><strong>لمن تناسب هذه الصفحة؟</strong> تناسب طلاب المرحلة المتوسطة والثانوية والجامعية الذين يستعدون لاختبارات قادمة، ويريدون جدولًا واضحًا يمكنهم تعديله وتنفيذه وفق وقتهم المتاح.</p>
@@ -369,7 +367,7 @@
                 </a>
             </div>
         </section>
-
+        </details>
 
         <details class="sp2-method-details">
             <summary>كيف تُحسب خطة المذاكرة؟</summary>
