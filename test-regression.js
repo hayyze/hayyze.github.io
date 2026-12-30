@@ -101,7 +101,7 @@ console.log('=== HAYYIZ REGRESSION AUDIT SUITE ===\n');
 
 // --- 4. SERVICE WORKER CACHE VERSION TEST ---
 {
-    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.29';"), 'Service Worker uses cache version heez-v1.11.29');
+    assert(swJs.includes("const CACHE_NAME = 'heez-v1.11.30';"), 'Service Worker uses cache version heez-v1.11.30');
     assert(swJs.includes("'./study-planner.html'") && swJs.includes("'./study-planner.css'") && swJs.includes("'./study-planner.js'"), 'Service Worker precaches all study planner V2 assets');
     assert(swJs.includes("'./auth-consent.css'") && swJs.includes("'./auth-consent.js'"), 'Service Worker precaches legal-consent assets');
     assert(swJs.includes('.filter((key) => key !== CACHE_NAME)'), 'Service Worker activates clean deletion of old cache versions');

@@ -675,6 +675,9 @@
 
     function renderSubjects() {
         if (!nodes.subjects) return;
+        // Re-rendering after topic edits must not collapse the section the student is using.
+        var openAdvancedSections = Array.from(nodes.subjects.querySelectorAll('.sp2-subject-options'))
+            .map(function (section) { return section.open; });
         nodes.subjects.replaceChildren();
         var today = localDateString(new Date());
         var maxDate = addDays(today, 366);
@@ -705,6 +708,7 @@
             exam.addEventListener('change', function () { subject.examDate = exam.value; persist(); });
 
             var advanced = element('details', 'sp2-subject-options');
+            advanced.open = openAdvancedSections[index] === true;
             advanced.appendChild(element('summary', '', 'الصعوبة والمستوى والفصول'));
             var advancedGrid = element('div', 'sp2-subject-grid');
             var difficulty = selectInput([

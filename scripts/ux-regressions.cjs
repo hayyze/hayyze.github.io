@@ -220,8 +220,9 @@ module.exports = async function verifyUx(browser, base) {
         await subjectCard.locator('select').nth(0).selectOption('hard');
         await subjectCard.locator('select').nth(1).selectOption('weak');
         await subjectCard.getByRole('button', { name: 'إضافة فصل للمادة 1' }).click();
-        // Adding a topic re-renders the card, so reopen its advanced section before editing the new row.
-        await subjectCard.locator('.sp2-subject-options > summary').click();
+        // Adding a topic keeps the advanced section open and focuses the new row.
+        assert(await subjectCard.locator('.sp2-subject-options').evaluate(section => section.open), 'Adding a topic keeps its advanced section expanded');
+        assert(await subjectCard.locator('.sp2-topic-row input[type="text"]').first().evaluate(input => document.activeElement === input), 'The new topic field receives focus');
         await subjectCard.locator('.sp2-topic-row input[type="text"]').first().fill('الفصل الأول');
         await plan.locator('#sp-generate-plan-btn').click();
         await plan.locator('#sp2-plan-view').waitFor({ state: 'visible' });

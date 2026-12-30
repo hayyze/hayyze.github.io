@@ -58,9 +58,10 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(await navPage.locator('.dropdown-group-label').allTextContents(),['تنظيم المذاكرة والوقت','المواد والدرجات والتقويم','المساعد والمساحات والألعاب'],'Tools group headings are visible and descriptive');
         assert.equal(await navPage.evaluate(()=>getComputedStyle(document.documentElement).direction),'rtl','Navigation retains RTL direction');
         const actionCards = navPage.locator('.home-action-card');
-        assert.equal(await actionCards.count(),3,'Homepage shows three starting cards');
-        const cardRects = await actionCards.evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {top:r.top,height:r.height};}));
-        assert(cardRects[0].top < cardRects[1].top && cardRects[1].top < cardRects[2].top,'Mobile starting cards are vertically stacked');
+        assert.equal(await actionCards.count(),4,'Homepage shows four starting cards');
+        const cardRects = await actionCards.evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {top:r.top,left:r.left,height:r.height};}));
+        assert(Math.abs(cardRects[0].top-cardRects[1].top)<=1 && Math.abs(cardRects[2].top-cardRects[3].top)<=1,'Mobile starting cards use a two-column grid');
+        assert(cardRects[2].top > cardRects[0].top,'The second card row appears below the first');
         assert(Math.max(...cardRects.map(r=>r.height))-Math.min(...cardRects.map(r=>r.height)) <= 1,'Starting cards have equal heights');
         await navPage.locator('#menu-toggle').tap();
         assert.equal(await navPage.locator('#menu-toggle').getAttribute('aria-expanded'),'true','Mobile menu opens by touch');
@@ -161,8 +162,9 @@ const server = http.createServer((req, res) => {
         await subjectCard.locator('select').nth(0).selectOption('hard');
         await subjectCard.locator('select').nth(1).selectOption('weak');
         await subjectCard.getByRole('button',{name:'إضافة فصل للمادة 1'}).click();
-        // Adding a topic re-renders the subject card and collapses its advanced section.
-        await subjectCard.locator('.sp2-subject-options > summary').click();
+        // Adding a topic must preserve the open section and focus the new chapter field.
+        assert(await subjectCard.locator('.sp2-subject-options').evaluate(section=>section.open),'Adding a chapter keeps its section expanded');
+        assert(await subjectCard.locator('.sp2-topic-row input[type="text"]').first().evaluate(input=>document.activeElement===input),'The new chapter name field receives focus');
         await subjectCard.locator('.sp2-topic-row input[type="text"]').first().fill('المعادلات');
         await page.locator('#sp-generate-plan-btn').click();
         await page.locator('#sp2-plan-view').waitFor({state:'visible'});
