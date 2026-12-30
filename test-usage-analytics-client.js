@@ -12,7 +12,7 @@ function run(options={}){
  const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))}};
  const context=vm.createContext({
   window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,localStorage,
-  fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},
+  fetch(url,init){requests.push({url,init});return Promise.resolve({ok:options.fetchOk!==false})},
   setInterval(fn,delay){const id=++nextTimer;intervals.set(id,{fn,delay});return id},
   clearInterval(id){intervals.delete(id)},
   addEventListener(name,fn,listenerOptions){windowListeners[name]={fn,options:listenerOptions}},
@@ -163,5 +163,7 @@ function run(options={}){
  assert.deepEqual(later.visitRequests(),[{visit_type:'returning'}],'Later-day visit sends returning');
  const disabled=run({localStorageDisabled:true});await Promise.resolve();await Promise.resolve();
  assert.equal(disabled.visitRequests().length,0,'Disabled localStorage sends nothing');
+ const failed=run({fetchOk:false});await Promise.resolve();await Promise.resolve();
+ assert.equal(failed.storageData.has('hz_last_visit'),false,'A failed send must not update the local date');
  console.log('New/returning visit client tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
