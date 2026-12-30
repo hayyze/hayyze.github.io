@@ -5329,3 +5329,81 @@ html.theme-dark .notes-dropdowns select {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Todo task list: preserve readable titles and reachable actions on mobile */
+@media (max-width: 600px) {
+    .todo-filters {
+        gap: 6px;
+        margin-bottom: 16px;
+    }
+
+    .filter-btn {
+        padding: 6px 10px;
+        font-size: 0.82rem;
+    }
+
+    .todo-stats-bar {
+        gap: 6px;
+    }
+
+    .todo-stats-bar .stat-pill {
+        padding: 0.28rem 0.6rem;
+        font-size: 0.78rem;
+    }
+
+    .todo-item {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: start;
+        gap: 8px 10px;
+        padding: 12px;
+    }
+
+    .todo-item > .todo-check {
+        grid-column: 1;
+        grid-row: 1;
+        width: 20px;
+        height: 20px;
+        margin: 2px 0 0;
+    }
+
+    .todo-item > .todo-content {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .todo-item .todo-text {
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .todo-item .todo-meta {
+        gap: 6px 10px;
+        font-size: 0.8rem;
+    }
+
+    .todo-item > .todo-actions {
+        grid-column: 2;
+        grid-row: 2;
+        justify-content: flex-start;
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .todo-item .todo-actions > button {
+        min-height: 38px;
+    }
+
+    .todo-item .todo-actions > .todo-pomo-btn,
+    .todo-item .todo-actions > .todo-delete {
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px;
+    }
+}
