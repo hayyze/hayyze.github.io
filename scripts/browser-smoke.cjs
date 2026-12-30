@@ -156,6 +156,8 @@ const server = http.createServer((req, res) => {
         const subjectCard = page.locator('#sp-subjects-list .sp2-subject-card').first();
         await subjectCard.locator('input[type="text"]').first().fill('رياضيات المنظم');
         await subjectCard.locator('input[type="date"]').fill(examDate);
+        // Difficulty and level controls live inside the collapsed advanced section.
+        await subjectCard.locator('.sp2-subject-options > summary').click();
         await subjectCard.locator('select').nth(0).selectOption('hard');
         await subjectCard.locator('select').nth(1).selectOption('weak');
         await subjectCard.getByRole('button',{name:'إضافة فصل للمادة 1'}).click();
