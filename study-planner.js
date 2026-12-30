@@ -555,7 +555,7 @@
     var state = {
         availability: initial && Array.isArray(initial.input && initial.input.weeklyHours) ?
             initial.input.weeklyHours.slice(0, 7).map(function (hours) { return Number.isFinite(Number(hours)) ? Math.max(0, Math.min(16, Number(hours))) : 0; }) :
-            [0, 0, 0, 0, 0, 0, 0],
+            [3, 3, 3, 3, 3, 4, 4],
         subjects: savedSubjects.filter(function (subject) { return subject && typeof subject === 'object'; }).slice(0, 15).map(function (subject) {
             return {
                 id: String(subject.id || makeId('subject')),
@@ -574,6 +574,8 @@
         selectedDate: initial && typeof initial.selectedDate === 'string' ? initial.selectedDate : ''
     };
     if (state.subjects.length === 0) state.subjects = [newSubject()];
+    // Older empty configurations may have persisted seven zero-hour days; use the suggested starting point.
+    if (!state.availability.some(function (hours) { return hours > 0; })) state.availability = [3, 3, 3, 3, 3, 4, 4];
     var nodes = {
         week: document.getElementById('sp2-week-hours'),
         subjects: document.getElementById('sp-subjects-list'),
@@ -697,18 +699,23 @@
             appendField(grid, 'اسم المادة', name);
             var exam = dateInput(subject.examDate, addDays(today, 1), maxDate, 'تاريخ اختبار المادة');
             appendField(grid, 'تاريخ الاختبار', exam);
-            var difficulty = selectInput([
-                { value: 'easy', label: 'سهلة' }, { value: 'medium', label: 'متوسطة' }, { value: 'hard', label: 'صعبة' }
-            ], subject.difficulty, 'صعوبة المادة');
-            appendField(grid, 'صعوبة المادة', difficulty);
-            var level = selectInput([
-                { value: 'weak', label: 'ضعيف' }, { value: 'medium', label: 'متوسط' }, { value: 'good', label: 'جيد' }
-            ], subject.level, 'مستواي الحالي في المادة');
-            appendField(grid, 'مستواي الحالي', level);
             card.appendChild(grid);
 
             name.addEventListener('input', function () { subject.name = name.value; persist(); });
             exam.addEventListener('change', function () { subject.examDate = exam.value; persist(); });
+
+            var advanced = element('details', 'sp2-subject-options');
+            advanced.appendChild(element('summary', '', 'الصعوبة والمستوى والفصول'));
+            var advancedGrid = element('div', 'sp2-subject-grid');
+            var difficulty = selectInput([
+                { value: 'easy', label: 'سهلة' }, { value: 'medium', label: 'متوسطة' }, { value: 'hard', label: 'صعبة' }
+            ], subject.difficulty, 'صعوبة المادة');
+            appendField(advancedGrid, 'صعوبة المادة', difficulty);
+            var level = selectInput([
+                { value: 'weak', label: 'ضعيف' }, { value: 'medium', label: 'متوسط' }, { value: 'good', label: 'جيد' }
+            ], subject.level, 'مستواي الحالي في المادة');
+            appendField(advancedGrid, 'مستواي الحالي', level);
+            advanced.appendChild(advancedGrid);
             difficulty.addEventListener('change', function () { subject.difficulty = difficulty.value; persist(); });
             level.addEventListener('change', function () { subject.level = level.value; persist(); });
 
@@ -716,7 +723,7 @@
             topicHeader.appendChild(element('strong', '', 'الفصول والموضوعات (اختياري)'));
             var addTopic = createButton('إضافة فصل', 'sp2-button sp2-button-light', 'إضافة فصل للمادة ' + (index + 1));
             topicHeader.appendChild(addTopic);
-            card.appendChild(topicHeader);
+            advanced.appendChild(topicHeader);
             var topics = element('div', 'sp2-topics');
             (subject.topics || []).forEach(function (topic, topicIndex) {
                 var row = element('div', 'sp2-topic-row');
@@ -749,7 +756,8 @@
                 var fields = nodes.subjects.querySelectorAll('.sp2-topic-row input');
                 if (fields.length) fields[fields.length - 1].focus();
             });
-            card.appendChild(topics);
+            advanced.appendChild(topics);
+            card.appendChild(advanced);
             nodes.subjects.appendChild(card);
         });
     }
@@ -1319,7 +1327,7 @@
     }
 
     function resetForm() {
-        state.availability = [0, 0, 0, 0, 0, 0, 0];
+        state.availability = [3, 3, 3, 3, 3, 4, 4];
         state.subjects = [newSubject()];
         state.plan = null;
         state.selectedDate = '';
