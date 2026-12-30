@@ -341,6 +341,82 @@ const server = http.createServer((req, res) => {
         await taskPage.locator('#reevaluate-multi-plan-btn').click();
         assert.equal(await taskPage.evaluate(()=>hayyizDefaultCapacity()),75);
 
+        // Calendar mobile layout, disclosure states, filters and event form integration.
+        await taskPage.goto(base+'/calculator.html');
+        await taskPage.evaluate(() => {
+            const offsetDate = days => {
+                const date = new Date();
+                date.setHours(12, 0, 0, 0);
+                date.setDate(date.getDate() + days);
+                return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+            };
+            const now = Date.now();
+            localStorage.setItem('hayyiz-student-exams', JSON.stringify([
+                { id:'ux-cal-exam-a', name:'اختبار الكيمياء', type:'exam', date:offsetDate(1), time:'18:00', updated:now },
+                { id:'ux-cal-exam-b', name:'اختبار الفيزياء', type:'exam', date:offsetDate(1), time:'18:00', updated:now + 1 },
+                { id:'ux-cal-exam-past', name:'اختبار سابق', type:'exam', date:offsetDate(-1), time:'10:00', updated:now + 2 }
+            ]));
+            localStorage.setItem('hayyiz-custom-events', JSON.stringify([
+                { id:'ux-cal-assignment', name:'تسليم مشروع الكيمياء', type:'assignment', date:offsetDate(3), time:'12:00', updated:now + 3 },
+                { id:'ux-cal-personal', name:'موعد شخصي', type:'personal', date:offsetDate(15), time:'09:00', updated:now + 4 }
+            ]));
+        });
+        await taskPage.reload();
+        for (const width of [390, 320]) {
+            await taskPage.setViewportSize({width,height:844});
+            assert(await taskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Calendar has no horizontal overflow at '+width+'px');
+            assert.equal(await taskPage.locator('main').count(), 1, 'Calendar page has a single main landmark');
+            assert.equal(await taskPage.locator('.timeline-section').evaluate(el=>el.tagName), 'SECTION', 'Student timeline uses a section inside main');
+            const gridColumns = await taskPage.locator('.status-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+            assert.equal(gridColumns, 2, 'Status summary uses two columns on mobile at '+width+'px');
+        }
+        const firstEventCard = taskPage.locator('.timeline-card').filter({hasText:'اختبار الكيمياء'}).first();
+        assert(await firstEventCard.count() === 1, 'The next-day exam is visible in the active timeline');
+        assert.equal(await taskPage.locator('.timeline-card.conflict-warning').count(), 2, 'Two events sharing a date and time are both marked as conflicting');
+        assert(await taskPage.locator('.timeline-card').count() === 4, 'Active timeline displays exams, assignments and personal appointments');
+        const cardOverflow = await firstEventCard.locator('.card-action-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+        assert(cardOverflow, 'Event card actions wrap within the card width on mobile');
+        const pastToggle = taskPage.locator('#toggle-past-events-btn');
+        assert.equal(await pastToggle.getAttribute('aria-expanded'), 'false', 'Past events start collapsed');
+        assert((await pastToggle.textContent()).includes('الأحداث السابقة (1)'));
+        await pastToggle.click();
+        assert.equal(await pastToggle.getAttribute('aria-expanded'), 'true', 'Past events disclosure reports its expanded state');
+        assert(await taskPage.locator('#group-past').isVisible(), 'Past events become visible when expanded');
+        await pastToggle.click();
+        assert.equal(await pastToggle.getAttribute('aria-expanded'), 'false', 'Past events return to collapsed state');
+        await taskPage.locator('.filter-tab-btn[data-filter="exam"]').click();
+        assert.equal(await taskPage.locator('.filter-tab-btn[data-filter="exam"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await taskPage.locator('.timeline-card').count(), 2, 'Exam filter shows only exams');
+        await taskPage.locator('.filter-tab-btn[data-filter="assignment"]').click();
+        assert.equal(await taskPage.locator('.filter-tab-btn[data-filter="assignment"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await taskPage.locator('.timeline-card').count(), 1, 'Assignment filter shows assignments and projects');
+        await taskPage.locator('.filter-tab-btn[data-filter="all"]').click();
+        assert.equal(await taskPage.locator('.filter-tab-btn[data-filter="all"]').getAttribute('aria-pressed'), 'true');
+
+        const openEventForm = taskPage.locator('#open-add-exam-btn');
+        await openEventForm.click();
+        assert.equal(await openEventForm.getAttribute('aria-expanded'), 'true');
+        assert(await taskPage.locator('#event-form-card').isVisible(), 'Event form opens from the main toolbar');
+        await taskPage.locator('.quick-exam-btn[data-title="تسليم واجب"]').click();
+        assert.equal(await taskPage.locator('#event-type-input').inputValue(), 'assignment');
+        assert.equal(await taskPage.locator('#event-subject-group').evaluate(el=>getComputedStyle(el).display), 'none');
+        await taskPage.locator('#event-name-input').fill('تسليم واجب جديد');
+        await taskPage.locator('#event-date-input').fill(await taskPage.evaluate(() => {
+            const date = new Date(); date.setDate(date.getDate() + 2);
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        }));
+        await taskPage.locator('#event-time-input').fill('20:00');
+        await taskPage.locator('#add-event-form').evaluate(form=>form.requestSubmit());
+        assert.equal(await openEventForm.getAttribute('aria-expanded'), 'false', 'Saving an event closes and resets the form disclosure');
+        assert(await taskPage.locator('.timeline-card').filter({hasText:'تسليم واجب جديد'}).count() === 1, 'New event appears in the timeline after saving');
+        const savedEventCard = taskPage.locator('.timeline-card').filter({hasText:'تسليم واجب جديد'}).first();
+        await savedEventCard.locator('.btn-edit-event').click();
+        assert.equal(await openEventForm.getAttribute('aria-expanded'), 'true', 'Editing an event opens the form disclosure');
+        await taskPage.locator('#cancel-event-form-btn').click();
+        assert.equal(await openEventForm.getAttribute('aria-expanded'), 'false', 'Cancelling an event edit closes the form disclosure');
+        await taskPage.setViewportSize({width:1024,height:900});
+        assert(await taskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Calendar desktop layout has no horizontal overflow');
+
         // The task list remains readable and its filters/completed section expose their state.
         await taskPage.goto(base+'/todo.html');
         await taskPage.evaluate(() => {
