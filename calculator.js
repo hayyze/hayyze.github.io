@@ -121,6 +121,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     hayyizUploadItem('birthdate', 'birthdate', dateVal);
                 }
                 if (formWrapper) formWrapper.style.display = 'none';
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
                 updateHeroDashboard();
             });
         }
@@ -129,6 +130,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             cancelBtn.addEventListener('click', () => {
                 showBirthdateError('');
                 formWrapper.style.display = 'none';
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
             });
         }
     }
@@ -236,6 +238,13 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * 2. أشرطة الأدوات والفلترة والنماذج
      * ========================================================= */
 
+    function setEventFormTriggersExpanded(isExpanded) {
+        ['open-add-exam-btn', 'empty-add-event-btn'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.setAttribute('aria-expanded', String(isExpanded));
+        });
+    }
+
     function bindToolbarControls() {
         const openAddBtn = document.getElementById('open-add-exam-btn');
         const emptyAddBtn = document.getElementById('empty-add-event-btn');
@@ -247,6 +256,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             resetEventForm();
             if (formCard) {
                 formCard.style.display = 'block';
+                setEventFormTriggersExpanded(true);
                 formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 const nameInput = document.getElementById('event-name-input');
                 if (nameInput) nameInput.focus();
@@ -260,10 +270,12 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             btn.addEventListener('click', () => {
                 filterBtns.forEach(b => {
                     b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
                     b.style.background = 'transparent';
                     b.style.color = 'var(--text)';
                 });
                 btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
                 btn.style.background = 'var(--primary)';
                 btn.style.color = '#ffffff';
 
@@ -320,6 +332,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             cancelBtn.addEventListener('click', () => {
                 resetEventForm();
                 formCard.style.display = 'none';
+                setEventFormTriggersExpanded(false);
             });
         }
 
@@ -400,6 +413,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
         if (formCard) {
             formCard.style.display = 'block';
+            setEventFormTriggersExpanded(true);
             formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (nameInput) nameInput.focus();
         }
@@ -464,6 +478,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
         const formCard = document.getElementById('event-form-card');
         if (formCard) formCard.style.display = 'none';
+        setEventFormTriggersExpanded(false);
         resetEventForm();
         renderStudentTimeline();
     }
@@ -564,10 +579,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
         // تحديث زر الأحداث السابقة
         const pastBtnLbl = document.getElementById('past-btn-lbl');
+        const pastToggleBtn = document.getElementById('toggle-past-events-btn');
         if (pastBtnLbl) {
             pastBtnLbl.textContent = showPastEvents
                 ? `إخفاء الأحداث السابقة (${pastEvents.length})`
                 : `الأحداث السابقة (${pastEvents.length})`;
+        }
+        if (pastToggleBtn) {
+            pastToggleBtn.setAttribute('aria-expanded', String(showPastEvents));
         }
 
         const emptyEl = document.getElementById('events-empty');
@@ -589,8 +608,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         if (showPastEvents) {
             renderGroup('group-past', 'count-past', 'cards-past', pastEvents, conflictMap);
         } else {
-            const pastGroup = document.getElementById('group-past');
-            if (pastGroup) pastGroup.style.display = 'none';
+            hidePastTimelineGroup();
         }
     }
 
@@ -599,6 +617,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
+        hidePastTimelineGroup();
+    }
+
+    function hidePastTimelineGroup() {
+        const pastGroup = document.getElementById('group-past');
+        const pastContainer = document.getElementById('cards-past');
+        if (pastGroup) pastGroup.style.display = 'none';
+        if (pastContainer) pastContainer.innerHTML = '';
     }
 
     function renderGroup(groupId, countId, containerId, events, conflictMap) {

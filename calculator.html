@@ -130,7 +130,22 @@
 
   @media (max-width: 480px) {
     .status-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .status-item-card {
+      min-width: 0;
+      padding: 0.75rem;
+    }
+
+    .status-item-val {
+      overflow-wrap: anywhere;
+      font-size: 1.05rem;
+    }
+
+    .status-item-sub {
+      overflow-wrap: anywhere;
     }
   }
 
@@ -197,6 +212,14 @@
     align-items: center;
     gap: 0.6rem;
     flex-wrap: wrap;
+  }
+
+  .timeline-filter-tabs {
+    display: inline-flex;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 8px);
+    overflow: hidden;
   }
 
   .toolbar-btn {
@@ -535,6 +558,137 @@
     justify-content: center;
     margin-top: 1.5rem;
   }
+  @media (max-width: 600px) {
+    .timeline-toolbar {
+      align-items: stretch;
+      padding: 0.75rem;
+    }
+
+    .toolbar-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+      gap: 0.65rem;
+    }
+
+    .toolbar-btn {
+      width: 100%;
+      justify-content: center;
+      min-height: 42px;
+    }
+
+    .timeline-filter-tabs {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+      min-width: 0;
+    }
+
+    .timeline-filter-tabs .filter-tab-btn {
+      min-width: 0;
+      padding: 0.45rem 0.35rem !important;
+      font-size: 0.78rem !important;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .timeline-toolbar > div:last-child {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    #toggle-past-events-btn {
+      min-height: 38px;
+    }
+
+    .timeline-card,
+    .card-top-row,
+    .card-title-group {
+      min-width: 0;
+    }
+
+    .card-title {
+      overflow-wrap: anywhere;
+    }
+
+    .card-subtitle {
+      flex-wrap: wrap;
+    }
+
+    .timeline-card .badge {
+      max-width: 46%;
+      white-space: normal;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .card-countdown-main {
+      overflow-wrap: anywhere;
+    }
+
+    .card-action-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .card-quick-links {
+      flex-wrap: wrap;
+      width: 100%;
+      gap: 0.4rem;
+    }
+
+    .card-quick-links > .action-btn-mini {
+      flex: 1 1 calc(50% - 0.4rem);
+      min-width: 0;
+      min-height: 38px;
+      justify-content: center;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .card-action-bar > div:last-child {
+      justify-content: flex-end;
+      gap: 0.4rem !important;
+    }
+
+    .card-action-bar > div:last-child .action-btn-mini {
+      min-height: 38px;
+    }
+
+    .event-form-actions {
+      display: grid !important;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 0.5rem !important;
+    }
+
+    .event-form-actions .btn {
+      min-width: 0;
+      min-height: 42px;
+      padding-inline: 0.5rem;
+      white-space: normal;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .status-item-card {
+      padding: 0.65rem;
+    }
+
+    .status-item-lbl {
+      font-size: 0.78rem;
+      align-items: flex-start;
+    }
+
+    .status-item-val {
+      font-size: 1rem;
+    }
+
+    .timeline-filter-tabs .filter-tab-btn {
+      font-size: 0.74rem !important;
+    }
+  }
 </style>
     <!-- الأيقونات (Favicon) -->
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -605,7 +759,7 @@
                     حالتي الآن
                 </h1>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <button type="button" id="toggle-birthdate-form-btn" class="action-btn-mini" aria-expanded="false">
+                    <button type="button" id="toggle-birthdate-form-btn" class="action-btn-mini" aria-expanded="false" aria-controls="birthdate-form-wrapper">
                         <i class="fa-solid fa-cake-candles"></i> <span id="birthdate-btn-lbl">تحديد تاريخ الميلاد</span>
                     </button>
                 </div>
@@ -659,25 +813,25 @@
         <!-- TOOLBAR: Quick actions & filters -->
         <section class="timeline-toolbar" aria-label="أدوات الخط الزمني">
             <div class="toolbar-actions">
-                <button type="button" id="open-add-exam-btn" class="btn btn-primary toolbar-btn">
+                <button type="button" id="open-add-exam-btn" class="btn btn-primary toolbar-btn" aria-expanded="false" aria-controls="event-form-card">
                     <i class="fa-solid fa-plus"></i> إضافة اختبار / موعد
                 </button>
-                <div style="display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm, 8px); overflow: hidden;">
-                    <button type="button" class="filter-tab-btn active" data-filter="all" style="padding: 0.45rem 0.85rem; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; font-size: 0.85rem;">الكل</button>
-                    <button type="button" class="filter-tab-btn" data-filter="exam" style="padding: 0.45rem 0.85rem; border: none; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem;">الاختبارات</button>
-                    <button type="button" class="filter-tab-btn" data-filter="assignment" style="padding: 0.45rem 0.85rem; border: none; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem;">الواجبات والمشاريع</button>
+                <div class="timeline-filter-tabs" role="group" aria-label="تصفية الأحداث">
+                    <button type="button" class="filter-tab-btn active" data-filter="all" aria-pressed="true" style="padding: 0.45rem 0.85rem; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; font-size: 0.85rem;">الكل</button>
+                    <button type="button" class="filter-tab-btn" data-filter="exam" aria-pressed="false" style="padding: 0.45rem 0.85rem; border: none; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem;">الاختبارات</button>
+                    <button type="button" class="filter-tab-btn" data-filter="assignment" aria-pressed="false" style="padding: 0.45rem 0.85rem; border: none; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem;">الواجبات والمشاريع</button>
                 </div>
             </div>
 
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <button type="button" id="toggle-past-events-btn" class="action-btn-mini">
+                <button type="button" id="toggle-past-events-btn" class="action-btn-mini" aria-expanded="false" aria-controls="group-past">
                     <i class="fa-solid fa-box-archive"></i> <span id="past-btn-lbl">الأحداث السابقة (0)</span>
                 </button>
             </div>
         </section>
 
         <!-- FORM CONTAINER (إضافة وتعديل الأحداث) -->
-        <div id="event-form-card" class="card" style="display: none; border: 2px solid var(--primary, #4f46e5);">
+        <div id="event-form-card" class="card" role="region" aria-labelledby="form-card-title" style="display: none; border: 2px solid var(--primary, #4f46e5);">
             <div class="section-header" style="margin-bottom: 1rem;">
                 <h2 id="form-card-title"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> إضافة موعد جديد إلى خطك الزمني</h2>
                 <p class="section-desc">أدخل تفاصيل الاختبار أو الواجب أو الموعد ليُحسب العد التنازلي وترتيبه آلياً</p>
@@ -728,7 +882,7 @@
                     <button type="button" class="quick-exam-btn" data-title="موعد مهم" data-type="personal">موعد مهم</button>
                 </div>
 
-                <div style="display: flex; gap: 0.75rem; margin-top: 1.25rem;">
+                <div class="event-form-actions" style="display: flex; gap: 0.75rem; margin-top: 1.25rem;">
                     <button type="submit" id="save-event-submit-btn" class="btn btn-primary" style="flex: 2;"><i class="fa-solid fa-check"></i> <span id="save-btn-text">إضافة إلى الخط الزمني</span></button>
                     <button type="button" id="cancel-event-form-btn" class="btn btn-outline" style="flex: 1;"><i class="fa-solid fa-xmark"></i> إلغاء</button>
                 </div>
@@ -772,7 +926,7 @@
         </section>
 
         <!-- STUDENT TIMELINE (الخط الزمني المباشر للطالب) -->
-        <main class="timeline-section" aria-label="الخط الزمني الدراسي">
+        <section class="timeline-section" aria-label="الخط الزمني الدراسي">
 
             <!-- قسم 1: اليوم وغداً -->
             <div id="group-today-tomorrow" class="timeline-group" style="display: none;">
@@ -815,12 +969,12 @@
                 <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
                 <h3>لا توجد مواعيد أو اختبارات في خطك الزمني</h3>
                 <p>أضف أول اختبار أو واجب دراسي ليظهر خطك الزمني المنظم والمتبقي من الوقت مباشرة.</p>
-                <button type="button" id="empty-add-event-btn" class="btn btn-primary">
+                <button type="button" id="empty-add-event-btn" class="btn btn-primary" aria-expanded="false" aria-controls="event-form-card">
                     <i class="fa-solid fa-plus"></i> إضافة اختبار أو موعد
                 </button>
             </div>
 
-        </main>
+        </section>
 
         <!-- زر إعادة تعيين البيانات -->
         <div class="reset-bar">
