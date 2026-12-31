@@ -15,8 +15,8 @@ const context={console,Map,Intl,Number,Error,Promise,Headers,Response,Request,UR
 };
 const vmContext=vm.createContext(context);
 vmContext.window=vmContext;
-vm.runInContext(fs.readFileSync('analytics-dashboard.js','utf8'),vmContext);
 vm.runInContext(fs.readFileSync('analytics-countries.js','utf8'),vmContext);
+vm.runInContext(fs.readFileSync('analytics-dashboard.js','utf8'),vmContext);
 (async()=>{
  elements.load.onclick();
  await new Promise(resolve=>setImmediate(resolve));
