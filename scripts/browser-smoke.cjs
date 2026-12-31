@@ -719,6 +719,9 @@ const server = http.createServer((req, res) => {
         });
         const privacyPage=await privacy.newPage(); privacyPage.setDefaultTimeout(10000);
         const privacyErrors=[]; privacyPage.on('pageerror',error=>privacyErrors.push(error.message));
+        // Keep this smoke test focused on page/event payloads; seed today's local date so
+        // the independent new/returning classification request cannot race these assertions.
+        await privacyPage.addInitScript(()=>{const d=new Date();localStorage.setItem('hz_last_visit',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));});
         await privacyPage.goto(base+'/pomodoro.html?task=PRIVATE_TITLE&taskId=PRIVATE_ID&sessionMinutes=10');
         assert.equal(await privacyPage.locator('script[src$="/analytics.js"]').count(),0);
         assert.equal(await privacyPage.locator('script[src$="usage-analytics.js"]').count(),1,'The first-party collector script remains present on tracked pages');
