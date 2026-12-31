@@ -9,12 +9,12 @@ const elements=Object.fromEntries(ids.map(id=>[id,makeElement()]));
 const tables=makeElement();
 let requests=0;
 let shouldFail=false;
-const context={console,Map,Intl,Number,Error,Promise,Headers,Response,Request,URL,
+const windowObject={};
+const context={console,Map,Intl,Number,Error,Promise,Headers,Response,Request,URL,window:windowObject,
  document:{getElementById:id=>elements[id],createElement:()=>{const el=makeElement();let id='';Object.defineProperty(el,'id',{get:()=>id,set:value=>{id=value;elements[value]=el}});return el},querySelector:()=>tables},
  fetch:async()=>{requests++;if(shouldFail)throw new Error('network');return {ok:true,json:async()=>({rows:[],source_rows:[],totals:{page_views:1,active_seconds:60,actions:0},country_rows:[{country:'SA',event:'page_view',event_count:8}]})}},
 };
 const vmContext=vm.createContext(context);
-vmContext.window=vmContext;
 vm.runInContext(fs.readFileSync('analytics-countries.js','utf8'),vmContext);
 vm.runInContext(fs.readFileSync('analytics-dashboard.js','utf8'),vmContext);
 (async()=>{
