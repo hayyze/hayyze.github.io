@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const listeners={};
 const makeElement=()=>({value:'secret-token',textContent:'',hidden:false,className:'',children:[],parent:null,append(...items){items.forEach(item=>{item.parent=this;this.children.push(item)})},replaceChildren(...items){this.children=items;items.forEach(item=>{item.parent=this})},remove(){this.removed=true;if(this.parent)this.parent.children=this.parent.children.filter(item=>item!==this);for(const [key,value] of Object.entries(elements))if(value===this)delete elements[key]},addEventListener(type,fn){this['on'+type]=fn}});
-const ids=['token','status','report','views','time','actions','pages','events','sources','days','load','logout'];
+const ids=['token','status','report','views','time','actions','pages','events','sources','days','visitor-types','load','logout'];
 const elements=Object.fromEntries(ids.map(id=>[id,makeElement()]));
 const tables=makeElement();
 let requests=0;
