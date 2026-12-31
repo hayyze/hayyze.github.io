@@ -48,7 +48,7 @@ assert.match(client,/hz_last_visit/);
 assert.match(collect,/invalid_visit_type/);
 assert.match(report,/visit_rows/);
 assert.match(dashboard,/visitor-types/);
-assert.match(privacy,/hz_last_visit/);
+assert.match(privacy,/نحفظ في متصفحك تاريخ آخر زيارة لنعرف هل الزيارة جديدة أو متكررة، ولا نستخدمه للتعرف عليك/);
 assert.match(visitMigration,/PRIMARY KEY \(day, visit_type\)/);
 assert.match(client,/hayyiz_attribution_v1/,'First-touch campaign attribution uses sessionStorage only');
 assert.match(client,/utm_source/);assert.match(client,/study_plan_create/);assert.match(client,/study_plan_share/);
