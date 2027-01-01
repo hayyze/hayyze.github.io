@@ -40,7 +40,7 @@ function storedAttribution(){
  try{return cleanAttribution(JSON.parse(sessionStorage.getItem(attributionKey)||'null'))}catch(_){return null}
 }
 const currentUrl=new URL(location.href);
-if(location.hostname!=='hayyze.pages.dev'||!pages.has(page)||!queryAllowed(currentUrl)||privacySignal()||/(?:^|;\\s*)hz_exclude=1(?:;|$)/.test(document.cookie||''))return;
+if(location.hostname!=='hayyze.pages.dev'||!pages.has(page)||!queryAllowed(currentUrl)||privacySignal()||/(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie||''))return;
 function sendVisitType(){
  let previous,storage;
  try{storage=window.localStorage;previous=storage.getItem('hz_last_visit')}catch(_){return}
