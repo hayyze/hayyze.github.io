@@ -19,7 +19,7 @@ for (const successMarker of ['ensureShareButtons(weightedResult', 'ensureShareBu
 
 const createHook = "window.dispatchEvent(new Event('hayyiz:calendar-event-created'))";
 assert.ok(calendar.includes(createHook), 'Calendar emits an event after successful creation');
-assert.match(calendar, /if \(!saveEventToStorage\(eventObj, targetKey\)\) return;\s*window\.dispatchEvent\(new Event\('hayyiz:calendar-event-created'\)\)/,
+assert.match(calendar, /if \(!saveEventToStorage\(eventObj, targetKey\)\) \{[\s\S]*?تعذر حفظ الموعد[\s\S]*?return;[\s\S]*?window\.dispatchEvent\(new Event\('hayyiz:calendar-event-created'\)\)/,
   'Calendar creation is counted only after storage succeeds');
 assert.match(calendar, /return true;[\s\S]*?return false;/, 'Calendar storage reports success or failure');
 assert.equal((calendar.match(/hayyiz:calendar-event-created/g) || []).length, 1, 'Calendar creation emits exactly one event hook');
