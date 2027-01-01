@@ -88,7 +88,15 @@ BEGIN
         SELECT 1 FROM pg_constraint
         WHERE conrelid = 'public.sync_items'::regclass
           AND contype = 'f'
+          AND conkey = ARRAY[(
+              SELECT attnum FROM pg_attribute
+              WHERE attrelid = 'public.sync_items'::regclass AND attname = 'user_id'
+          )]::SMALLINT[]
           AND confrelid = 'auth.users'::regclass
+          AND confkey = ARRAY[(
+              SELECT attnum FROM pg_attribute
+              WHERE attrelid = 'auth.users'::regclass AND attname = 'id'
+          )]::SMALLINT[]
           AND confdeltype = 'c'
     ) THEN
         RAISE EXCEPTION 'sync_items must cascade when an Auth user is deleted';
