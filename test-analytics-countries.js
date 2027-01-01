@@ -47,10 +47,12 @@ const fs = require('node:fs');
     assert.equal((await (await call(report, {}, 401, {})).json()).country_rows, undefined);
     const rows = (await (await call(report, {}, 200, {})).json()).country_rows;
     assert.deepEqual(rows.map(r => r.country).sort(), ['OTHER', 'OTHER', 'SY']);
-    assert.match(queries[0].sql, /day < \?/);
-    assert.equal(queries[0].args[0], '2026-10-04', '90-day deletion cutoff uses the Riyadh date');
-    assert.match(queries[1].sql, /day>=\?/);
-    assert.equal(queries[1].args[0], '2026-12-03', '30-day report window uses the Riyadh date');
+    const deletion = writes.find(item => item.sql.startsWith('DELETE FROM usage_country_daily'));
+    assert.ok(deletion, 'Country rows are cleaned during report generation');
+    assert.match(deletion.sql, /day < \\?/);
+    assert.equal(deletion.args[0], '2026-10-04', '90-day deletion cutoff uses the Riyadh date');
+    assert.match(queries[0].sql, /day>=\\?/);
+    assert.equal(queries[0].args[0], '2026-12-03', '30-day report window uses the Riyadh date');
     console.log('Country counts tests passed: Riyadh day boundary, 90-day retention and 30-day report window.');
   } finally {
     global.Date = RealDate;
