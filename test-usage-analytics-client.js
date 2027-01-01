@@ -46,6 +46,8 @@ function run(options={}){
  assert.equal(subjectHash.events().length,1,'Ordinary subject anchor hashes are allowed');
  const tokenHash=run({url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'});
  assert.equal(tokenHash.events().length,0,'Token-like hash parameters remain excluded');
+ const tokenNameHash=run({url:'https://hayyze.pages.dev/pomodoro.html#access_token'});
+ assert.equal(tokenNameHash.events().length,0,'Bare authentication token hash names remain excluded');
  const ordinaryHash=run({url:'https://hayyze.pages.dev/study-planner.html#sp2-form-card'});
  assert.equal(ordinaryHash.events().length,1,'Ordinary internal anchor hashes do not suppress tracking');
  for(const path of ['assistant.html','workspaces.html']){
