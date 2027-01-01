@@ -12,7 +12,7 @@ const visitMigration=fs.readFileSync('migrations/0006_usage_visit_type_daily.sql
 const middleware=fs.readFileSync('functions/_middleware.js','utf8');
 const terms=fs.readFileSync('terms.html','utf8');
 
-assert.match(collect,/LIMITS=Object\.freeze\(\{minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200\}\)/);
+assert.match(collect,/LIMITS=Object\.freeze\(\{minute:300,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200\}\)/);
 assert.match(collect,/ALLOWED_PAGES/);
 assert.match(collect,/ALLOWED_EVENTS/);
 assert.match(collect,/request\.headers\.get\('Origin'\)/);
@@ -23,7 +23,7 @@ assert.match(collect,/LIMITS\.cleanupRowsPerDay/); assert.match(collect,/date\('
 assert.doesNotMatch(collect,/user_id|visitor_id|email|ip_address|user_agent|task_text|note_text/i);
 assert.match(report,/ANALYTICS_ADMIN_TOKEN/);
 assert.match(report,/analytics_admin_rate_limits/);
-assert.match(report,/hashClientIp/);
+assert.doesNotMatch(report,/hashClientIp|CF-Connecting-IP|ip:/,'Dashboard limiter does not derive or store IP pseudonyms');
 assert.match(report,/LIMITS\.cleanupRowsPerDay/);
 assert.match(report,/dayCount===null/);
 assert.match(report,/ipCount===null/);
@@ -62,7 +62,8 @@ assert.match(privacy,/القياس الداخلي المجمّع/);
 assert.match(privacy,/تُحفظ هذه الأعداد/);
 assert.match(privacy,/تاريخ آخر زيارة لنعرف هل الزيارة جديدة أو متكررة/);
 assert.match(privacy,/DNT وGPC/);
-assert.match(privacy,/HMAC-SHA-256/);
+assert.match(privacy,/hz_exclude=1/);
+assert.match(privacy,/توقيت الرياض/);
 assert.match(privacy,/أكثر من دقيقتين/);
 assert.match(privacy,/90 يوماً/);
 assert.match(privacy,/يُحتفظ بالأعداد المجمعة للتحليلات الداخلية/);
