@@ -67,6 +67,19 @@ function makePage({ initial={}, failKey=null, invalidReadKey=null }={}) {
     assert.match(page.alerts[0],/تعذر حفظ الموعد/,'The user is told that saving failed');
   }
   {
+    const page=makePage({initial:{'hayyiz-custom-events':JSON.stringify(original),'hayyiz-student-exams':'[]'}});
+    page.storage.setItem = (key, value) => {
+      page.writes.push(key);
+      if (key==='hayyiz-student-exams') return false;
+      page.values.set(key,String(value));
+      return true;
+    };
+    await page.submit();
+    assert.deepEqual(JSON.parse(page.values.get('hayyiz-custom-events')),original,'A false write result preserves the old list');
+    assert.deepEqual(JSON.parse(page.values.get('hayyiz-student-exams')),[],'A false write result does not replace the destination list');
+    assert.match(page.alerts[0],/تعذر حفظ الموعد/);
+  }
+  {
     const page=makePage({initial:{'hayyiz-custom-events':JSON.stringify(original)},invalidReadKey:'hayyiz-student-exams'});
     await page.submit();
     assert.deepEqual(JSON.parse(page.values.get('hayyiz-custom-events')),original,'Read failure preserves the original list');
