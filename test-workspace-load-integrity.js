@@ -83,7 +83,8 @@ function clientFor(tableData, failedTable) {
         const { browser, saved } = makeBrowser(clientFor(scenario.data, scenario.table));
         browser.__hayyizWorkspaceTestHooks.setCurrentUser({ id: 'user-1' });
         const loaded = await browser.__hayyizWorkspaceTestHooks.loadAllWorkspaceData();
-        assert(loaded === false && saved.length === 0,
+        browser.syncWorkspaceTasksToLocalTodos(); // Simulate a realtime callback during the failed-load window.
+        assert(loaded === false && saved.length === 0 && !browser.__hayyizWorkspaceTestHooks.getCaches().workspaceSnapshotReady,
             'failed ' + scenario.table + ' query preserves local workspace tasks');
     }
 
@@ -94,7 +95,7 @@ function clientFor(tableData, failedTable) {
         }, null));
         browser.__hayyizWorkspaceTestHooks.setCurrentUser({ id: 'user-1' });
         const loaded = await browser.__hayyizWorkspaceTestHooks.loadAllWorkspaceData();
-        assert(loaded === true && saved.length === 1 && saved[0].length === 0,
+        assert(loaded === true && saved.length === 1 && saved[0].length === 0 && browser.__hayyizWorkspaceTestHooks.getCaches().workspaceSnapshotReady,
             'complete successful snapshot performs workspace-task cleanup');
     }
 
