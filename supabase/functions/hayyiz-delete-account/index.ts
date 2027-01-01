@@ -142,16 +142,22 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Remove account-specific AI quota events and RPC rate-limit counters that
-    // are intentionally stored outside auth.users foreign-key cascades.
-    const { error: operationalCleanupError } = await admin.rpc(
-      "cleanup_deleted_user_operational_data",
-      { p_user_id: userId },
-    );
-    if (operationalCleanupError) {
-      console.error("Account operational-data cleanup failed:", operationalCleanupError.code || "cleanup_error");
+    // Clean account-linked operational data before deleting the Auth user.
+    // If cleanup cannot be confirmed, keep the account intact so deletion can be retried.
+    let cleanupErrorCode = "";
+    try {
+      const { error: operationalCleanupError } = await admin.rpc(
+        "cleanup_deleted_user_operational_data",
+        { p_user_id: userId },
+      );
+      if (operationalCleanupError) cleanupErrorCode = operationalCleanupError.code || "cleanup_error";
+    } catch (_) {
+      cleanupErrorCode = "cleanup_unavailable";
+    }
+    if (cleanupErrorCode) {
+      console.error("Account operational-data cleanup failed:", cleanupErrorCode);
       return json({
-        error: "تعذر إكمال تنظيف بيانات الحساب الآن. لم يُحذف الحساب؛ حاول لاحقًا أو تواصل مع الدعم.",
+        error: "تعذر تنظيف بيانات الحساب التشغيلية الآن. لم يُحذف الحساب؛ حاول مجددًا أو تواصل مع الدعم.",
         code: "ACCOUNT_CLEANUP_FAILED",
       }, 500, origin);
     }

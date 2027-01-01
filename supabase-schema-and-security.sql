@@ -15,7 +15,7 @@ CREATE SCHEMA IF NOT EXISTS private;
 -- 2. MAIN SYNC TABLE STRUCTURE & POLICIES
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS public.sync_items (
-    user_id UUID NOT NULL DEFAULT auth.uid(),
+    user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
     tool TEXT NOT NULL,
     item_id TEXT NOT NULL,
     data JSONB NOT NULL,
@@ -431,6 +431,18 @@ $$;
 -- =============================================================================
 -- 3. PRIVATE RATE-LIMITING SCHEMA FOR POSTGREST PROTECTION
 -- =============================================================================
+-- Internal AI request ledger used by account-deletion privacy cleanup.
+-- It has no direct grants or policies for browser-facing roles.
+CREATE TABLE IF NOT EXISTS private.ai_request_events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID NOT NULL,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE private.ai_request_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE private.ai_request_events FROM PUBLIC, anon, authenticated;
+CREATE INDEX IF NOT EXISTS ai_request_events_user_time_idx
+    ON private.ai_request_events (user_id, requested_at DESC);
+
 CREATE TABLE IF NOT EXISTS private.rate_limits (
     key TEXT PRIMARY KEY,
     attempts INT NOT NULL DEFAULT 1,

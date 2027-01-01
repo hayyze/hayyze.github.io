@@ -54,6 +54,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f scripts/test-workspace-member-policy.sql
           psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261227123157_hayyiz_auth_consents.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-auth-consent-migration.sql
+          # Exercise both PR migrations in the disposable database; production remains untouched.
+          psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261229143128_require_account_consent_for_ai_quota.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/test-ai-quota-consent-migration.sql
+          psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261229150000_cleanup_assistant_quota_on_account_deletion.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/test-account-deletion-cleanup.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-web-push-migration.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-sync-write-hardening.sql
           psql -v ON_ERROR_STOP=1 -f scripts/test-database-security.sql

@@ -67,9 +67,7 @@ function applySiteSecurityHeaders(headers, hostname) {
     headers.set('X-Frame-Options', 'DENY');
     headers.set('Strict-Transport-Security', 'max-age=31536000');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (!headers.has('Access-Control-Allow-Origin')) {
-        headers.set('Access-Control-Allow-Origin', '*');
-    }
+    headers.delete('Access-Control-Allow-Origin');
     if (hostname !== 'hayyze.pages.dev') {
         headers.set('X-Robots-Tag', 'noindex');
     }
@@ -142,12 +140,22 @@ function countServerView(request, env, waitUntil) {
 }
 
 export async function onRequest({ request, next, env, waitUntil }) {
-    const response = await next();
+    let response = await next();
     const contentType = response.headers.get('Content-Type') || '';
-    if (request.method !== 'GET' || response.status !== 200 ||
-        !contentType.toLowerCase().includes('text/html')) {
-        return response;
+    if (!contentType.toLowerCase().includes('text/html')) return response;
+
+    // CORS is unnecessary for document navigations; remove inherited headers
+    // from every HTML response, including non-200 and auth responses.
+    if (response.headers.has('Access-Control-Allow-Origin')) {
+        const headers = new Headers(response.headers);
+        headers.delete('Access-Control-Allow-Origin');
+        response = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers
+        });
     }
+    if (request.method !== 'GET' || response.status !== 200) return response;
 
     countServerView(request, env, waitUntil);
 
