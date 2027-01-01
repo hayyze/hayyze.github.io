@@ -508,7 +508,7 @@ async function runTests() {
     await secondDelete;
     const afterSecondResponse = JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_race'];
     assert(afterSecondResponse.operationId === secondPendingEntry.operationId && afterSecondResponse.synced === true, 'Scenario 11: Second response acknowledges only the current delete operation');
-    assert(localStorage.getItem('hayyiz-sync-last-time-notes') === new Date(fixedNow).toISOString(), 'Scenario 11: Only the latest confirmed delete advances lastSyncTime');
+    assert(localStorage.getItem('hayyiz-sync-last-time-notes') === new Date(mockServerNow).toISOString(), 'Scenario 11: Only the latest confirmed delete advances lastSyncTime using the database clock');
     Date.now = realNowForRace;
 
     // SCENARIO 12: Delayed Auth Cannot Reorder an Individual Delete Ahead of a Newer Collection Delete
@@ -594,6 +594,21 @@ async function runTests() {
     assert(retryResult && retryResult.skipped && latestRetryEntry.operationId !== staleRetryOperation, 'Scenario 14: Network retry is skipped after a newer local delete supersedes it');
     assert(hayyizGetSyncStatus('notes').state !== 'syncing', 'Scenario 14: Stale retry does not leave the tool in syncing state');
     assert(localStorage.getItem('hayyiz-sync-last-time-notes') === 'before-retry' && JSON.parse(localStorage.getItem('hayyiz-deleted-items'))['notes:n_retry_stale'].operationId === latestRetryEntry.operationId, 'Scenario 14: Skipped retry does not update lastSyncTime or replace the latest operation');
+
+    // SCENARIO 15: Device Clock Skew Cannot Advance the Incremental Cursor
+    console.log('\\n--- SCENARIO 15: Device Clock Skew and Server Cursor ---');
+    const realNowForSkew = Date.now;
+    const skewedDeviceNow = Date.UTC(2035, 0, 1);
+    Date.now = () => skewedDeviceNow;
+    mockDb = [];
+    localStorage.clear();
+    const skewedTask = { id: 't_clock_skew', text: 'ساعة جهاز منحرفة', completed: false, created: skewedDeviceNow, updated: skewedDeviceNow };
+    localStorage.setItem('hayyiz-todos', JSON.stringify([skewedTask]));
+    await hayyizSyncTool('todos');
+    const serverCursor = localStorage.getItem('hayyiz-sync-last-time-todos');
+    assert(Boolean(serverCursor) && Date.parse(serverCursor) < skewedDeviceNow, 'Scenario 15: Incremental cursor uses the server clock, not a device clock set in the future');
+    assert(mockDb.some(row => row.item_id === 't_clock_skew' && row.server_updated_at), 'Scenario 15: Remote sync rows receive a server-owned timestamp');
+    Date.now = realNowForSkew;
 
     console.log(`\n===================================`);
     console.log(`TEST SUITE RESULTS: ${passed} Passed, ${failed} Failed`);
