@@ -287,6 +287,29 @@ button, input, select, textarea {
     font-weight: 700;
 }
 
+/* Grouped tool navigation: make the existing choices easier to scan. */
+.nav-menu-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.nav-menu-group + .nav-menu-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border);
+}
+
+.nav-menu-heading {
+    display: block;
+    padding: 5px 12px 3px;
+    color: var(--color-text-secondary);
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.5;
+    cursor: default;
+}
+
 /* Mobile Collapsible Nav Submenus */
 .mobile-nav-group {
     width: 100%;

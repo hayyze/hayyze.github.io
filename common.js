@@ -154,6 +154,65 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Group the existing tool links by student intent without changing their
+    // destinations, active state, or underlying page implementations.
+    function groupHayyizToolNavigation() {
+        const definitions = [
+            { label: 'المذاكرة', hrefs: ['pomodoro.html', 'study-planner.html', 'subject.html', 'notes.html', 'workspaces.html'] },
+            { label: 'التنظيم والمتابعة', hrefs: ['todo.html', 'calculator.html', 'habits.html'] },
+            { label: 'الحسابات وأدوات إضافية', hrefs: ['gpa.html', 'game.html'] }
+        ];
+
+        document.querySelectorAll('.nav-dropdown-menu').forEach(menu => {
+            if (menu.dataset.hayyizGrouped === 'true') return;
+            const links = Array.from(menu.children).filter(child =>
+                child.matches && child.matches('a.dropdown-item')
+            );
+            if (links.length < 5 || !links.some(link => definitions.some(group =>
+                group.hrefs.some(href => (link.getAttribute('href') || '').endsWith(href))
+            ))) return;
+
+            const fragment = document.createDocumentFragment();
+            const used = new Set();
+
+            definitions.forEach(group => {
+                const matching = links.filter(link =>
+                    group.hrefs.some(href => (link.getAttribute('href') || '').endsWith(href))
+                );
+                if (!matching.length) return;
+
+                const section = document.createElement('div');
+                section.className = 'nav-menu-group';
+                const heading = document.createElement('span');
+                heading.className = 'nav-menu-heading';
+                heading.textContent = group.label;
+                section.appendChild(heading);
+                matching.forEach(link => {
+                    used.add(link);
+                    section.appendChild(link);
+                });
+                fragment.appendChild(section);
+            });
+
+            const remaining = links.filter(link => !used.has(link));
+            if (remaining.length) {
+                const section = document.createElement('div');
+                section.className = 'nav-menu-group';
+                const heading = document.createElement('span');
+                heading.className = 'nav-menu-heading';
+                heading.textContent = 'أدوات أخرى';
+                section.appendChild(heading);
+                remaining.forEach(link => section.appendChild(link));
+                fragment.appendChild(section);
+            }
+
+            menu.replaceChildren(fragment);
+            menu.dataset.hayyizGrouped = 'true';
+        });
+    }
+
+    groupHayyizToolNavigation();
+
     // الثيم
     const savedTheme = hayyizStorage.getItem('hayyiz-theme') || 'light';
     const isDark = savedTheme === 'dark';

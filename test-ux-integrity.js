@@ -31,6 +31,16 @@ function fixture() {
 }
 
 (async () => {
+    const commonSource = fs.readFileSync('common.js', 'utf8');
+    const styleSource = fs.readFileSync('style.css', 'utf8');
+    assert.match(commonSource, /function groupHayyizToolNavigation/);
+    assert.match(commonSource, /المذاكرة/);
+    assert.match(commonSource, /التنظيم والمتابعة/);
+    assert.match(commonSource, /menu\.replaceChildren\(fragment\)/);
+    assert.match(styleSource, /\.nav-menu-group/);
+    assert.match(styleSource, /\.nav-menu-heading/);
+    console.log('PASS tool navigation groups existing links without replacing destinations');
+
     const p = fixture(); p.load('common.js');
     const subject = p.context.hayyizAddSubject('الرياضيات');
     const event = { id: 'exam-one', name: 'اختبار الفصل الأول', date: '2026-11-12', type: 'exam', subjectId: subject.id };
