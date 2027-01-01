@@ -57,7 +57,7 @@ for (const value of urls) {
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 assert.equal(manifest.lang, 'ar');
 assert.equal(manifest.dir, 'rtl');
-assert.equal(manifest.id, '/');
+assert.equal(manifest.id, '/index.html', 'PWA app identity remains stable across the start_url change');
 assert.equal(manifest.start_url, '/');
 assert.equal(manifest.scope, '/');
 for (const icon of manifest.icons || []) {
