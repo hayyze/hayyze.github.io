@@ -101,15 +101,35 @@ export async function recordUsageEvent(db,data,now=new Date()){
   // Each aggregate table gets the full 1,200-row daily cleanup cap.
   statements.push(db.prepare("DELETE FROM usage_daily WHERE rowid IN (SELECT rowid FROM usage_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
   statements.push(db.prepare("DELETE FROM usage_source_daily WHERE rowid IN (SELECT rowid FROM usage_source_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+  statements.push(db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
  }
  const results=await db.batch(statements);
  if(!Array.isArray(results)||results.length!==statements.length)throw new Error('d1_aggregate_result_unavailable');
  const usageUpsertRowsWritten=rowsWritten(results[0]);
  const sourceRowsWritten=writeSource?rowsWritten(results[1]):0;
  const cleanupStart=writeSource?2:1;
- const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[cleanupStart])+rowsWritten(results[cleanupStart+1]):0;
+ const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[cleanupStart])+rowsWritten(results[cleanupStart+1])+rowsWritten(results[cleanupStart+2]):0;
  const usageRowsWritten=usageUpsertRowsWritten+sourceRowsWritten+cleanupRowsWritten;
  return {status:202,rowsWritten:counterRowsWritten+usageRowsWritten,counterRowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:minuteCounter.rowsWritten,cleanupClaimRowsWritten:cleanup.rowsWritten,usageRowsWritten,usageUpsertRowsWritten,sourceRowsWritten,cleanupRowsWritten};
+}
+
+export async function recordVisitType(db,visitType,now=new Date()){
+ if(visitType!=='new'&&visitType!=='returning')return {status:400};
+ const timestamp=now instanceof Date?now.getTime():Number(now);
+ if(!Number.isFinite(timestamp))throw new Error('invalid_analytics_timestamp');
+ const minuteStart=Math.floor(timestamp/60000)*60;
+ const dayStart=Math.floor(timestamp/86400000)*86400;
+ const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
+ if(!dayCounter.row)return {status:429};
+ const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
+ if(!minuteCounter.row)return {status:429};
+ const cleanup=await claimDailyCleanup(db,dayStart);
+ const day=new Date(timestamp).toISOString().slice(0,10);
+ if(cleanup.claimed){
+  await db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay).run();
+ }
+ await db.prepare("INSERT INTO usage_visit_type_daily(day,visit_type,visit_count) VALUES(?,?,1) ON CONFLICT(day,visit_type) DO UPDATE SET visit_count=visit_count+1").bind(day,visitType).run();
+ return {status:202};
 }
 
 export async function onRequestPost({request,env}){
@@ -123,6 +143,10 @@ export async function onRequestPost({request,env}){
  const data=await readBody(request);
  if(data===null)return json({error:'too_large_or_unreadable'},413);
  if(data===undefined)return json({error:'bad_json'},400);
+ if(data&&Object.prototype.hasOwnProperty.call(data,'visit_type')){
+  if(Object.keys(data).length!==1||(data.visit_type!=='new'&&data.visit_type!=='returning'))return json({error:'invalid_visit_type'},400);
+  try{const result=await recordVisitType(env.USAGE_ANALYTICS,data.visit_type);return result.status===429?json({error:'rate_limited'},429):json({ok:true},202)}catch(_){return json({error:'storage_unavailable'},503)}
+ }
  if(!data||!ALLOWED_PAGES.has(data.page)||!ALLOWED_EVENTS.has(data.event))return json({error:'invalid_event'},400);
  const seconds=data.event==='page_time'?Number(data.duration_seconds):0;
  if(data.event==='page_time'&&(!Number.isInteger(seconds)||seconds<1||seconds>LIMITS.maxDurationSeconds))return json({error:'invalid_duration'},400);

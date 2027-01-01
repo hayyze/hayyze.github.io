@@ -41,6 +41,21 @@ function storedAttribution(){
 }
 const currentUrl=new URL(location.href);
 if(!pages.has(page)||!queryAllowed(currentUrl)||privacySignal())return;
+function sendVisitType(){
+ let previous,storage;
+ try{storage=window.localStorage;previous=storage.getItem('hz_last_visit')}catch(_){return}
+ const date=new Date(),today=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+ if(previous===today)return;
+ const probeKey='hz_last_visit_probe';
+ try{
+  const probePrevious=storage.getItem(probeKey);
+  storage.setItem(probeKey,'1');
+  if(probePrevious===null)storage.removeItem(probeKey);else storage.setItem(probeKey,probePrevious);
+ }catch(_){return}
+ const visitType=previous===null?'new':'returning';
+ fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visit_type:visitType}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>{if(response&&response.ok){try{storage.setItem('hz_last_visit',today)}catch(_){}}}).catch(()=>{});
+}
+sendVisitType();
 // First-touch within this tab session only (sessionStorage only, no cookie or visitor ID):
 // a stored attribution wins over later utm tags so in-site navigation keeps the source.
 let attribution=storedAttribution();

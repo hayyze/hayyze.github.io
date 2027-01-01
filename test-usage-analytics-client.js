@@ -3,16 +3,16 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('usage-analytics.js','utf8');
 function run(options={}){
- let now=100000,nextTimer=0,requests=[],documentListeners={},windowListeners={},intervals=new Map();
- class FakeDate extends Date{static now(){return now}}
+ let now=options.now??Date.parse('2026-12-30T12:00:00Z'),nextTimer=0,requests=[],documentListeners={},windowListeners={},intervals=new Map();
+ class FakeDate extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}}
  const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
  const storageData=options.storageData||new Map();
- const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};
+ const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))},removeItem(k){storageData.delete(k)}};
  const context=vm.createContext({
-  window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,
-  fetch(url,init){requests.push({url,init});return Promise.resolve({ok:true})},
+  window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,localStorage,
+  fetch(url,init){requests.push({url,init});return Promise.resolve({ok:options.fetchOk!==false})},
   setInterval(fn,delay){const id=++nextTimer;intervals.set(id,{fn,delay});return id},
   clearInterval(id){intervals.delete(id)},
   addEventListener(name,fn,listenerOptions){windowListeners[name]={fn,options:listenerOptions}},
@@ -25,7 +25,7 @@ function run(options={}){
   advance(seconds){now+=seconds*1000},
   fireWindow(name,event={}){windowListeners[name]?.fn(event)},
   click(id){documentListeners.click({target:{closest(){return{id}}}})},
-  events(){return requests.map(r=>JSON.parse(r.init.body))}
+  events(){return requests.map(r=>JSON.parse(r.init.body)).filter(v=>v.event)},visitRequests(){return requests.map(r=>JSON.parse(r.init.body)).filter(v=>v.visit_type)}
  };
 }
 (()=>{
@@ -150,4 +150,22 @@ function run(options={}){
  assert.equal(shareLanding.events()[0].source,'share','Plan-card share links are attributable');
 
  console.log('Usage analytics client tests passed: 15-second tick cap, eight-hour suspension, bfcache resume, no consent/cookies, session-only first-touch campaign attribution, hidden/pagehide remainder, DNT/GPC and sensitive URLs.');
-})()
+})();
+
+(async()=>{
+ const first=run();await Promise.resolve();await Promise.resolve();
+ assert.deepEqual(first.visitRequests(),[{visit_type:'new'}],'First visit sends only new');
+ const today=first.storageData.get('hz_last_visit');
+ assert.match(today,/^\d{4}-\d{2}-\d{2}$/,'Stored local date uses YYYY-MM-DD');
+ const same=run({storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();
+ assert.equal(same.visitRequests().length,0,'Same-day visit sends nothing');
+ const later=run({now:Date.parse(today+'T12:00:00Z')+86400000,storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();
+ assert.deepEqual(later.visitRequests(),[{visit_type:'returning'}],'Later-day visit sends returning');
+ const disabled=run({localStorageDisabled:true});await Promise.resolve();await Promise.resolve();
+ assert.equal(disabled.visitRequests().length,0,'Disabled localStorage sends nothing');
+ const writeDisabled=run({localStorageWriteDisabled:true});await Promise.resolve();await Promise.resolve();
+ assert.equal(writeDisabled.visitRequests().length,0,'Read-only/unwritable localStorage sends nothing');
+ const failed=run({fetchOk:false});await Promise.resolve();await Promise.resolve();
+ assert.equal(failed.storageData.has('hz_last_visit'),false,'A failed send must not update the local date');
+ console.log('New/returning visit client tests passed.');
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -36,6 +36,7 @@ const assert = require('node:assert/strict');
           async all() {
             if (sql.includes('FROM usage_source_daily')) return { results: [{ source: 'instagram', medium: 'organic', campaign: 'reel03', page: '/study-planner', event: 'page_view', event_count: 3, duration_seconds: 0 }] };
             if (sql.includes('FROM usage_daily')) return { results: [] };
+            if (sql.includes('FROM usage_visit_type_daily')) return { results: [] };
             throw new Error('Unexpected all() query: ' + sql);
           },
           async run() {
