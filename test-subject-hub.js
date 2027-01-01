@@ -9,6 +9,7 @@ const todoJs = fs.readFileSync('./todo.js', 'utf8');
 
 // Mock DOM & Storage
 global.window = global;
+global.dispatchEvent = () => true;
 global.document = {
     readyState: 'complete',
     body: { classList: { toggle: () => {}, add: () => {}, remove: () => {} }, appendChild: () => {} },
