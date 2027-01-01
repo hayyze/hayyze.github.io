@@ -39,11 +39,6 @@ VALUES
     (current_setting('hayyiz_test.cleanup_user')::uuid),
     (current_setting('hayyiz_test.other_user')::uuid);
 
-INSERT INTO public.sync_items (user_id, tool, item_id, data)
-VALUES
-    (current_setting('hayyiz_test.cleanup_user')::uuid, 'notes', 'cleanup-target', '{"id":"cleanup-target"}'::jsonb),
-    (current_setting('hayyiz_test.other_user')::uuid, 'notes', 'cleanup-other', '{"id":"cleanup-other"}'::jsonb);
-
 INSERT INTO private.rate_limits (key, attempts, window_start, expires_at)
 VALUES
     ('assistant:user:' || current_setting('hayyiz_test.cleanup_user'), 1, now(), now() + interval '1 day'),
@@ -52,7 +47,15 @@ VALUES
     ('assistant:global:cleanup-test', 1, now(), now() + interval '1 day'),
     ('assistant:user:' || current_setting('hayyiz_test.other_user'), 1, now(), now() + interval '1 day');
 
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 SET LOCAL ROLE service_role;
+
+INSERT INTO public.sync_items (user_id, tool, item_id, data)
+VALUES
+    (current_setting('hayyiz_test.cleanup_user')::uuid, 'notes', 'cleanup-target', '{"id":"cleanup-target"}'::jsonb),
+    (current_setting('hayyiz_test.other_user')::uuid, 'notes', 'cleanup-other', '{"id":"cleanup-other"}'::jsonb);
+
 SELECT public.cleanup_deleted_user_operational_data(current_setting('hayyiz_test.cleanup_user')::uuid);
 RESET ROLE;
 
