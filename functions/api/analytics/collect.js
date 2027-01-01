@@ -118,13 +118,13 @@ export async function recordVisitType(db,visitType,now=new Date()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
  if(!Number.isFinite(timestamp))throw new Error('invalid_analytics_timestamp');
  const minuteStart=Math.floor(timestamp/60000)*60;
- const dayStart=Math.floor(timestamp/86400000)*86400;
+ const dayStart=Math.floor((timestamp+10800000)/86400000)*86400-10800;
  const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
  if(!dayCounter.row)return {status:429};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
  if(!minuteCounter.row)return {status:429};
  const cleanup=await claimDailyCleanup(db,dayStart);
- const day=new Date(timestamp).toISOString().slice(0,10);
+ const day=new Date(timestamp+10800000).toISOString().slice(0,10);
  if(cleanup.claimed){
   await db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','+3 hours','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay).run();
  }
