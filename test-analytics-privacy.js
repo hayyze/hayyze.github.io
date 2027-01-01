@@ -19,13 +19,25 @@ for(const file of ['assistant.html','subject.html','workspaces.html']){
 }
 const sw=fs.readFileSync('sw.js','utf8');
 assert.doesNotMatch(sw,/['"]\.\/analytics\.js['"]/i,'The service worker no longer precaches the removed script');
-assert.match(sw,/heez-v1\.11\.30/,'The service-worker cache version is advanced');
+assert.match(sw,/heez-v1\.11\.33/,'The service-worker cache version is advanced');
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.doesNotMatch(privacy,/Google Analytics|hayyiz-analytics-consent-v1|hayyiz-analytics-preferences/);
 assert.match(privacy,/server_view/);
 assert.match(privacy,/page_time/);
 assert.match(privacy,/utm_source/,'Privacy page discloses campaign-tag attribution');
 assert.match(privacy,/sessionStorage/,'Privacy page discloses session-only attribution storage');
+assert.match(privacy,/hz_exclude=1/,'Privacy page discloses the opt-out preference cookie');
+assert.match(privacy,/أعداد مجمعة لمشاهدات الصفحات وإنشاء خطط المذاكرة ومشاركتها/,'Privacy policy discloses the country-counted event categories');
+assert.match(privacy,/رمز الدولة التقريبي الذي توفره Cloudflare/,'Privacy policy identifies approximate Cloudflare country codes');
+assert.match(privacy,/ولا تُربط بصفحة محددة أو حملة/,'Country counts are explicitly separated from page and campaign attribution');
+assert.match(privacy,/تُحذف سجلات الدول الأقدم من 90 يومًا عند عرض تقرير الإدارة/,'Privacy policy discloses country-row retention and report-time deletion');
+assert.doesNotMatch(privacy,/تُحذف سجلات الدول الأقدم من 90 يومًا عند عرض تقرير الإدارة \(90 يوماً\)/,'Country retention period is not repeated in parentheses');
+assert.match(privacy,/privacy-analytics-controls\.js/,'Public privacy page loads the external opt-out controls');
+assert.match(privacy,/id="privacy-exclude-device"/,'Visitors can exclude this browser without an admin token');
+assert.match(privacy,/id="privacy-include-device"/,'Visitors can undo the exclusion without an admin token');
+
+assert.match(privacy,/توقيت الرياض/,'Privacy page discloses Riyadh-time analytics dates');
+assert.match(privacy,/HMAC-SHA-256/,'Privacy policy discloses the separate admin abuse limiter pseudonym');
 assert.match(sw,/'\.\/study-plan-share-image\.js'/,'Service worker precaches the plan share card module');
 const index=fs.readFileSync('index.html','utf8');
 assert.match(index,/name="google-site-verification"/,'Search Console meta verification remains present');

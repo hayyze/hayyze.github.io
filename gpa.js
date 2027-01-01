@@ -1049,6 +1049,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
       }
 
       renderRequiredResult(resultBox, res, targetMode, targetIdx);
+      window.dispatchEvent(new Event('hayyiz:gpa-calculated'));
     }
 
     function renderRequiredResult(box, res, targetMode, targetIdx) {
@@ -1353,6 +1354,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         trackLabel: trackSelect && trackSelect.selectedOptions[0] ? trackSelect.selectedOptions[0].textContent.trim() : ""
       });
       renderGoalAndWhatIf(list, gpa, card);
+      window.dispatchEvent(new Event('hayyiz:gpa-calculated'));
     }
 
     function resetAll() {
@@ -1431,6 +1433,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
           { name: "ثالث ثانوي", grade: y3, weight: 40 }
         ]
       });
+      window.dispatchEvent(new Event('hayyiz:gpa-calculated'));
     }
 
     function resetCumulative() {
@@ -1664,6 +1667,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             weight: parseStrictNumber(item.percent)
           }))
       });
+      window.dispatchEvent(new Event('hayyiz:gpa-calculated'));
     }
 
     function resetWeightedScores() {

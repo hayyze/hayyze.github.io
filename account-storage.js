@@ -70,7 +70,7 @@
     }
     global.hayyizStorage = Object.freeze({
         getItem(key) { const name = physical(key); return batch && batch.values.has(name) ? batch.values.get(name) : native.getItem(name); },
-        setItem(key, value) { const name = physical(key); if (batch) batch.values.set(name, String(value)); else native.setItem(name, String(value)); },
+        setItem(key, value) { const name = physical(key); if (batch) batch.values.set(name, String(value)); else native.setItem(name, String(value)); return true; },
         removeItem(key) { const name = physical(key); if (batch) batch.values.set(name, null); else native.removeItem(name); },
         key(index) { return keys()[index] || null; },
         get length() { return keys().length; },

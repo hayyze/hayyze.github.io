@@ -24,7 +24,7 @@ const fs=require('node:fs');
       return{results:[],meta:{rows_written:existed?1:3}};
      }
      if(statement.sql.includes('INSERT INTO usage_daily')){
-      const key=statement.args[1]+'|'+statement.args[2];usageWrites++;
+      const key=statement.args[0]+'|'+statement.args[1]+'|'+statement.args[2];usageWrites++;
       const existed=usage.has(key);usage.set(key,(usage.get(key)||0)+1);
       return{results:[],meta:{rows_written:existed?1:3}};
      }
@@ -36,7 +36,7 @@ const fs=require('node:fs');
  function request(data,options={}){
   const headers=new Headers();if(options.origin!==null)headers.set('Origin',options.origin||'https://hayyze.pages.dev');
   headers.set('Content-Type','application/json');
-  return new Request('https://hayyze.pages.dev/api/analytics/collect',{method:'POST',headers,body:options.raw??JSON.stringify(data)});
+  return new Request(options.url||'https://hayyze.pages.dev/api/analytics/collect',{method:'POST',headers,body:options.raw??JSON.stringify(data)});
  }
  const visitDb=database();
  const visitAccepted=await onRequestPost({request:request({visit_type:'new'}),env:{USAGE_ANALYTICS:visitDb}});
@@ -58,6 +58,8 @@ const fs=require('node:fs');
  assert.equal(missingOrigin.status,403);
  const foreignOrigin=await onRequestPost({request:request({page:'/',event:'page_view'},{origin:'https://attacker.example'}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(foreignOrigin.status,403);
+ const previewHost=await onRequestPost({request:request({page:'/',event:'page_view'},{url:'https://abc123.hayyze.pages.dev/api/analytics/collect',origin:'https://abc123.hayyze.pages.dev'}),env:{USAGE_ANALYTICS:database()}});
+ assert.equal(previewHost.status,403,'Preview Pages hosts cannot submit events');
  const oversized=await onRequestPost({request:request({},{raw:JSON.stringify({page:'/',event:'page_view',padding:'x'.repeat(2100)})}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(oversized.status,413,'Bodies larger than 2 KB are rejected');
  const base={page:'/',event:'page_view',padding:''};
@@ -68,7 +70,7 @@ const fs=require('node:fs');
  assert.equal(exactLimit.status,202,'A body exactly 2 KB is accepted');
  const invalidEvent=await onRequestPost({request:request({page:'/',event:'private_payload'}),env:{USAGE_ANALYTICS:database()}});
  assert.equal(invalidEvent.status,400,'Events outside the allowlist are rejected');
- const minuteDb=database({dayCount:0,minuteCount:120});
+ const minuteDb=database({dayCount:0,minuteCount:300});
  const minuteBlocked=await onRequestPost({request:request({page:'/',event:'page_view'}),env:{USAGE_ANALYTICS:minuteDb}});
  assert.equal(minuteBlocked.status,429);
  assert.equal(minuteDb.usageWrites,0,'Minute limit rejection does not write usage_daily');
@@ -103,5 +105,11 @@ const fs=require('node:fs');
   const rejected=await onRequestPost({request:request({page:'/study-planner',event:'page_view',...bad}),env:{USAGE_ANALYTICS:database()}});
   assert.equal(rejected.status,400,'Malformed attribution is rejected: '+JSON.stringify(bad));
  }
- console.log('Analytics collector tests passed: origin, 2 KB, allowlists, 1–60 seconds, global limits, campaign attribution allowlists/source writes, 429 no-aggregate-write and fail-closed.');
+ const boundaryDb=database();
+ await recordUsageEvent(boundaryDb,{page:'/',event:'page_view'},new Date('2026-12-31T21:00:00Z'));
+ assert.ok([...boundaryDb.usage.keys()][0].startsWith('2027-01-01|'),'Event aggregate day uses Riyadh time at UTC+3 midnight');
+ const riyadhVisitDb=database();
+ await recordVisitType(riyadhVisitDb,'new',new Date('2026-12-31T21:00:00Z'));
+ assert.ok([...riyadhVisitDb.visitUsage.keys()][0].startsWith('2027-01-01|'),'Visit aggregate day uses Riyadh time');
+ console.log('Analytics collector tests passed: origin, preview rejection, 2 KB, allowlists, 1–60 seconds, Riyadh dates, global limits, campaign attribution and fail-closed behavior.');
 })().catch(error=>{console.error(error);process.exitCode=1});

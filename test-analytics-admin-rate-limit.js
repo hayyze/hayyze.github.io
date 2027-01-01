@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
   function database(seed = {}) {
     const buckets = new Map();
-    const dayStart = Math.floor(Date.now() / 86400000) * 86400;
+    const dayStart = Math.floor((Date.now() / 1000 + 10800) / 86400) * 86400 - 10800;
     if (seed.dailyCount !== undefined) {
       buckets.set('global-day', { window_start: dayStart, request_count: seed.dailyCount });
     }
@@ -123,7 +123,7 @@ const assert = require('node:assert/strict');
   const cleanupResponse = await onRequestGet(context(cleanupDb, '203.0.113.102'));
   assert.equal(cleanupResponse.status, 401);
   assert.equal(cleanupDb.buckets.has('ip:stale-pseudonym'), false, 'Daily bounded cleanup removes stale pseudonymous keys');
-  assert(cleanupDb.buckets.has('cleanup-day'), 'Cleanup is claimed at most once per UTC day');
+  assert(cleanupDb.buckets.has('cleanup-day'), 'Cleanup is claimed at most once per Riyadh day');
 
   const crossOrigin = await onRequestGet(context(database(), '192.0.2.30', 'Bearer ' + token, 'https://attacker.example'));
   assert.equal(crossOrigin.status, 403, 'Cross-origin report requests must be rejected');

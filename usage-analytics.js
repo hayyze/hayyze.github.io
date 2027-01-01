@@ -9,6 +9,7 @@ const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html'
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','study_plan_create','study_plan_share','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
+function isExcluded(){return /(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie||'')}
 // Campaign attribution: only allowlisted utm_source/utm_medium/utm_campaign values are
 // ever read or sent. Known platform click IDs (fbclid, igsh, ...) and utm_content/utm_term
 // are ignored entirely: never read, never sent, and they do not suppress analytics. Any
@@ -31,7 +32,10 @@ function cleanAttribution(value){
 }
 const allowedParams=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','igsh','igshid','gclid','ttclid']);
 function queryAllowed(url){
- if(url.hash||url.username||url.password)return false;
+ const hash=url.hash.slice(1);
+ const simpleAnchor=/^[A-Za-z][A-Za-z0-9_-]*$/.test(hash);
+ const authHash=/^(?:access_token|refresh_token|id_token|token|code|state|session|auth)$/i.test(hash);
+ if((url.hash&&(!simpleAnchor||authHash))||url.username||url.password)return false;
  if(page==='/subject')return true;
  for(const key of url.searchParams.keys())if(!allowedParams.has(key))return false;
  return true;
@@ -40,11 +44,12 @@ function storedAttribution(){
  try{return cleanAttribution(JSON.parse(sessionStorage.getItem(attributionKey)||'null'))}catch(_){return null}
 }
 const currentUrl=new URL(location.href);
-if(!pages.has(page)||!queryAllowed(currentUrl)||privacySignal())return;
+if(location.hostname!=='hayyze.pages.dev'||!pages.has(page)||!queryAllowed(currentUrl)||privacySignal()||/(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie||''))return;
 function sendVisitType(){
+ if(isExcluded())return;
  let previous,storage;
  try{storage=window.localStorage;previous=storage.getItem('hz_last_visit')}catch(_){return}
- const date=new Date(),today=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+ const date=new Date(Date.now()+10800000),today=date.getUTCFullYear()+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0');
  if(previous===today)return;
  const probeKey='hz_last_visit_probe';
  try{
@@ -53,6 +58,7 @@ function sendVisitType(){
   if(probePrevious===null)storage.removeItem(probeKey);else storage.setItem(probeKey,probePrevious);
  }catch(_){return}
  const visitType=previous===null?'new':'returning';
+ if(isExcluded())return;
  fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visit_type:visitType}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>{if(response&&response.ok){try{storage.setItem('hz_last_visit',today)}catch(_){}}}).catch(()=>{});
 }
 sendVisitType();
@@ -64,6 +70,8 @@ if(!attribution){
  if(attribution){try{sessionStorage.setItem(attributionKey,JSON.stringify(attribution))}catch(_){}}
 }
 function send(event,seconds){
+ if(isExcluded())return;
+ if(event==='pomodoro_start'&&document.querySelector?.('#mode-break.active'))return;
  const activeUrl=new URL(location.href);
  if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||!queryAllowed(activeUrl))return;
  const data={page,event};
@@ -98,12 +106,8 @@ addEventListener('pageshow',()=>{last=Date.now();visible=document.visibilityStat
 document.addEventListener('click',e=>{
  const b=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;
  if(!b)return;
- if(page==='/pomodoro'&&b.id==='timer-start-btn')send('pomodoro_start');
  if(page==='/draw'&&['btnExportDrawing','btnExportUnsaved'].includes(b.id))send('drawing_export');
- if(['/weighted','/cumulative','/required-score'].includes(page)&&['weighted-calculate-btn','cum-calculate-btn','req-calculate-btn'].includes(b.id))send('gpa_calculate');
  if(page==='/study-planner'&&['sp2-export-json','sp2-export-calendar'].includes(b.id))send('study_plan_export');
- if(page==='/calculator'&&b.id==='save-event-submit-btn')send('calendar_event_create');
- if(['/first-intermediate','/second-intermediate','/third-intermediate','/first-secondary','/second-secondary','/third-secondary'].includes(page)&&b.id==='calculate-btn')send('gpa_calculate');
 },true);
 addEventListener('hayyiz:task-created',()=>send('task_create'));
 addEventListener('hayyiz:task-completed',()=>send('task_complete'));
@@ -111,6 +115,8 @@ addEventListener('hayyiz:note-saved',()=>send('note_save'));
 addEventListener('hayyiz:habit-created',()=>send('habit_create'));
 addEventListener('hayyiz:focus-completed',()=>send('pomodoro_complete'));
 addEventListener('hayyiz:gpa-calculated',()=>send('gpa_calculate'));
+addEventListener('hayyiz:calendar-event-created',()=>send('calendar_event_create'));
+addEventListener('hayyiz:pomodoro-started',()=>send('pomodoro_start'));
 addEventListener('hayyiz:study-plan-created',()=>send('study_plan_create'));
 addEventListener('hayyiz:study-plan-shared',()=>send('study_plan_share'));
 })();

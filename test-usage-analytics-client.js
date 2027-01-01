@@ -5,11 +5,11 @@ const source=fs.readFileSync('usage-analytics.js','utf8');
 function run(options={}){
  let now=options.now??Date.parse('2026-12-30T12:00:00Z'),nextTimer=0,requests=[],documentListeners={},windowListeners={},intervals=new Map();
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}}
- const document={visibilityState:'visible',addEventListener(name,fn){documentListeners[name]=fn}};
+ const document={visibilityState:'visible',cookie:options.cookie||'',querySelector(selector){return selector==='#mode-break.active'&&options.breakActive?{}:null},addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
  const storageData=options.storageData||new Map();
- const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))},removeItem(k){storageData.delete(k)}};
+ const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){if(k==='hz_last_visit'&&options.onVisitRead)options.onVisitRead(document);return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))},removeItem(k){storageData.delete(k)}};
  const context=vm.createContext({
   window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,localStorage,
   fetch(url,init){requests.push({url,init});return Promise.resolve({ok:options.fetchOk!==false})},
@@ -42,13 +42,19 @@ function run(options={}){
  assert.equal(Object.keys(subject.events()[0]).sort().join(','),'event,page','No subject ID or other URL parameter is included in page_view');
  for(let i=0;i<4;i++){subject.advance(15);subject.tick()}
  assert.deepEqual(subject.events()[1],{page:'/subject',event:'page_time',duration_seconds:60},'Subject page_time contains only normalized page and duration');
- const subjectHash=run({url:'https://hayyze.pages.dev/subject.html?id=123#private'});
- assert.equal(subjectHash.events().length,0,'Subject hash fragments remain excluded');
+ const subjectHash=run({url:'https://hayyze.pages.dev/subject.html?id=123#sp2-form-card'});
+ assert.equal(subjectHash.events().length,1,'Ordinary subject anchor hashes are allowed');
+ const tokenHash=run({url:'https://hayyze.pages.dev/pomodoro.html#access_token=secret'});
+ assert.equal(tokenHash.events().length,0,'Token-like hash parameters remain excluded');
+ const tokenNameHash=run({url:'https://hayyze.pages.dev/pomodoro.html#access_token'});
+ assert.equal(tokenNameHash.events().length,0,'Bare authentication token hash names remain excluded');
+ const ordinaryHash=run({url:'https://hayyze.pages.dev/study-planner.html#sp2-form-card'});
+ assert.equal(ordinaryHash.events().length,1,'Ordinary internal anchor hashes do not suppress tracking');
  for(const path of ['assistant.html','workspaces.html']){
-  for(const suffix of ['?private=1','#private']){
-   const blocked=run({url:'https://hayyze.pages.dev/'+path+suffix});
-   assert.equal(blocked.events().length,0,path+' remains excluded when the URL contains '+suffix);
-  }
+  const queryBlocked=run({url:'https://hayyze.pages.dev/'+path+'?private=1'});
+  assert.equal(queryBlocked.events().length,0,path+' remains excluded when the URL contains a private query');
+  const anchorAllowed=run({url:'https://hayyze.pages.dev/'+path+'#section-one'});
+  assert.equal(anchorAllowed.events().length,1,path+' permits an ordinary anchor');
  }
  const closing=run();closing.advance(23);closing.fireWindow('pagehide');
  const closeEvents=closing.events();assert.equal(closeEvents[1].duration_seconds,15,'A delayed pagehide tick is capped at 15 seconds');
@@ -90,16 +96,10 @@ function run(options={}){
 
  // Exercise the real analytics script and click delegation on both Pages URL forms.
  const buttonCases=[
-  ['/pomodoro','timer-start-btn','pomodoro_start'],
   ['/draw','btnExportDrawing','drawing_export'],
   ['/draw','btnExportUnsaved','drawing_export'],
-  ['/weighted','weighted-calculate-btn','gpa_calculate'],
-  ['/cumulative','cum-calculate-btn','gpa_calculate'],
-  ['/required-score','req-calculate-btn','gpa_calculate'],
   ['/study-planner','sp2-export-json','study_plan_export'],
   ['/study-planner','sp2-export-calendar','study_plan_export'],
-  ['/calculator','save-event-submit-btn','calendar_event_create'],
-  ...['first-intermediate','second-intermediate','third-intermediate','first-secondary','second-secondary','third-secondary'].map(path=>['/'+path,'calculate-btn','gpa_calculate'])
  ];
  for(const [path,id,event] of buttonCases){
   for(const suffix of ['', '.html']){
@@ -110,6 +110,38 @@ function run(options={}){
    assert.equal(page.events().filter(item=>item.event===event).length,1,path+suffix+' should emit exactly one button event');
   }
  }
+
+ const breakStarted=run({breakActive:true});
+ breakStarted.fireWindow('hayyiz:pomodoro-started');
+ assert.equal(breakStarted.events().filter(item=>item.event==='pomodoro_start').length,0,'Starting a break must not be counted as a focus pomodoro start');
+ const focusStarted=run();
+ focusStarted.fireWindow('hayyiz:pomodoro-started');
+ assert.equal(focusStarted.events().filter(item=>item.event==='pomodoro_start').length,1,'Starting a focus session remains counted');
+
+ const eventDriven=run();
+ for(const name of ['hayyiz:gpa-calculated','hayyiz:calendar-event-created','hayyiz:pomodoro-started']){
+  eventDriven.fireWindow(name);
+  assert.equal(eventDriven.events().at(-1).event, name==='hayyiz:gpa-calculated'?'gpa_calculate':name==='hayyiz:calendar-event-created'?'calendar_event_create':'pomodoro_start');
+ }
+ assert.equal(eventDriven.events().filter(item=>item.event==='gpa_calculate').length,1,'One successful GPA hook produces one event');
+ const liveOptOut=run();
+ assert.equal(liveOptOut.events().length,1,'The initial page view is sent before opt-out');
+ liveOptOut.document.cookie='hz_exclude=1';
+ liveOptOut.fireWindow('hayyiz:study-plan-created');
+ assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load immediately suppresses later action events without reload');
+ for(let i=0;i<4;i++){liveOptOut.advance(15);liveOptOut.tick()}
+ assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load suppresses later page-time events');
+ const excludedBeforeVisitSend=run({onVisitRead(doc){doc.cookie='hz_exclude=1'}});
+ assert.equal(excludedBeforeVisitSend.visitRequests().length,0,'Opt-out is rechecked immediately before the new/returning visit classification is sent');
+ assert.equal(excludedBeforeVisitSend.events().length,0,'Opt-out enabled during visit classification also suppresses page events');
+ const excluded=run({cookie:'hz_exclude=1'});
+ assert.equal(excluded.events().length,0,'The exclusion cookie suppresses browser page and action events');
+ assert.equal(excluded.visitRequests().length,0,'The exclusion cookie suppresses daily visit classification');
+ const preview=run({url:'https://abc123.hayyze.pages.dev/pomodoro.html'});
+ assert.equal(preview.events().length,0,'Preview hostnames never send analytics');
+ const allowedQuery=run({url:'https://hayyze.pages.dev/pomodoro.html?utm_source=instagram&utm_content=x&utm_term=y&fbclid=a&igsh=b&igshid=c&gclid=d&ttclid=e'});
+ assert.equal(allowedQuery.events().length,1,'All approved query keys remain trackable');
+ assert.equal(JSON.stringify(allowedQuery.events()).includes('fbclid'),false,'Query keys and values are never sent');
 
  // Campaign attribution: allowlisted utm tags only, first-touch per tab session.
  const attributed=run({url:'https://hayyze.pages.dev/study-planner?utm_source=Instagram&utm_medium=organic&utm_campaign=Reel03'});
@@ -157,6 +189,8 @@ function run(options={}){
  assert.deepEqual(first.visitRequests(),[{visit_type:'new'}],'First visit sends only new');
  const today=first.storageData.get('hz_last_visit');
  assert.match(today,/^\d{4}-\d{2}-\d{2}$/,'Stored local date uses YYYY-MM-DD');
+ const riyadhBoundary=run({now:Date.parse('2026-12-31T22:00:00Z')});await Promise.resolve();await Promise.resolve();
+ assert.equal(riyadhBoundary.storageData.get('hz_last_visit'),'2027-01-01','Daily visit date uses Riyadh time at UTC midnight boundary');
  const same=run({storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();
  assert.equal(same.visitRequests().length,0,'Same-day visit sends nothing');
  const later=run({now:Date.parse(today+'T12:00:00Z')+86400000,storageData:new Map([['hz_last_visit',today]])});await Promise.resolve();await Promise.resolve();

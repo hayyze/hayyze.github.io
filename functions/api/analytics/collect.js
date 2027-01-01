@@ -1,4 +1,4 @@
-const LIMITS=Object.freeze({minute:120,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200});
+const LIMITS=Object.freeze({minute:300,day:15000,maxBodyBytes:2048,maxDurationSeconds:60,cleanupRowsPerDay:1200});
 export const ALLOWED_PAGES=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html','/blog-2.html','/blog-3.html','/blog-4.html','/blog-5.html','/blog-6.html','/blog-7.html','/blog-8.html','/blog-9.html','/blog-10.html','/blog-11.html','/blog-12.html','/blog-13.html','/blog-14.html','/blog-15.html','/blog-16.html','/calculator.html','/cumulative.html','/draw.html','/gpa.html','/habits.html','/notes.html','/pomodoro.html','/required-score.html','/study-planner.html','/todo.html','/weighted.html','/assistant.html','/subject.html','/workspaces.html','/game.html','/secondary.html','/intermediate.html','/university.html','/first-intermediate.html','/second-intermediate.html','/third-intermediate.html','/first-secondary.html','/second-secondary.html','/third-secondary.html','/privacy.html','/terms.html','/contact.html','/founder.html']);
 for(const page of Array.from(ALLOWED_PAGES))if(page.endsWith('.html'))ALLOWED_PAGES.add(page.slice(0,-5));
 const ALLOWED_EVENTS=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','study_plan_create','study_plan_share','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
@@ -75,7 +75,7 @@ export async function recordUsageEvent(db,data,now=new Date()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
  if(!Number.isFinite(timestamp))throw new Error('invalid_analytics_timestamp');
  const minuteStart=Math.floor(timestamp/60000)*60;
- const dayStart=Math.floor(timestamp/86400000)*86400;
+ const dayStart=Math.floor((timestamp+10800000)/86400000)*86400-10800;
  const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
  if(!dayCounter.row)return {status:429,rowsWritten:dayCounter.rowsWritten,counterRowsWritten:dayCounter.rowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:0,cleanupClaimRowsWritten:0,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
@@ -83,7 +83,7 @@ export async function recordUsageEvent(db,data,now=new Date()){
  if(!minuteCounter.row)return {status:429,rowsWritten:baseCounterRowsWritten,counterRowsWritten:baseCounterRowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:minuteCounter.rowsWritten,cleanupClaimRowsWritten:0,usageRowsWritten:0,usageUpsertRowsWritten:0,cleanupRowsWritten:0};
  const cleanup=await claimDailyCleanup(db,dayStart);
  const counterRowsWritten=baseCounterRowsWritten+cleanup.rowsWritten;
- const day=new Date(timestamp).toISOString().slice(0,10);
+ const day=new Date(timestamp+10800000).toISOString().slice(0,10);
  const seconds=data.event==='page_time'?Number(data.duration_seconds):0;
  const attribution=parseAttribution(data);
  const statements=[
@@ -99,9 +99,9 @@ export async function recordUsageEvent(db,data,now=new Date()){
  }
  if(cleanup.claimed){
   // Each aggregate table gets the full 1,200-row daily cleanup cap.
-  statements.push(db.prepare("DELETE FROM usage_daily WHERE rowid IN (SELECT rowid FROM usage_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
-  statements.push(db.prepare("DELETE FROM usage_source_daily WHERE rowid IN (SELECT rowid FROM usage_source_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
-  statements.push(db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+  statements.push(db.prepare("DELETE FROM usage_daily WHERE rowid IN (SELECT rowid FROM usage_daily WHERE day < date('now','+3 hours','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+  statements.push(db.prepare("DELETE FROM usage_source_daily WHERE rowid IN (SELECT rowid FROM usage_source_daily WHERE day < date('now','+3 hours','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+  statements.push(db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','+3 hours','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
  }
  const results=await db.batch(statements);
  if(!Array.isArray(results)||results.length!==statements.length)throw new Error('d1_aggregate_result_unavailable');
@@ -118,15 +118,15 @@ export async function recordVisitType(db,visitType,now=new Date()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
  if(!Number.isFinite(timestamp))throw new Error('invalid_analytics_timestamp');
  const minuteStart=Math.floor(timestamp/60000)*60;
- const dayStart=Math.floor(timestamp/86400000)*86400;
+ const dayStart=Math.floor((timestamp+10800000)/86400000)*86400-10800;
  const dayCounter=await incrementCounter(db,1,dayStart,LIMITS.day);
  if(!dayCounter.row)return {status:429};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
  if(!minuteCounter.row)return {status:429};
  const cleanup=await claimDailyCleanup(db,dayStart);
- const day=new Date(timestamp).toISOString().slice(0,10);
+ const day=new Date(timestamp+10800000).toISOString().slice(0,10);
  if(cleanup.claimed){
-  await db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay).run();
+  await db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','+3 hours','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay).run();
  }
  await db.prepare("INSERT INTO usage_visit_type_daily(day,visit_type,visit_count) VALUES(?,?,1) ON CONFLICT(day,visit_type) DO UPDATE SET visit_count=visit_count+1").bind(day,visitType).run();
  return {status:202};
@@ -137,7 +137,7 @@ export async function onRequestPost({request,env}){
  const origin=request.headers.get('Origin');let parsed;
  try{parsed=new URL(origin)}catch(_){return json({error:'origin_required'},403)}
  const own=new URL(request.url);
- if(parsed.origin!==own.origin||!(own.hostname==='hayyze.pages.dev'||own.hostname.endsWith('.hayyze.pages.dev')))return json({error:'origin_denied'},403);
+ if(parsed.origin!==own.origin||own.hostname!=='hayyze.pages.dev')return json({error:'origin_denied'},403);
  const size=Number(request.headers.get('Content-Length')||0);
  if(size>LIMITS.maxBodyBytes)return json({error:'too_large'},413);
  const data=await readBody(request);

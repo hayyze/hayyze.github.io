@@ -79,7 +79,7 @@ export async function onRequestGet({request,env}) {
 
   const now=Math.floor(Date.now()/1000);
   const windowStart=Math.floor(now/60)*60;
-  const dayStart=Math.floor(now/86400)*86400;
+  const dayStart=Math.floor((now+10800)/86400)*86400-10800;
   const retryAfter=Math.max(1,60-(now-windowStart));
   const retryAfterDay=Math.max(1,86400-(now-dayStart));
   try {
@@ -94,7 +94,7 @@ export async function onRequestGet({request,env}) {
    const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart,LIMITS.invalidGlobalMinute);
    if(globalCount===null)return tooMany(retryAfter,requestUrl.origin);
 
-   // Clean stale pseudonymous IP buckets once per UTC day, with a hard row cap.
+   // Clean stale pseudonymous IP buckets once per Riyadh day (UTC+3), with a hard row cap.
    const cleanupClaim=await incrementWindow(env.USAGE_ANALYTICS,'cleanup-day',dayStart,1);
    if(cleanupClaim!==null) {
     await env.USAGE_ANALYTICS.prepare(`
@@ -114,11 +114,11 @@ export async function onRequestGet({request,env}) {
 
  try {
   const [rows,totals,sourceRows,visitRows]=await Promise.all([
-   env.USAGE_ANALYTICS.prepare("SELECT day,page,event,event_count,duration_seconds FROM usage_daily WHERE day>=date('now','-30 days') ORDER BY day DESC,event_count DESC").all(),
-   env.USAGE_ANALYTICS.prepare("SELECT COALESCE(SUM(CASE WHEN event='page_view' THEN event_count ELSE 0 END),0) page_views,COALESCE(SUM(CASE WHEN event='page_time' THEN duration_seconds ELSE 0 END),0) active_seconds,COALESCE(SUM(CASE WHEN event NOT IN ('page_view','page_time','server_view') THEN event_count ELSE 0 END),0) actions FROM usage_daily WHERE day>=date('now','-30 days')").first(),
+   env.USAGE_ANALYTICS.prepare("SELECT day,page,event,event_count,duration_seconds FROM usage_daily WHERE day>=date('now','+3 hours','-30 days') ORDER BY day DESC,event_count DESC").all(),
+   env.USAGE_ANALYTICS.prepare("SELECT COALESCE(SUM(CASE WHEN event='page_view' THEN event_count ELSE 0 END),0) page_views,COALESCE(SUM(CASE WHEN event='page_time' THEN duration_seconds ELSE 0 END),0) active_seconds,COALESCE(SUM(CASE WHEN event NOT IN ('page_view','page_time','server_view') THEN event_count ELSE 0 END),0) actions FROM usage_daily WHERE day>=date('now','+3 hours','-30 days')").first(),
    // Requires migration 0004; without it the report fails closed (503) by design.
-   env.USAGE_ANALYTICS.prepare("SELECT source,medium,campaign,page,event,SUM(event_count) event_count,SUM(duration_seconds) duration_seconds FROM usage_source_daily WHERE day>=date('now','-30 days') GROUP BY source,medium,campaign,page,event ORDER BY event_count DESC LIMIT 2000").all(),
-   env.USAGE_ANALYTICS.prepare("SELECT day,visit_type,visit_count FROM usage_visit_type_daily WHERE day>=date('now','-30 days') ORDER BY day DESC,visit_type").all()
+   env.USAGE_ANALYTICS.prepare("SELECT source,medium,campaign,page,event,SUM(event_count) event_count,SUM(duration_seconds) duration_seconds FROM usage_source_daily WHERE day>=date('now','+3 hours','-30 days') GROUP BY source,medium,campaign,page,event ORDER BY event_count DESC LIMIT 2000").all(),
+   env.USAGE_ANALYTICS.prepare("SELECT day,visit_type,visit_count FROM usage_visit_type_daily WHERE day>=date('now','+3 hours','-30 days') ORDER BY day DESC,visit_type").all()
   ]);
   return json({range_days:30,totals,rows:rows.results||[],source_rows:sourceRows.results||[],visit_rows:visitRows.results||[]},200,{'Access-Control-Allow-Origin':requestUrl.origin});
  } catch(_) {

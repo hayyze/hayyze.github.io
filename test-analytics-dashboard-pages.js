@@ -36,7 +36,7 @@ function element() {
   };
 }
 async function renderPageRows(rows, sourceRows) {
-  const elements = Object.fromEntries(['token', 'status', 'report', 'views', 'time', 'actions', 'pages', 'events', 'days', 'sources', 'load', 'logout'].map(id => [id, element()]));
+  const elements = Object.fromEntries(['token', 'status', 'report', 'views', 'time', 'actions', 'pages', 'events', 'days', 'sources', 'exclude-device', 'include-device', 'exclude-status', 'load', 'logout'].map(id => [id, element()]));
   elements.token.value = 'test-token';
   const document = {
     getElementById(id) { return elements[id] || (elements[id] = element()); },

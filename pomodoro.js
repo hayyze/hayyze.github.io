@@ -777,6 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startTimer() {
         if (state.status === 'running') return;
+        const isResume = state.status === 'paused' && !!state.sessionId;
 
         let rem = state.remainingSeconds;
         if (rem <= 0) rem = state.totalDuration;
@@ -792,6 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         resumeTimerInterval();
         saveState();
+        if (!isResume) window.dispatchEvent(new Event('hayyiz:pomodoro-started'));
         // Web Push is scheduled server-side; it does not depend on this page
         // remaining alive after the timer starts.
         scheduleBackgroundNotification();

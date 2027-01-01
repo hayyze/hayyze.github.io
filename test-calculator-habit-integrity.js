@@ -71,12 +71,13 @@ function page(ids = [], saved = {}, now = '2026-10-23T12:00:00Z') {
         createTextNode: text => { const element = new Element('#text'); element.textContent = text; return element; },
         addEventListener(name, callback) { if (name === 'DOMContentLoaded') callbacks.push(callback); }
     };
-    const context = vm.createContext({ console, Date: Clock, document, navigator: {},
+    const context = vm.createContext({ console, Date: Clock, Event: class Event { constructor(type) { this.type = type; } }, document, navigator: {},
         location: { href: 'https://hayyze.pages.dev/weighted', search: '' },
         localStorage: { getItem: key => storage[key] ?? null, setItem: (key, value) => { storage[key] = String(value); }, removeItem: key => { delete storage[key]; } },
         alert: message => alerts.push(message)
     });
     context.window = context;
+    context.dispatchEvent = () => true;
     return {
         context, nodes, alerts, storage,
         clock(value) { clock = value; },
