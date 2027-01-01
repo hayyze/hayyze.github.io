@@ -1,4 +1,4 @@
-const LIMITS=Object.freeze({invalidGlobalMinute:120,invalidGlobalDay:500});
+const LIMITS=Object.freeze({invalidPerIpMinute:8,invalidGlobalMinute:120,invalidGlobalDay:500,cleanupRowsPerDay:500});
 
 function json(data,status=200,extra={}) {
  const headers=new Headers({
@@ -18,6 +18,18 @@ function equal(a,b) {
  let diff=0;
  for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
  return diff===0;
+}
+
+async function hashClientIp(secret,ip) {
+ const key=await crypto.subtle.importKey(
+  'raw',
+  new TextEncoder().encode(secret),
+  {name:'HMAC',hash:'SHA-256'},
+  false,
+  ['sign']
+ );
+ const digest=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip));
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
 async function incrementWindow(db,bucket,windowStart,limit) {
@@ -62,18 +74,38 @@ export async function onRequestGet({request,env}) {
  // A valid administrator credential bypasses abuse counters.
  const authenticated=!!match&&equal(supplied,expected);
  if(!authenticated) {
+  const clientIp=request.headers.get('CF-Connecting-IP');
+  if(!clientIp||clientIp.length>64) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
+
   const now=Math.floor(Date.now()/1000);
   const windowStart=Math.floor(now/60)*60;
   const dayStart=Math.floor((now+10800)/86400)*86400-10800;
   const retryAfter=Math.max(1,60-(now-windowStart));
   const retryAfterDay=Math.max(1,86400-(now-dayStart));
   try {
-   // Global-only throttling avoids creating an IP-derived pseudonymous identifier.
+   // Bound total invalid-credential writes account-wide before touching per-IP buckets.
    const dayCount=await incrementWindow(env.USAGE_ANALYTICS,'global-day',dayStart,LIMITS.invalidGlobalDay);
    if(dayCount===null)return tooMany(retryAfterDay,requestUrl.origin);
 
+   const ipHash=await hashClientIp(expected,clientIp);
+   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart,LIMITS.invalidPerIpMinute);
+   if(ipCount===null)return tooMany(retryAfter,requestUrl.origin);
+
    const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart,LIMITS.invalidGlobalMinute);
    if(globalCount===null)return tooMany(retryAfter,requestUrl.origin);
+
+   // Clean stale pseudonymous IP buckets once per UTC day, with a hard row cap.
+   const cleanupClaim=await incrementWindow(env.USAGE_ANALYTICS,'cleanup-day',dayStart,1);
+   if(cleanupClaim!==null) {
+    await env.USAGE_ANALYTICS.prepare(`
+     DELETE FROM analytics_admin_rate_limits
+     WHERE rowid IN (
+      SELECT rowid FROM analytics_admin_rate_limits
+      WHERE bucket LIKE 'ip:%' AND window_start<?
+      LIMIT ?
+     )
+    `).bind(windowStart-120,LIMITS.cleanupRowsPerDay).run();
+   }
   } catch(_) {
    return json({error:'temporarily_unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
   }
