@@ -40,6 +40,19 @@ BEGIN
         RAISE EXCEPTION 'Synthetic JWT identity was not recognized.';
     END IF;
 
+    INSERT INTO public.sync_items (user_id, tool, item_id, data, updated_at)
+    VALUES (v_uid, 'server-clock-test', 'future-client-clock',
+            '{"id":"future-client-clock"}'::jsonb, '2099-01-01T00:00:00Z');
+    IF NOT EXISTS (
+        SELECT 1 FROM public.sync_items
+        WHERE user_id = v_uid AND tool = 'server-clock-test'
+          AND item_id = 'future-client-clock'
+          AND server_updated_at <= clock_timestamp()
+          AND server_updated_at > clock_timestamp() - INTERVAL '1 minute'
+    ) THEN
+        RAISE EXCEPTION 'Server timestamp followed the client clock instead of the database clock.';
+    END IF;
+
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'sync_items'
