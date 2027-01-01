@@ -107,7 +107,7 @@ const assert = require('node:assert/strict');
   assert.equal(crossOrigin.status, 403, 'Cross-origin report requests must be rejected');
 
   const shortConfiguredToken = await onRequestGet({
-    request: new Request('https://hayyze.pages.dev/api/analytics/report', { headers: { Authorization: 'Bearer invalid-token', Origin: 'https://hayyze.pages.dev', 'CF-Connecting-IP': '192.0.2.40' } }),
+    request: new Request('https://hayyze.pages.dev/api/analytics/report', { headers: { Authorization: 'Bearer invalid-token', Origin: 'https://hayyze.pages.dev' } }),
     env: { ANALYTICS_ADMIN_TOKEN: 'short', USAGE_ANALYTICS: database() }
   });
   assert.equal(shortConfiguredToken.status, 503, 'Misconfigured short administrator secrets must fail closed');
