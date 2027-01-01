@@ -36,6 +36,8 @@ const fs = require('node:fs');
   const collect = 'https://hayyze.pages.dev/api/analytics/collect';
   try {
     await call(collect, post('study_plan_create'), 202, {});
+    await Promise.all(pending);
+    pending.length = 0;
     fixedNow = '2027-01-01T21:00:00.000Z'; // 00:00 Riyadh on the next calendar day.
     await call(collect, post('study_plan_share'), 202, {});
     await Promise.all(pending);
