@@ -22,6 +22,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     let realtimeSubscription = null;
     let authListenerRegistered = false;
     let workspaceEpoch = 0;
+    let workspaceSnapshotReady = false;
     let uiEventsBound = false;
 
     // Helper: Safe DOM query selector
@@ -214,6 +215,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * Clears all in-memory caches upon logout or user switch
      */
     function clearWorkspacesMemoryCache() {
+        workspaceSnapshotReady = false;
         workspacesCache = [];
         workspaceMembersCache = {};
         tasksCache = [];
@@ -326,6 +328,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * A failed or stale request leaves existing caches and local data untouched.
      */
     async function loadAllWorkspaceData() {
+        workspaceSnapshotReady = false;
         const epoch = workspaceEpoch;
         const userId = currentUser?.id;
         const stillCurrent = () => epoch === workspaceEpoch && userId === currentUser?.id &&
@@ -431,6 +434,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             taskProgressCache = nextTaskProgress;
             focusSessionsCache = fsData;
             pendingWorkspaceInvitationsCache = invitations;
+            workspaceSnapshotReady = true;
 
             renderPendingWorkspaceInvitations();
             syncWorkspaceTasksToLocalTodos();
@@ -808,6 +812,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * Prevents duplicate todos, updates existing ones, and removes orphan workspace todos if deleted.
      */
     function syncWorkspaceTasksToLocalTodos(optTasks, optWorkspaces, optUser, optTaskProgress) {
+        // Realtime or UI callbacks may run while a refresh is incomplete. Never
+        // reconcile local todos until a full snapshot for this account is ready.
+        if (!workspaceSnapshotReady) return;
         const user = optUser || currentUser;
         if (!user) return;
         if (typeof hayyizGetTodos !== 'function' || typeof hayyizSaveTodos !== 'function') return;
@@ -1431,7 +1438,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             loadAllWorkspaceData,
             setCurrentUser(user) { currentUser = user; },
             getCaches() {
-                return { workspacesCache, tasksCache, workspaceMembersCache, taskMembersCache, taskProgressCache, focusSessionsCache };
+                return { workspacesCache, tasksCache, workspaceMembersCache, taskMembersCache, taskProgressCache, focusSessionsCache, workspaceSnapshotReady };
             }
         };
     }
