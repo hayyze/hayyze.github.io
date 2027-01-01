@@ -24,7 +24,7 @@ const fs=require('node:fs');
       return{results:[],meta:{rows_written:existed?1:3}};
      }
      if(statement.sql.includes('INSERT INTO usage_daily')){
-      const key=statement.args[1]+'|'+statement.args[2];usageWrites++;
+      const key=statement.args[0]+'|'+statement.args[1]+'|'+statement.args[2];usageWrites++;
       const existed=usage.has(key);usage.set(key,(usage.get(key)||0)+1);
       return{results:[],meta:{rows_written:existed?1:3}};
      }
@@ -36,7 +36,7 @@ const fs=require('node:fs');
  function request(data,options={}){
   const headers=new Headers();if(options.origin!==null)headers.set('Origin',options.origin||'https://hayyze.pages.dev');
   headers.set('Content-Type','application/json');
-  return new Request('(options.url||'https://hayyze.pages.dev/api/analytics/collect'),{method:'POST',headers,body:options.raw??JSON.stringify(data)});
+  return new Request(options.url||'https://hayyze.pages.dev/api/analytics/collect',{method:'POST',headers,body:options.raw??JSON.stringify(data)});
  }
  const visitDb=database();
  const visitAccepted=await onRequestPost({request:request({visit_type:'new'}),env:{USAGE_ANALYTICS:visitDb}});
@@ -107,7 +107,7 @@ const fs=require('node:fs');
  }
  const boundaryDb=database();
  await recordUsageEvent(boundaryDb,{page:'/',event:'page_view'},new Date('2026-12-31T21:00:00Z'));
- assert.ok([...boundaryDb.usage.keys()].length===1,'Riyadh-day event writes one aggregate');
+ assert.ok([...boundaryDb.usage.keys()][0].startsWith('2027-01-01|'),'Event aggregate day uses Riyadh time at UTC+3 midnight');
  const riyadhVisitDb=database();
  await recordVisitType(riyadhVisitDb,'new',new Date('2026-12-31T21:00:00Z'));
  assert.ok([...riyadhVisitDb.visitUsage.keys()][0].startsWith('2027-01-01|'),'Visit aggregate day uses Riyadh time');
