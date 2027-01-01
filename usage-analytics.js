@@ -9,6 +9,7 @@ const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html'
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','study_plan_create','study_plan_share','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
+function isExcluded(){return /(?:^|;\\s*)hz_exclude=1(?:;|$)/.test(document.cookie||'')}
 // Campaign attribution: only allowlisted utm_source/utm_medium/utm_campaign values are
 // ever read or sent. Known platform click IDs (fbclid, igsh, ...) and utm_content/utm_term
 // are ignored entirely: never read, never sent, and they do not suppress analytics. Any
@@ -45,6 +46,7 @@ function storedAttribution(){
 const currentUrl=new URL(location.href);
 if(location.hostname!=='hayyze.pages.dev'||!pages.has(page)||!queryAllowed(currentUrl)||privacySignal()||/(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie||''))return;
 function sendVisitType(){
+ if(isExcluded())return;
  let previous,storage;
  try{storage=window.localStorage;previous=storage.getItem('hz_last_visit')}catch(_){return}
  const date=new Date(Date.now()+10800000),today=date.getUTCFullYear()+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0');
@@ -56,6 +58,7 @@ function sendVisitType(){
   if(probePrevious===null)storage.removeItem(probeKey);else storage.setItem(probeKey,probePrevious);
  }catch(_){return}
  const visitType=previous===null?'new':'returning';
+ if(isExcluded())return;
  fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visit_type:visitType}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>{if(response&&response.ok){try{storage.setItem('hz_last_visit',today)}catch(_){}}}).catch(()=>{});
 }
 sendVisitType();
@@ -67,6 +70,7 @@ if(!attribution){
  if(attribution){try{sessionStorage.setItem(attributionKey,JSON.stringify(attribution))}catch(_){}}
 }
 function send(event,seconds){
+ if(isExcluded())return;
  if(event==='pomodoro_start'&&document.querySelector?.('#mode-break.active'))return;
  const activeUrl=new URL(location.href);
  if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||!queryAllowed(activeUrl))return;
