@@ -93,6 +93,7 @@ function transport() {
             return query;
         },
         async rpc(name, parameters) {
+            if (name === 'get_sync_server_time') return { data: new Date().toISOString(), error: null };
             api.rpcs.push({ name, parameters: clone(parameters) });
             const handler = api.rpcHandlers.get(name);
             return handler ? handler(clone(parameters)) : { data: { success: true }, error: null };
