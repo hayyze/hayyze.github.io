@@ -72,7 +72,7 @@ for (const page of [
   assert.match(html, /<script src="gpa-share-image\.js"><\/script>\s*<script src="gpa\.js"><\/script>/, page + " must load the image module before gpa.js");
 }
 const serviceWorker = fs.readFileSync("./sw.js", "utf8");
-assert.match(serviceWorker, /heez-v1\.11\.32/);
+assert.match(serviceWorker, /heez-v1\.11\.33/);
 assert.match(serviceWorker, /'\.\/gpa-share-image\.js'/);
 vm.runInNewContext(source, { window, document, Blob, Promise, Number, Math, String, Array, Object, globalThis: window });
 
