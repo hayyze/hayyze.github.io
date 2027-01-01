@@ -23,6 +23,7 @@ global.localStorage = {
 // Mock Supabase client & sync database with incremental query support
 let currentUser = null;
 let mockDb = [];
+let mockServerNow = Date.UTC(2027, 0, 1, 0, 0, 0);
 let failNextUpsert = 0;
 let onNextUpsertFailure = null;
 let nextUpsertFailureMessage = null;
@@ -59,7 +60,7 @@ function createMockQuery() {
                 res = res.filter(row => row.user_id === this._userFilter);
             }
             if (this._gtFilter) {
-                res = res.filter(row => row.updated_at && row.updated_at > this._gtFilter);
+                res = res.filter(row => (row.server_updated_at || row.updated_at) && (row.server_updated_at || row.updated_at) > this._gtFilter);
             }
             resolve({ data: JSON.parse(JSON.stringify(res)), error: null });
         },
@@ -80,9 +81,9 @@ function createMockQuery() {
             list.forEach(payload => {
                 const idx = mockDb.findIndex(r => r.user_id === payload.user_id && r.tool === payload.tool && r.item_id === payload.item_id);
                 if (idx >= 0) {
-                    mockDb[idx] = JSON.parse(JSON.stringify(payload));
+                    mockDb[idx] = { ...JSON.parse(JSON.stringify(payload)), server_updated_at: new Date(++mockServerNow).toISOString() };
                 } else {
-                    mockDb.push(JSON.parse(JSON.stringify(payload)));
+                    mockDb.push({ ...JSON.parse(JSON.stringify(payload)), server_updated_at: new Date(++mockServerNow).toISOString() });
                 }
             });
             if (deferNextUpsert) {
@@ -109,6 +110,10 @@ global.supabaseClient = {
     },
     from(table) {
         return createMockQuery();
+    },
+    async rpc(name) {
+        if (name === 'get_sync_server_time') return { data: new Date(++mockServerNow).toISOString(), error: null };
+        return { data: null, error: { message: 'Unknown RPC' } };
     }
 };
 
