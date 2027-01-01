@@ -316,6 +316,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         }
     }
 
+    async function getServerSyncTimestamp() {
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') return null;
+        const result = await supabaseClient.rpc('get_sync_server_time');
+        if (!result || result.error || !result.data) return null;
+        const timestamp = new Date(result.data).toISOString();
+        return Number.isFinite(Date.parse(timestamp)) ? timestamp : null;
+    }
+
     /* =========================================================
      * Exponential Backoff & Retry Control
      * ========================================================= */
@@ -925,7 +933,8 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 console.warn(`[Sync Engine] Delete remote item failed for tool ${toolName}:`, res.error.message);
             } else if (res && currentRequest(user, epoch, scope)) {
                 hayyizMarkLocalDeleteSynced(toolName, itemId, operationId);
-                setLastSyncTime(toolName, nowIso);
+                const serverTimeIso = await getServerSyncTimestamp();
+                if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
             }
             return res;
         } catch (e) {
@@ -1070,14 +1079,8 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    const serverTimeResult = await supabaseClient.rpc('get_sync_server_time');
-                    if (!serverTimeResult || serverTimeResult.error || !serverTimeResult.data) {
-                        throw new Error('Server sync timestamp unavailable; cursor was not advanced');
-                    }
-                    const serverTimeIso = new Date(serverTimeResult.data).toISOString();
-                    if (!Number.isFinite(Date.parse(serverTimeIso))) {
-                        throw new Error('Invalid server sync timestamp; cursor was not advanced');
-                    }
+                    const serverTimeIso = await getServerSyncTimestamp();
+                    if (!serverTimeIso) throw new Error('Server sync timestamp unavailable; cursor was not advanced');
                     setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
@@ -1120,14 +1123,8 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    const serverTimeResult = await supabaseClient.rpc('get_sync_server_time');
-                    if (!serverTimeResult || serverTimeResult.error || !serverTimeResult.data) {
-                        throw new Error('Server sync timestamp unavailable; cursor was not advanced');
-                    }
-                    const serverTimeIso = new Date(serverTimeResult.data).toISOString();
-                    if (!Number.isFinite(Date.parse(serverTimeIso))) {
-                        throw new Error('Invalid server sync timestamp; cursor was not advanced');
-                    }
+                    const serverTimeIso = await getServerSyncTimestamp();
+                    if (!serverTimeIso) throw new Error('Server sync timestamp unavailable; cursor was not advanced');
                     setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
