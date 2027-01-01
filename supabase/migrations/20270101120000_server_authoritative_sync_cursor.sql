@@ -58,4 +58,6 @@ REVOKE ALL ON FUNCTION public.get_sync_server_time()
 GRANT EXECUTE ON FUNCTION public.get_sync_server_time()
     TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
