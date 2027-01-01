@@ -67,6 +67,7 @@ if(!attribution){
  if(attribution){try{sessionStorage.setItem(attributionKey,JSON.stringify(attribution))}catch(_){}}
 }
 function send(event,seconds){
+ if(event==='pomodoro_start'&&document.querySelector?.('#mode-break.active'))return;
  const activeUrl=new URL(location.href);
  if(privacySignal()||!events.has(event)||normalizePath(activeUrl.pathname)!==page||!queryAllowed(activeUrl))return;
  const data={page,event};
