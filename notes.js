@@ -223,6 +223,10 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(message);
     }
 
+    if (notesLoadError) {
+        showSaveError('تعذر قراءة الملاحظات المحفوظة. لم نغيّر البيانات الموجودة؛ احتفظ بنسخة منها ثم حاول استعادتها قبل الحفظ.');
+    }
+
     function getSubjects() {
         return typeof hayyizGetSubjects === 'function' ? hayyizGetSubjects() : [];
     }
@@ -1243,7 +1247,11 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('storage', event => {
         const key = hayyizStorage.logicalKey ? hayyizStorage.logicalKey(event.key) : event.key;
         if (key === null || key === 'hayyiz-notes') {
-            notes = loadAndNormalizeNotes(); renderNotes();
+            notes = loadAndNormalizeNotes();
+            if (notesLoadError) {
+                showSaveError('تعذر قراءة الملاحظات المحفوظة. لم نغيّر البيانات الموجودة؛ احتفظ بنسخة منها ثم حاول استعادتها قبل الحفظ.');
+            }
+            renderNotes();
         }
         if (key === null || ['hayyiz-subjects', 'hayyiz-todos'].includes(key)) populateTasksDropdown();
     });
