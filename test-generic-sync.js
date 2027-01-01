@@ -43,7 +43,7 @@ function createMockQuery() {
             return this;
         },
         gt(col, val) {
-            if (col === 'updated_at') this._gtFilter = val;
+            if (col === 'updated_at' || col === 'server_updated_at') this._gtFilter = val;
             return this;
         },
         then(resolve) {
