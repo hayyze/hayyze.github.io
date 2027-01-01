@@ -39,6 +39,11 @@ VALUES
     (current_setting('hayyiz_test.cleanup_user')::uuid),
     (current_setting('hayyiz_test.other_user')::uuid);
 
+INSERT INTO public.sync_items (user_id, tool, item_id, data)
+VALUES
+    (current_setting('hayyiz_test.cleanup_user')::uuid, 'notes', 'cleanup-target', '{"id":"cleanup-target"}'::jsonb),
+    (current_setting('hayyiz_test.other_user')::uuid, 'notes', 'cleanup-other', '{"id":"cleanup-other"}'::jsonb);
+
 INSERT INTO private.rate_limits (key, attempts, window_start, expires_at)
 VALUES
     ('assistant:user:' || current_setting('hayyiz_test.cleanup_user'), 1, now(), now() + interval '1 day'),
@@ -58,6 +63,12 @@ DECLARE
 BEGIN
     IF EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_user_id) THEN
         RAISE EXCEPTION 'Deleted-account AI request events were retained';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.sync_items WHERE user_id = v_user_id) THEN
+        RAISE EXCEPTION 'Deleted-account synchronized student data was retained';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.sync_items WHERE user_id = v_other_id AND item_id = 'cleanup-other') THEN
+        RAISE EXCEPTION 'Cleanup removed another account''s synchronized data';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_other_id) THEN
         RAISE EXCEPTION 'Cleanup removed another account''s AI request events';
