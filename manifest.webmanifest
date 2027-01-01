@@ -2,8 +2,8 @@
   "name": "حيز — منصة أدوات دراسية للطلاب",
   "short_name": "حيز",
   "description": "منصة أدوات دراسية عربية مجانية: بومودورو، قائمة مهام، حاسبة معدل، ملاحظات، تتبع عادات ولعبة حروف.",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "lang": "ar",
@@ -33,7 +33,7 @@
     {
       "name": "مؤقت بومودورو",
       "short_name": "المؤقت",
-      "url": "/pomodoro.html",
+      "url": "/pomodoro",
       "icons": [
         {
           "src": "/android-chrome-192x192.png",
@@ -45,7 +45,7 @@
     {
       "name": "قائمة المهام",
       "short_name": "المهام",
-      "url": "/todo.html",
+      "url": "/todo",
       "icons": [
         {
           "src": "/android-chrome-192x192.png",
@@ -57,7 +57,7 @@
     {
       "name": "حاسبة المعدل",
       "short_name": "المعدل",
-      "url": "/gpa.html",
+      "url": "/gpa",
       "icons": [
         {
           "src": "/android-chrome-192x192.png",
@@ -66,5 +66,6 @@
         }
       ]
     }
-  ]
+  ],
+  "id": "/"
 }

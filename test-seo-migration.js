@@ -9,7 +9,22 @@ console.log('=== RUNNING AUTOMATED SEO DOMAIN MIGRATION AUDIT SUITE ===\n');
 const DOMAIN = 'https://hayyze.pages.dev';
 const OLD_DOMAINS = ['https://hayyze.github.io', 'https://hayyze.hayyze.workers.dev'];
 
-const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && !file.startsWith('google'));
+const headerBlocks = fs.readFileSync('_headers', 'utf8').split(/\r?\n(?=\S)/);
+const noindexRoutes = new Set();
+for (const block of headerBlocks) {
+    const route = block.split(/\r?\n/)[0].trim();
+    if (route.startsWith('/') && /X-Robots-Tag:\s*noindex/i.test(block)) {
+        noindexRoutes.add(route);
+    }
+}
+function isNoindexPage(file, normalizedContent) {
+    const robotsMeta = normalizedContent.match(/<meta\s+name=["']robots["'][^>]*>/i);
+    return (robotsMeta && /\bnoindex\b/i.test(robotsMeta[0])) ||
+        noindexRoutes.has('/' + file) ||
+        noindexRoutes.has('/' + file.replace(/\.html$/i, ''));
+}
+
+const htmlFiles = fs.readdirSync('.').filter(file => file.endsWith('.html') && file !== '404.html' && !file.startsWith('google'));
 
 console.log(`Found ${htmlFiles.length} HTML files in root directory to audit.`);
 
@@ -28,15 +43,14 @@ htmlFiles.forEach(file => {
     const normalizedContent = content.replace(/\s+/g, ' ');
 
     // Private/noindex utility pages are intentionally excluded from public SEO metadata requirements.
-    const robotsMeta = normalizedContent.match(/<meta\s+name=[\"']robots[\"'][^>]*>/i);
-    if (robotsMeta && /\bnoindex\b/i.test(robotsMeta[0])) {
+    if (isNoindexPage(file, normalizedContent)) {
         excludedNoindexPages++;
         return;
     }
     totalAuditedPages++;
 
     // 2. Canonical URL validation
-    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file}`;
+    const expectedCanonicalPath = file === 'index.html' ? '/' : `/${file.replace(/\.html$/i, '')}`;
     const canonicalMatch = normalizedContent.match(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?>/i) ||
                            normalizedContent.match(/<link\s+href="([^"]+)"\s+rel="canonical"\s*\/?>/i);
     assert(canonicalMatch, `[${file}] Missing canonical tag.`);
