@@ -24,6 +24,11 @@ BEGIN
         RAISE EXCEPTION 'A user id is required.' USING ERRCODE = '22004';
     END IF;
 
+    -- sync_items has no auth.users foreign key in the deployed schema.
+    -- Delete the account's cloud-synced student data explicitly before Auth deletion.
+    DELETE FROM public.sync_items
+    WHERE user_id = p_user_id;
+
     DELETE FROM private.ai_request_events
     WHERE user_id = p_user_id;
 
