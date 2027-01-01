@@ -94,7 +94,7 @@ export async function onRequestGet({request,env}) {
    const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart,LIMITS.invalidGlobalMinute);
    if(globalCount===null)return tooMany(retryAfter,requestUrl.origin);
 
-   // Clean stale pseudonymous IP buckets once per UTC day, with a hard row cap.
+   // Clean stale pseudonymous IP buckets once per Riyadh day (UTC+3), with a hard row cap.
    const cleanupClaim=await incrementWindow(env.USAGE_ANALYTICS,'cleanup-day',dayStart,1);
    if(cleanupClaim!==null) {
     await env.USAGE_ANALYTICS.prepare(`
