@@ -101,13 +101,14 @@ export async function recordUsageEvent(db,data,now=new Date()){
   // Each aggregate table gets the full 1,200-row daily cleanup cap.
   statements.push(db.prepare("DELETE FROM usage_daily WHERE rowid IN (SELECT rowid FROM usage_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
   statements.push(db.prepare("DELETE FROM usage_source_daily WHERE rowid IN (SELECT rowid FROM usage_source_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
+  statements.push(db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay));
  }
  const results=await db.batch(statements);
  if(!Array.isArray(results)||results.length!==statements.length)throw new Error('d1_aggregate_result_unavailable');
  const usageUpsertRowsWritten=rowsWritten(results[0]);
  const sourceRowsWritten=writeSource?rowsWritten(results[1]):0;
  const cleanupStart=writeSource?2:1;
- const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[cleanupStart])+rowsWritten(results[cleanupStart+1]):0;
+ const cleanupRowsWritten=cleanup.claimed?rowsWritten(results[cleanupStart])+rowsWritten(results[cleanupStart+1])+rowsWritten(results[cleanupStart+2]):0;
  const usageRowsWritten=usageUpsertRowsWritten+sourceRowsWritten+cleanupRowsWritten;
  return {status:202,rowsWritten:counterRowsWritten+usageRowsWritten,counterRowsWritten,dayCounterRowsWritten:dayCounter.rowsWritten,minuteCounterRowsWritten:minuteCounter.rowsWritten,cleanupClaimRowsWritten:cleanup.rowsWritten,usageRowsWritten,usageUpsertRowsWritten,sourceRowsWritten,cleanupRowsWritten};
 }
@@ -122,7 +123,11 @@ export async function recordVisitType(db,visitType,now=new Date()){
  if(!dayCounter.row)return {status:429};
  const minuteCounter=await incrementCounter(db,2,minuteStart,LIMITS.minute);
  if(!minuteCounter.row)return {status:429};
+ const cleanup=await claimDailyCleanup(db,dayStart);
  const day=new Date(timestamp).toISOString().slice(0,10);
+ if(cleanup.claimed){
+  await db.prepare("DELETE FROM usage_visit_type_daily WHERE rowid IN (SELECT rowid FROM usage_visit_type_daily WHERE day < date('now','-90 days') LIMIT ?)").bind(LIMITS.cleanupRowsPerDay).run();
+ }
  await db.prepare("INSERT INTO usage_visit_type_daily(day,visit_type,visit_count) VALUES(?,?,1) ON CONFLICT(day,visit_type) DO UPDATE SET visit_count=visit_count+1").bind(day,visitType).run();
  return {status:202};
 }
