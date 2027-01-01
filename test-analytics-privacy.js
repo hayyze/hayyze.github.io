@@ -31,6 +31,7 @@ assert.match(privacy,/أعداد مجمعة لمشاهدات الصفحات وإ
 assert.match(privacy,/رمز الدولة التقريبي الذي توفره Cloudflare/,'Privacy policy identifies approximate Cloudflare country codes');
 assert.match(privacy,/ولا تُربط بصفحة محددة أو حملة/,'Country counts are explicitly separated from page and campaign attribution');
 assert.match(privacy,/تُحذف سجلات الدول الأقدم من 90 يومًا عند عرض تقرير الإدارة/,'Privacy policy discloses country-row retention and report-time deletion');
+assert.doesNotMatch(privacy,/تُحذف سجلات الدول الأقدم من 90 يومًا عند عرض تقرير الإدارة \(90 يوماً\)/,'Country retention period is not repeated in parentheses');
 assert.match(privacy,/privacy-analytics-controls\.js/,'Public privacy page loads the external opt-out controls');
 assert.match(privacy,/id="privacy-exclude-device"/,'Visitors can exclude this browser without an admin token');
 assert.match(privacy,/id="privacy-include-device"/,'Visitors can undo the exclusion without an admin token');
