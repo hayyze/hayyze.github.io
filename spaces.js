@@ -313,7 +313,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         for (let offset = 0; offset < ids.length; offset += batchSize) {
             const batch = ids.slice(offset, offset + batchSize);
             const page = await fetchAllWorkspaceRows(
-                () => client.from(table).select(columns).in(idColumn, batch),
+                () => client.from(table).select(columns).in(idColumn, batch).order(idColumn, { ascending: true }).order('user_id', { ascending: true }),
                 label
             );
             rows.push(...page);
@@ -350,7 +350,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const wsData = await fetchAllWorkspaceRows(
                 () => client.from('workspaces')
                     .select('id, name, description, created_by, created_at')
-                    .order('created_at', { ascending: false }),
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
                 'المساحات'
             );
             if (!stillCurrent()) return false;
@@ -366,7 +366,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             const taskData = await fetchAllWorkspaceRows(
                 () => client.from('tasks')
                     .select('id, creator_id, workspace_id, title, description, scope, completion_mode, due_date, completed, completed_at, created_at')
-                    .order('created_at', { ascending: false }),
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
                 'المهام المتزامنة'
             );
             if (!stillCurrent()) return false;
@@ -391,7 +391,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 () => client.from('focus_sessions')
                     .select('id, user_id, task_id, workspace_id, duration_seconds, started_at, created_at')
                     .gte('created_at', startOfWeekIso)
-                    .order('created_at', { ascending: false }),
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
                 'جلسات التركيز'
             );
             if (!stillCurrent()) return false;
