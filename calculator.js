@@ -466,9 +466,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             if (oldStorageKey && oldStorageKey !== targetKey) {
                 deleteEventFromStorage(editId, oldStorageKey);
             }
-            saveEventToStorage(eventObj, targetKey);
+            if (!saveEventToStorage(eventObj, targetKey)) return;
         } else {
-            saveEventToStorage(eventObj, targetKey);
+            if (!saveEventToStorage(eventObj, targetKey)) return;
+            window.dispatchEvent(new Event('hayyiz:calendar-event-created'));
         }
 
         const toolName = targetKey === STORAGE_KEY_EXAMS ? 'student-exams' : 'custom-events';
@@ -496,8 +497,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 list.push(eventObj);
             }
             hayyizStorage.setItem(storageKey, JSON.stringify(list));
+            return true;
         } catch (e) {
-            hayyizStorage.setItem(storageKey, JSON.stringify([eventObj]));
+            try {
+                hayyizStorage.setItem(storageKey, JSON.stringify([eventObj]));
+                return true;
+            } catch (_) {
+                return false;
+            }
         }
     }
 
