@@ -14,7 +14,7 @@ const fs=require('node:fs');
     if(current>=limit)return{results:[],meta:{rows_written:0}};
     const next=current+1;counters.set(bucket,next);
     return{results:[{request_count:next}],meta:{rows_written:1}};
-   },async run(){if(fail)throw new Error('D1 unavailable');if(sql.includes('INSERT INTO usage_visit_type_daily')){const key=args[0]+'|'+args[1];visitUsage.set(key,(visitUsage.get(key)||0)+1);return{meta:{rows_written:1}}}throw new Error('Unexpected run '+sql)}};return statement},
+   },async run(){if(fail)throw new Error('D1 unavailable');if(sql.includes('INSERT INTO usage_visit_type_daily')){const key=args[0]+'|'+args[1];visitUsage.set(key,(visitUsage.get(key)||0)+1);return{meta:{rows_written:1}}}if(sql.includes('DELETE FROM usage_visit_type_daily'))return{meta:{rows_written:0}};throw new Error('Unexpected run '+sql)}};return statement},
    async batch(statements){
     if(fail)throw new Error('D1 unavailable');
     return statements.map(statement=>{
