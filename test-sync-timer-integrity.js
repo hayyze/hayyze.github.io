@@ -84,7 +84,8 @@ function transport() {
                         const result = gate ? await gate.promise : { error: null };
                         if (!result.error) for (const row of rows) {
                             const index = api.rows.findIndex(old => old.user_id === row.user_id && old.tool === row.tool && old.item_id === row.item_id);
-                            const stored = { ...row, server_updated_at: new Date(++api.serverNow).toISOString() };\n                            if (index < 0) api.rows.push(stored); else api.rows[index] = stored;
+                            const stored = { ...row, server_updated_at: new Date(++api.serverNow).toISOString() };
+                            if (index < 0) api.rows.push(stored); else api.rows[index] = stored;
                         }
                         return result;
                     } finally { api.activeWrites--; }
