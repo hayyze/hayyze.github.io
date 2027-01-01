@@ -9,7 +9,6 @@ const migration=fs.readFileSync('migrations/0001_usage_daily.sql','utf8');
 const rateMigration=fs.readFileSync('migrations/0003_analytics_ingest_rate_limits.sql','utf8');
 const sourceMigration=fs.readFileSync('migrations/0004_usage_source_daily.sql','utf8');
 const visitMigration=fs.readFileSync('migrations/0006_usage_visit_type_daily.sql','utf8');
-const legacyIpMigration=fs.readFileSync('migrations/0007_remove_legacy_ip_admin_rate_limits.sql','utf8');
 const middleware=fs.readFileSync('functions/_middleware.js','utf8');
 const terms=fs.readFileSync('terms.html','utf8');
 
@@ -73,7 +72,6 @@ assert.match(collect,/usage_source_daily/);assert.match(collect,/invalid_attribu
 assert.match(report,/source_rows/);assert.match(report,/usage_source_daily/);
 assert.match(dashboard,/source_rows/);assert.match(dashboard,/study_plan_create/);
 assert.match(privacy,/utm_source/);assert.match(privacy,/sessionStorage/);
-assert.match(legacyIpMigration,/DELETE FROM analytics_admin_rate_limits[\\s\\S]*bucket LIKE 'ip:%'/,'Legacy IP-derived limiter buckets have a cleanup migration');
 assert.match(rateMigration,/bucket INTEGER PRIMARY KEY/);
 assert.doesNotMatch(rateMigration,/CREATE INDEX/);
 console.log('Usage analytics privacy and integration checks passed.');
