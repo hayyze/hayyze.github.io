@@ -9,7 +9,7 @@ const pages=new Set(['/','/index.html','/about.html','/blog.html','/blog-1.html'
 for(const path of Array.from(pages))if(path.endsWith('.html'))pages.add(path.slice(0,-5));
 const events=new Set(['page_view','page_time','pomodoro_start','pomodoro_complete','task_create','task_complete','note_save','study_plan_export','study_plan_create','study_plan_share','gpa_calculate','drawing_export','habit_create','calendar_event_create']);
 function privacySignal(){return navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true}
-function isExcluded(){return /(?:^|;\\s*)hz_exclude=1(?:;|$)/.test(document.cookie||'')}
+function isExcluded(){return /(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie||'')}
 // Campaign attribution: only allowlisted utm_source/utm_medium/utm_campaign values are
 // ever read or sent. Known platform click IDs (fbclid, igsh, ...) and utm_content/utm_term
 // are ignored entirely: never read, never sent, and they do not suppress analytics. Any
