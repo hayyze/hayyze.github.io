@@ -4,17 +4,30 @@ const EVENTS = new Set(['page_view', 'study_plan_create', 'study_plan_share']);
 // Countries with fewer views than this in 30 days are merged, so rare rows do not single anyone out.
 const MIN_VIEWS = 5;
 
+function riyadhDay(now = new Date()) {
+  return new Date(now.getTime() + 10800000).toISOString().slice(0, 10);
+}
+
+function shiftDay(day, amount) {
+  const date = new Date(day + 'T00:00:00.000Z');
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().slice(0, 10);
+}
+
 async function record(db, request, country) {
   const data = await request.json();
   if (!EVENTS.has(data.event)) return;
   const code = /^[A-Z]{2}$/.test(country || '') && country !== 'XX' ? country : 'ZZ';
   await db.prepare('INSERT INTO usage_country_daily(day,country,event,event_count) VALUES(?,?,?,1) ON CONFLICT(day,country,event) DO UPDATE SET event_count=event_count+1')
-    .bind(new Date().toISOString().slice(0, 10), code, data.event).run();
+    .bind(riyadhDay(), code, data.event).run();
 }
 
 async function countryRows(db) {
-  await db.prepare("DELETE FROM usage_country_daily WHERE day < date('now','-90 days')").run();
-  const { results } = await db.prepare("SELECT country,event,SUM(event_count) event_count FROM usage_country_daily WHERE day>=date('now','-30 days') GROUP BY country,event").all();
+  const today = riyadhDay();
+  const retentionCutoff = shiftDay(today, -90);
+  const reportStart = shiftDay(today, -30);
+  await db.prepare('DELETE FROM usage_country_daily WHERE day < ?').bind(retentionCutoff).run();
+  const { results } = await db.prepare('SELECT country,event,SUM(event_count) event_count FROM usage_country_daily WHERE day>=? GROUP BY country,event').bind(reportStart).all();
   const views = new Map();
   for (const r of results || []) if (r.event === 'page_view') views.set(r.country, r.event_count);
   const merged = new Map();
