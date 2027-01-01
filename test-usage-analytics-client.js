@@ -9,7 +9,7 @@ function run(options={}){
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
  const storageData=options.storageData||new Map();
- const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))}};
+ const sessionStorage={getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){storageData.set(k,String(v))}};const localStorage=options.localStorageDisabled?{getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}}:{getItem(k){return storageData.has(k)?storageData.get(k):null},setItem(k,v){if(options.localStorageWriteDisabled)throw Error('disabled');storageData.set(k,String(v))},removeItem(k){storageData.delete(k)}};
  const context=vm.createContext({
   window:null,location,navigator,document,Date:FakeDate,URL,sessionStorage,localStorage,
   fetch(url,init){requests.push({url,init});return Promise.resolve({ok:options.fetchOk!==false})},
@@ -163,6 +163,8 @@ function run(options={}){
  assert.deepEqual(later.visitRequests(),[{visit_type:'returning'}],'Later-day visit sends returning');
  const disabled=run({localStorageDisabled:true});await Promise.resolve();await Promise.resolve();
  assert.equal(disabled.visitRequests().length,0,'Disabled localStorage sends nothing');
+ const writeDisabled=run({localStorageWriteDisabled:true});await Promise.resolve();await Promise.resolve();
+ assert.equal(writeDisabled.visitRequests().length,0,'Read-only/unwritable localStorage sends nothing');
  const failed=run({fetchOk:false});await Promise.resolve();await Promise.resolve();
  assert.equal(failed.storageData.has('hz_last_visit'),false,'A failed send must not update the local date');
  console.log('New/returning visit client tests passed.');
