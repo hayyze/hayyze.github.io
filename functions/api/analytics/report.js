@@ -62,9 +62,6 @@ export async function onRequestGet({request,env}) {
  // A valid administrator credential bypasses abuse counters.
  const authenticated=!!match&&equal(supplied,expected);
  if(!authenticated) {
-  const clientIp=request.headers.get('CF-Connecting-IP');
-  if(!clientIp||clientIp.length>64) return json({error:'unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
-
   const now=Math.floor(Date.now()/1000);
   const windowStart=Math.floor(now/60)*60;
   const dayStart=Math.floor((now+10800)/86400)*86400-10800;
