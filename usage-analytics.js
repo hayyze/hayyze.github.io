@@ -100,7 +100,6 @@ document.addEventListener('click',e=>{
  if(!b)return;
  if(page==='/draw'&&['btnExportDrawing','btnExportUnsaved'].includes(b.id))send('drawing_export');
  if(page==='/study-planner'&&['sp2-export-json','sp2-export-calendar'].includes(b.id))send('study_plan_export');
- if(['/first-intermediate','/second-intermediate','/third-intermediate','/first-secondary','/second-secondary','/third-secondary'].includes(page)&&b.id==='calculate-btn')send('gpa_calculate');
 },true);
 addEventListener('hayyiz:task-created',()=>send('task_create'));
 addEventListener('hayyiz:task-completed',()=>send('task_complete'));
