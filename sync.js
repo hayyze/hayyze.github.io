@@ -1084,8 +1084,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
                     if (!currentRequest(user, epoch, scope)) return false;
                     const serverTimeIso = await getServerSyncTimestamp();
-                    if (!serverTimeIso) throw new Error('Server sync timestamp unavailable; cursor was not advanced');
-                    setLastSyncTime(toolName, serverTimeIso);
+                    // If the server clock is temporarily unavailable, keep the old cursor.
+                    // The next sync safely re-reads the overlap instead of losing changes.
+                    if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
@@ -1128,8 +1129,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
                     if (!currentRequest(user, epoch, scope)) return false;
                     const serverTimeIso = await getServerSyncTimestamp();
-                    if (!serverTimeIso) throw new Error('Server sync timestamp unavailable; cursor was not advanced');
-                    setLastSyncTime(toolName, serverTimeIso);
+                    // If the server clock is temporarily unavailable, keep the old cursor.
+                    // The next sync safely re-reads the overlap instead of losing changes.
+                    if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
