@@ -463,12 +463,20 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         }
 
         if (editId) {
+            // When moving between lists, commit the destination first. If that fails,
+            // the original event remains untouched in its current list.
+            if (!saveEventToStorage(eventObj, targetKey)) {
+                alert('تعذر حفظ الموعد. لم تُحذف البيانات السابقة؛ حاول مرة أخرى.');
+                return;
+            }
             if (oldStorageKey && oldStorageKey !== targetKey) {
                 deleteEventFromStorage(editId, oldStorageKey);
             }
-            if (!saveEventToStorage(eventObj, targetKey)) return;
         } else {
-            if (!saveEventToStorage(eventObj, targetKey)) return;
+            if (!saveEventToStorage(eventObj, targetKey)) {
+                alert('تعذر حفظ الموعد. لم تُحفظ التغييرات؛ تحقق من مساحة التخزين وحاول مرة أخرى.');
+                return;
+            }
             window.dispatchEvent(new Event('hayyiz:calendar-event-created'));
         }
 
@@ -488,7 +496,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         try {
             const raw = hayyizStorage.getItem(storageKey);
             let list = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(list)) list = [];
+            if (!Array.isArray(list)) return false;
 
             const idx = list.findIndex(item => item && item.id === eventObj.id);
             if (idx >= 0) {
@@ -496,15 +504,11 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             } else {
                 list.push(eventObj);
             }
-            hayyizStorage.setItem(storageKey, JSON.stringify(list));
-            return true;
+            // Native localStorage throws on failure; the wrapper also returns false
+            // when an adapter can report a failed write without throwing.
+            return hayyizStorage.setItem(storageKey, JSON.stringify(list)) !== false;
         } catch (e) {
-            try {
-                hayyizStorage.setItem(storageKey, JSON.stringify([eventObj]));
-                return true;
-            } catch (_) {
-                return false;
-            }
+            return false;
         }
     }
 
