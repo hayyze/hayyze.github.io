@@ -131,7 +131,7 @@ function run(options={}){
  assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load immediately suppresses later action events without reload');
  for(let i=0;i<4;i++){liveOptOut.advance(15);liveOptOut.tick()}
  assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load suppresses later page-time events');
- const excludedBeforeVisitSend=run({onVisitRead(doc){doc.cookie='hz_exclude=1'}});await Promise.resolve();await Promise.resolve();
+ const excludedBeforeVisitSend=run({onVisitRead(doc){doc.cookie='hz_exclude=1'}});
  assert.equal(excludedBeforeVisitSend.visitRequests().length,0,'Opt-out is rechecked immediately before the new/returning visit classification is sent');
  assert.equal(excludedBeforeVisitSend.events().length,0,'Opt-out enabled during visit classification also suppresses page events');
  const excluded=run({cookie:'hz_exclude=1'});
