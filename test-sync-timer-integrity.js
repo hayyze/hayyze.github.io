@@ -54,7 +54,7 @@ class Element {
 
 function transport() {
     const api = {
-        userId: userA, rows: [], writes: [], reads: [], rpcs: [], authCallbacks: [],
+        userId: userA, rows: [], writes: [], reads: [], rpcs: [], authCallbacks: [], serverNow: Date.UTC(2026, 9, 23, 12),
         readGates: new Map(), writeGates: [], rpcHandlers: new Map(), activeWrites: 0, maxActiveWrites: 0,
         auth: {
             async getUser() { return { data: { user: api.userId ? { id: api.userId } : null }, error: null }; },
@@ -71,7 +71,7 @@ function transport() {
                     api.reads.push(clone(filters));
                     const gate = api.readGates.get(filters.tool);
                     if (gate) { api.readGates.delete(filters.tool); return gate.promise.then(resolve, reject); }
-                    const rows = api.rows.filter(row => row.user_id === filters.user_id && row.tool === filters.tool && (!filters.since || row.updated_at > filters.since));
+                    const rows = api.rows.filter(row => row.user_id === filters.user_id && row.tool === filters.tool && (!filters.since || (row.server_updated_at || row.updated_at) > filters.since));
                     return Promise.resolve({ data: clone(rows), error: null }).then(resolve, reject);
                 },
                 async upsert(value, options) {
@@ -84,7 +84,7 @@ function transport() {
                         const result = gate ? await gate.promise : { error: null };
                         if (!result.error) for (const row of rows) {
                             const index = api.rows.findIndex(old => old.user_id === row.user_id && old.tool === row.tool && old.item_id === row.item_id);
-                            if (index < 0) api.rows.push(row); else api.rows[index] = row;
+                            const stored = { ...row, server_updated_at: new Date(++api.serverNow).toISOString() };\n                            if (index < 0) api.rows.push(stored); else api.rows[index] = stored;
                         }
                         return result;
                     } finally { api.activeWrites--; }
@@ -93,7 +93,7 @@ function transport() {
             return query;
         },
         async rpc(name, parameters) {
-            if (name === 'get_sync_server_time') return { data: new Date().toISOString(), error: null };
+            if (name === 'get_sync_server_time') return { data: new Date(++api.serverNow).toISOString(), error: null };
             api.rpcs.push({ name, parameters: clone(parameters) });
             const handler = api.rpcHandlers.get(name);
             return handler ? handler(clone(parameters)) : { data: { success: true }, error: null };
