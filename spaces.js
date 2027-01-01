@@ -814,7 +814,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     function syncWorkspaceTasksToLocalTodos(optTasks, optWorkspaces, optUser, optTaskProgress) {
         // Realtime or UI callbacks may run while a refresh is incomplete. Never
         // reconcile local todos until a full snapshot for this account is ready.
-        if (!workspaceSnapshotReady) return;
+        if (!workspaceSnapshotReady && !Array.isArray(optTasks)) return;
         const user = optUser || currentUser;
         if (!user) return;
         if (typeof hayyizGetTodos !== 'function' || typeof hayyizSaveTodos !== 'function') return;
