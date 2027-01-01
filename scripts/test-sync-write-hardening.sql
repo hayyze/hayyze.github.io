@@ -40,6 +40,28 @@ BEGIN
         RAISE EXCEPTION 'Synthetic JWT identity was not recognized.';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sync_items'
+          AND column_name = 'server_updated_at'
+          AND is_nullable = 'NO'
+    ) THEN
+        RAISE EXCEPTION 'Server-owned sync timestamp column is missing or nullable.';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'a_set_sync_item_server_timestamp'
+          AND tgrelid = 'public.sync_items'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        RAISE EXCEPTION 'Server timestamp trigger is missing.';
+    END IF;
+    IF to_regprocedure('public.get_sync_server_time()') IS NULL
+       OR NOT has_function_privilege('authenticated', 'public.get_sync_server_time()', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.get_sync_server_time()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'Server sync time RPC privileges are incorrect.';
+    END IF;
+
     IF to_regprocedure('private.enforce_sync_item_write_limits()') IS NULL THEN
         RAISE EXCEPTION 'Sync write guard function is missing.';
     END IF;
