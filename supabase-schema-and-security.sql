@@ -21,12 +21,19 @@ CREATE TABLE IF NOT EXISTS public.sync_items (
     data JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at TIMESTAMPTZ NULL DEFAULT NULL,
+    server_updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (user_id, tool, item_id)
 );
+
+ALTER TABLE public.sync_items
+    ADD COLUMN IF NOT EXISTS server_updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp();
 
 -- Optimize queries for incremental sync and RLS lookups
 CREATE INDEX IF NOT EXISTS idx_sync_items_user_tool_updated
 ON public.sync_items (user_id, tool, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_sync_items_user_tool_server_updated
+ON public.sync_items (user_id, tool, server_updated_at, item_id);
 
 CREATE INDEX IF NOT EXISTS idx_sync_items_user_tool_deleted
 ON public.sync_items (user_id, tool, deleted_at)
@@ -385,6 +392,30 @@ REVOKE ALL ON FUNCTION private.focus_counter(JSONB), private.focus_date_key(TEXT
     private.focus_max_days(JSONB, JSONB), private.focus_totals(JSONB, JSONB),
     private.normalize_focus_history(JSONB), private.merge_focus_history(JSONB, JSONB)
     FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.set_sync_item_server_timestamp()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+BEGIN
+    NEW.server_updated_at := clock_timestamp();
+    RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.set_sync_item_server_timestamp() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS a_set_sync_item_server_timestamp ON public.sync_items;
+CREATE TRIGGER a_set_sync_item_server_timestamp BEFORE INSERT OR UPDATE ON public.sync_items
+FOR EACH ROW EXECUTE FUNCTION private.set_sync_item_server_timestamp();
+
+CREATE OR REPLACE FUNCTION public.get_sync_server_time()
+RETURNS TIMESTAMPTZ LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = '' AS $function$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Unauthorized: Authentication required.' USING ERRCODE = '42501';
+    END IF;
+    RETURN statement_timestamp();
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_sync_server_time() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_sync_server_time() TO authenticated;
 
 CREATE OR REPLACE FUNCTION private.preserve_newer_sync_item()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

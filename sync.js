@@ -316,6 +316,18 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         }
     }
 
+    async function getServerSyncTimestamp() {
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') return null;
+        try {
+            const result = await supabaseClient.rpc('get_sync_server_time');
+            if (!result || result.error || !result.data) return null;
+            const parsed = Date.parse(result.data);
+            return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
     /* =========================================================
      * Exponential Backoff & Retry Control
      * ========================================================= */
@@ -517,15 +529,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             while (true) {
                 let query = supabaseClient
                     .from('sync_items')
-                    .select('tool, item_id, data, updated_at, deleted_at')
+                    .select('tool, item_id, data, updated_at, server_updated_at, deleted_at')
                     .eq('user_id', user.id)
                     .eq('tool', toolName);
 
                 if (sinceIso) {
                     const sinceMs = new Date(sinceIso).getTime();
                     if (!isNaN(sinceMs) && sinceMs > 0) {
-                        const overlapIso = new Date(Math.max(0, sinceMs - 1000)).toISOString();
-                        query = query.gt('updated_at', overlapIso);
+                        const overlapIso = new Date(Math.max(0, sinceMs - 60000)).toISOString();
+                        query = query.gt('server_updated_at', overlapIso);
                     }
                 }
 
@@ -925,7 +937,8 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                 console.warn(`[Sync Engine] Delete remote item failed for tool ${toolName}:`, res.error.message);
             } else if (res && currentRequest(user, epoch, scope)) {
                 hayyizMarkLocalDeleteSynced(toolName, itemId, operationId);
-                setLastSyncTime(toolName, nowIso);
+                const serverTimeIso = await getServerSyncTimestamp();
+                if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
             }
             return res;
         } catch (e) {
@@ -1004,7 +1017,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
             syncingTools.add(toolName);
             publishSyncStatus(toolName, 'syncing');
-            const syncStartTimeIso = new Date().toISOString();
+            // The incremental cursor must come from the database clock, never the device clock.
 
             try {
                 hayyizCleanupOldLocalTombstones();
@@ -1070,7 +1083,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    setLastSyncTime(toolName, syncStartTimeIso);
+                    const serverTimeIso = await getServerSyncTimestamp();
+                    // If the server clock is temporarily unavailable, keep the old cursor.
+                    // The next sync safely re-reads the overlap instead of losing changes.
+                    if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
@@ -1112,7 +1128,10 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    setLastSyncTime(toolName, syncStartTimeIso);
+                    const serverTimeIso = await getServerSyncTimestamp();
+                    // If the server clock is temporarily unavailable, keep the old cursor.
+                    // The next sync safely re-reads the overlap instead of losing changes.
+                    if (serverTimeIso) setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
