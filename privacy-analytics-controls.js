@@ -5,7 +5,7 @@
   const status = document.getElementById('privacy-exclude-status');
   if (!exclude || !include || !status) return;
   function isExcluded() {
-    return /(?:^|;\\s*)hz_exclude=1(?:;|$)/.test(document.cookie || '');
+    return /(?:^|;\s*)hz_exclude=1(?:;|$)/.test(document.cookie || '');
   }
   function render() {
     const excluded = isExcluded();
