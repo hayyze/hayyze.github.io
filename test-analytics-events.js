@@ -32,7 +32,8 @@ assert.match(pomodoro, /saveState\(\);\s*if \(!isResume\) window\.dispatchEvent\
 assert.match(collector, /addEventListener\('hayyiz:gpa-calculated',\(\)=>send\('gpa_calculate'\)\)/);
 assert.match(collector, /addEventListener\('hayyiz:calendar-event-created',\(\)=>send\('calendar_event_create'\)\)/);
 assert.match(collector, /addEventListener\('hayyiz:pomodoro-started',\(\)=>send\('pomodoro_start'\)\)/);
-assert.doesNotMatch(collector, /send\('gpa_calculate'\)|send\('calendar_event_create'\)|send\('pomodoro_start'\)/,
+const clickHandler = collector.match(/document\.addEventListener\('click',[\s\S]*?\},true\);/)?.[0] || '';
+assert.doesNotMatch(clickHandler, /gpa_calculate|calendar_event_create|pomodoro_start/,
   'These events are no longer counted from button presses');
 
 console.log('Analytics event accuracy tests passed: successful GPA/calendar actions and new Pomodoro sessions only.');
