@@ -124,6 +124,13 @@ function run(options={}){
   assert.equal(eventDriven.events().at(-1).event, name==='hayyiz:gpa-calculated'?'gpa_calculate':name==='hayyiz:calendar-event-created'?'calendar_event_create':'pomodoro_start');
  }
  assert.equal(eventDriven.events().filter(item=>item.event==='gpa_calculate').length,1,'One successful GPA hook produces one event');
+ const liveOptOut=run();
+ assert.equal(liveOptOut.events().length,1,'The initial page view is sent before opt-out');
+ liveOptOut.document.cookie='hz_exclude=1';
+ liveOptOut.fireWindow('hayyiz:study-plan-created');
+ assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load immediately suppresses later action events without reload');
+ liveOptOut.advance(60);liveOptOut.tick();
+ assert.equal(liveOptOut.events().length,1,'Changing the opt-out cookie after load suppresses later page-time events');
  const excluded=run({cookie:'hz_exclude=1'});
  assert.equal(excluded.events().length,0,'The exclusion cookie suppresses browser page and action events');
  assert.equal(excluded.visitRequests().length,0,'The exclusion cookie suppresses daily visit classification');
