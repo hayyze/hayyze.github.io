@@ -23,8 +23,12 @@ assert.match(collect,/LIMITS\.cleanupRowsPerDay/); assert.match(collect,/date\('
 assert.doesNotMatch(collect,/user_id|visitor_id|email|ip_address|user_agent|task_text|note_text/i);
 assert.match(report,/ANALYTICS_ADMIN_TOKEN/);
 assert.match(report,/analytics_admin_rate_limits/);
-assert.match(report,/Global-only throttling/);
-assert.doesNotMatch(report,/hashClientIp|CF-Connecting-IP|ip:/,'Dashboard limiter does not derive or store IP pseudonyms');
+assert.match(report,/hashClientIp/);
+assert.match(report,/CF-Connecting-IP/);
+assert.match(report,/LIMITS\.invalidPerIpMinute/);
+assert.match(report,/ipCount===null/);
+assert.match(report,/cleanup-day/);
+assert.match(report,/LIMITS\.cleanupRowsPerDay/);
 assert.match(report,/dayCount===null/);
 assert.match(report,/globalCount===null/);
 assert.doesNotMatch(report,/Math\.random/);
