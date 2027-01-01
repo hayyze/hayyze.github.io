@@ -34,6 +34,23 @@ BEGIN;
 SELECT set_config('hayyiz_test.cleanup_user', gen_random_uuid()::text, true);
 SELECT set_config('hayyiz_test.other_user', gen_random_uuid()::text, true);
 
+INSERT INTO auth.users (id, aud, role, email, raw_user_meta_data)
+VALUES
+    (
+        current_setting('hayyiz_test.cleanup_user')::uuid,
+        'authenticated',
+        'authenticated',
+        'cleanup-' || current_setting('hayyiz_test.cleanup_user') || '@example.invalid',
+        '{"hayyiz_age_confirmed_18":"true","hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-27"}'::jsonb
+    ),
+    (
+        current_setting('hayyiz_test.other_user')::uuid,
+        'authenticated',
+        'authenticated',
+        'other-' || current_setting('hayyiz_test.other_user') || '@example.invalid',
+        '{"hayyiz_age_confirmed_18":"true","hayyiz_terms_version":"2026-12-03","hayyiz_privacy_notice_version":"2026-12-27"}'::jsonb
+    );
+
 INSERT INTO private.ai_request_events (user_id)
 VALUES
     (current_setting('hayyiz_test.cleanup_user')::uuid),
@@ -67,11 +84,25 @@ BEGIN
     IF EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_user_id) THEN
         RAISE EXCEPTION 'Deleted-account AI request events were retained';
     END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.sync_items'::regclass
+          AND contype = 'f'
+          AND confrelid = 'auth.users'::regclass
+          AND confdeltype = 'c'
+    ) THEN
+        RAISE EXCEPTION 'sync_items must cascade when an Auth user is deleted';
+    END IF;
+
+    -- Simulate the successful Auth deletion. The database FK must remove only
+    -- this account's sync rows, atomically with the parent-row deletion.
+    DELETE FROM auth.users WHERE id = v_user_id;
+
     IF EXISTS (SELECT 1 FROM public.sync_items WHERE user_id = v_user_id) THEN
-        RAISE EXCEPTION 'Deleted-account synchronized student data was retained';
+        RAISE EXCEPTION 'Auth deletion retained the deleted account''s synchronized student data';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.sync_items WHERE user_id = v_other_id AND item_id = 'cleanup-other') THEN
-        RAISE EXCEPTION 'Cleanup removed another account''s synchronized data';
+        RAISE EXCEPTION 'Auth deletion removed another account''s synchronized data';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM private.ai_request_events WHERE user_id = v_other_id) THEN
         RAISE EXCEPTION 'Cleanup removed another account''s AI request events';
