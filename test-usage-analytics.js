@@ -62,7 +62,7 @@ assert.doesNotMatch(dashboard,/sessionStorage|localStorage/);
 assert.match(middleware,/X-Robots-Tag/);
 assert.match(privacy,/القياس الداخلي المجمّع/);
 assert.match(privacy,/تُحفظ الأعداد/);
-assert.match(privacy,/تاريخ آخر زيارة لنعرف هل الزيارة جديدة أو متكررة/);
+assert.match(privacy,/تاريخ الرياض المحلي المخزن في localStorage/);
 assert.match(privacy,/DNT وGPC/);
 assert.match(privacy,/hz_exclude=1/);
 assert.match(privacy,/توقيت الرياض/);
