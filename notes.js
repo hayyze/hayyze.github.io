@@ -6,6 +6,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
 document.addEventListener('DOMContentLoaded', () => {
     // --- 1. تحميل واستعادة وقراءة البيانات بصورة آمنة ---
+    // A malformed stored value is not an empty collection. Keep it untouched and
+    // block every subsequent save until a valid value can be read.
+    let notesLoadError = false;
     let notes = loadAndNormalizeNotes();
     let editingId = null;
     let editingBase = null;
@@ -113,10 +116,18 @@ document.addEventListener('DOMContentLoaded', () => {
         let rawNotes = [];
         try {
             const raw = hayyizStorage.getItem('hayyiz-notes');
-            rawNotes = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(rawNotes)) rawNotes = [];
+            if (raw === null || raw === '') {
+                rawNotes = [];
+            } else {
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) throw new TypeError('Stored notes must be an array.');
+                rawNotes = parsed;
+            }
+            notesLoadError = false;
         } catch (e) {
-            rawNotes = [];
+            // Never convert unreadable data to []: a later save would destroy it.
+            notesLoadError = true;
+            return [];
         }
 
         let hasChanges = false;
@@ -173,6 +184,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const commit = () => {
             if (hayyizStorage.isCurrentScope && !hayyizStorage.isCurrentScope(hayyizStorage.scope)) return false;
             const latest = loadAndNormalizeNotes();
+            if (notesLoadError) {
+                showSaveError('تعذر قراءة الملاحظات المحفوظة. لم نغيّر البيانات الموجودة؛ احتفظ بنسخة منها ثم حاول استعادتها قبل الحفظ.');
+                return false;
+            }
             const index = latest.findIndex(note => note.id === id);
             if (expected !== undefined && (index < 0 || noteVersion(latest[index]) !== noteVersion(JSON.parse(expected)))) {
                 if (saveCopyBtn) saveCopyBtn.hidden = false;
