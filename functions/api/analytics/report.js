@@ -1,4 +1,4 @@
-const LIMITS=Object.freeze({invalidPerIpMinute:8,invalidGlobalMinute:120,invalidGlobalDay:500,cleanupRowsPerDay:500});
+const LIMITS=Object.freeze({invalidGlobalMinute:120,invalidGlobalDay:500});
 
 function json(data,status=200,extra={}) {
  const headers=new Headers({
@@ -18,18 +18,6 @@ function equal(a,b) {
  let diff=0;
  for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
  return diff===0;
-}
-
-async function hashClientIp(secret,ip) {
- const key=await crypto.subtle.importKey(
-  'raw',
-  new TextEncoder().encode(secret),
-  {name:'HMAC',hash:'SHA-256'},
-  false,
-  ['sign']
- );
- const digest=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip));
- return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
 async function incrementWindow(db,bucket,windowStart,limit) {
@@ -79,33 +67,16 @@ export async function onRequestGet({request,env}) {
 
   const now=Math.floor(Date.now()/1000);
   const windowStart=Math.floor(now/60)*60;
-  const dayStart=Math.floor(now/86400)*86400;
+  const dayStart=Math.floor((now+10800)/86400)*86400-10800;
   const retryAfter=Math.max(1,60-(now-windowStart));
   const retryAfterDay=Math.max(1,86400-(now-dayStart));
   try {
-   // Bound total invalid-credential writes account-wide before touching per-IP buckets.
+   // Global-only throttling avoids creating an IP-derived pseudonymous identifier.
    const dayCount=await incrementWindow(env.USAGE_ANALYTICS,'global-day',dayStart,LIMITS.invalidGlobalDay);
    if(dayCount===null)return tooMany(retryAfterDay,requestUrl.origin);
 
-   const ipHash=await hashClientIp(expected,clientIp);
-   const ipCount=await incrementWindow(env.USAGE_ANALYTICS,'ip:'+ipHash,windowStart,LIMITS.invalidPerIpMinute);
-   if(ipCount===null)return tooMany(retryAfter,requestUrl.origin);
-
    const globalCount=await incrementWindow(env.USAGE_ANALYTICS,'global',windowStart,LIMITS.invalidGlobalMinute);
    if(globalCount===null)return tooMany(retryAfter,requestUrl.origin);
-
-   // Clean stale pseudonymous IP buckets once per UTC day, with a hard row cap.
-   const cleanupClaim=await incrementWindow(env.USAGE_ANALYTICS,'cleanup-day',dayStart,1);
-   if(cleanupClaim!==null) {
-    await env.USAGE_ANALYTICS.prepare(`
-     DELETE FROM analytics_admin_rate_limits
-     WHERE rowid IN (
-      SELECT rowid FROM analytics_admin_rate_limits
-      WHERE bucket LIKE 'ip:%' AND window_start<?
-      LIMIT ?
-     )
-    `).bind(windowStart-120,LIMITS.cleanupRowsPerDay).run();
-   }
   } catch(_) {
    return json({error:'temporarily_unavailable'},503,{'Access-Control-Allow-Origin':requestUrl.origin});
   }
@@ -114,7 +85,7 @@ export async function onRequestGet({request,env}) {
 
  try {
   const [rows,totals,sourceRows,visitRows]=await Promise.all([
-   env.USAGE_ANALYTICS.prepare("SELECT day,page,event,event_count,duration_seconds FROM usage_daily WHERE day>=date('now','-30 days') ORDER BY day DESC,event_count DESC").all(),
+   env.USAGE_ANALYTICS.prepare("SELECT day,page,event,event_count,duration_seconds FROM usage_daily WHERE day>=date('now','+3 hours','-30 days') ORDER BY day DESC,event_count DESC").all(),
    env.USAGE_ANALYTICS.prepare("SELECT COALESCE(SUM(CASE WHEN event='page_view' THEN event_count ELSE 0 END),0) page_views,COALESCE(SUM(CASE WHEN event='page_time' THEN duration_seconds ELSE 0 END),0) active_seconds,COALESCE(SUM(CASE WHEN event NOT IN ('page_view','page_time','server_view') THEN event_count ELSE 0 END),0) actions FROM usage_daily WHERE day>=date('now','-30 days')").first(),
    // Requires migration 0004; without it the report fails closed (503) by design.
    env.USAGE_ANALYTICS.prepare("SELECT source,medium,campaign,page,event,SUM(event_count) event_count,SUM(duration_seconds) duration_seconds FROM usage_source_daily WHERE day>=date('now','-30 days') GROUP BY source,medium,campaign,page,event ORDER BY event_count DESC LIMIT 2000").all(),
