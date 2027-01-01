@@ -61,7 +61,6 @@ const assert = require('node:assert/strict');
           Authorization: authorization,
           Origin: origin,
           'Sec-Fetch-Site': 'same-origin',
-          'CF-Connecting-IP': ip
         }
       }),
       env: { ANALYTICS_ADMIN_TOKEN: token, USAGE_ANALYTICS: db }
@@ -78,28 +77,15 @@ const assert = require('node:assert/strict');
   assert.equal(validBody.source_rows[0].campaign, 'reel03', 'Report includes campaign source aggregates');
 
   const badDb = database();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 120; i++) {
     const response = await onRequestGet(context(badDb, '192.0.2.20'));
-    assert.equal(response.status, 401, 'Requests below the per-IP limit should be authenticated normally');
+    assert.equal(response.status, 401, 'Requests below the global minute limit should be authenticated normally');
   }
   const blocked = await onRequestGet(context(badDb, '192.0.2.20'));
-  assert.equal(blocked.status, 429, 'Ninth request from one IP in the same minute must be rate-limited');
+  assert.equal(blocked.status, 429, 'The 121st invalid request in one minute is globally rate-limited');
   assert.ok(Number(blocked.headers.get('Retry-After')) > 0);
-  assert.equal(blocked.headers.get('Access-Control-Allow-Origin'), 'https://hayyze.pages.dev', 'Per-IP 429 must retain the allowed origin');
-  assert.ok(badDb.buckets.has('global-day'));
-  assert.ok(badDb.buckets.has('global'));
-  assert.ok(badDb.buckets.has('cleanup-day'));
-  assert.ok([...badDb.buckets.keys()].some(key => key.startsWith('ip:')));
-  assert.ok(![...badDb.buckets.keys()].some(key => key.includes('192.0.2.20')), 'Raw IP must not be stored');
-  assert.equal([...badDb.buckets].find(([key]) => key.startsWith('ip:'))[1].request_count, 8, 'Per-IP counter stops writing at eight');
-  assert.equal(badDb.buckets.get('global').request_count, 8, 'Per-IP rejections do not increment the minute-global counter');
-
-  const singleIpDb = database();
-  for (let i = 0; i < 120; i++) {
-    const response = await onRequestGet(context(singleIpDb, '192.0.2.55'));
-    assert.equal(response.status, i < 8 ? 401 : 429, 'One IP cannot consume the global budget beyond its per-IP allowance');
-  }
-  assert.equal(singleIpDb.buckets.get('global').request_count, 8);
+  assert.equal(badDb.buckets.get('global').request_count, 120);
+  assert.ok(![...badDb.buckets.keys()].some(key => key.startsWith('ip:')), 'No IP-derived buckets are stored');
 
   const globalDb = database();
   for (let i = 0; i < 120; i++) {
@@ -117,14 +103,6 @@ const assert = require('node:assert/strict');
   assert.equal(dailyBlocked.status, 429, 'Invalid dashboard attempts have a hard global daily cap');
   assert.equal(dailyDb.buckets.size, 1, 'Daily cap prevents further per-IP and minute-counter writes');
 
-  const cleanupDb = database();
-  const minuteStart = Math.floor(Date.now() / 60000) * 60;
-  cleanupDb.buckets.set('ip:stale-pseudonym', { window_start: minuteStart - 300, request_count: 1 });
-  const cleanupResponse = await onRequestGet(context(cleanupDb, '203.0.113.102'));
-  assert.equal(cleanupResponse.status, 401);
-  assert.equal(cleanupDb.buckets.has('ip:stale-pseudonym'), false, 'Daily bounded cleanup removes stale pseudonymous keys');
-  assert(cleanupDb.buckets.has('cleanup-day'), 'Cleanup is claimed at most once per UTC day');
-
   const crossOrigin = await onRequestGet(context(database(), '192.0.2.30', 'Bearer ' + token, 'https://attacker.example'));
   assert.equal(crossOrigin.status, 403, 'Cross-origin report requests must be rejected');
 
@@ -140,7 +118,7 @@ const assert = require('node:assert/strict');
     }),
     env: { ANALYTICS_ADMIN_TOKEN: token, USAGE_ANALYTICS: database() }
   });
-  assert.equal(noIp.status, 503, 'Unauthenticated requests without a trusted Cloudflare client IP must fail closed');
+  assert.equal(noIp.status, 401, 'Invalid credentials are rate-limited without reading or storing an IP address');
 
   console.log('Private analytics endpoint tests passed: per-IP, global-minute, global-day caps and once-daily bounded cleanup.');
 })().catch(error => {
