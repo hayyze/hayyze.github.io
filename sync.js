@@ -318,10 +318,14 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
     async function getServerSyncTimestamp() {
         if (!supabaseClient || typeof supabaseClient.rpc !== 'function') return null;
-        const result = await supabaseClient.rpc('get_sync_server_time');
-        if (!result || result.error || !result.data) return null;
-        const timestamp = new Date(result.data).toISOString();
-        return Number.isFinite(Date.parse(timestamp)) ? timestamp : null;
+        try {
+            const result = await supabaseClient.rpc('get_sync_server_time');
+            if (!result || result.error || !result.data) return null;
+            const parsed = Date.parse(result.data);
+            return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+        } catch (error) {
+            return null;
+        }
     }
 
     /* =========================================================
