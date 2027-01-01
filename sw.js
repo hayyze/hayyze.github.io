@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heez-v1.11.31';
+const CACHE_NAME = 'heez-v1.11.32';
 
 const ASSETS = [
   './',
@@ -42,6 +42,7 @@ const ASSETS = [
   './backup.js',
   './account-import.js',
   './usage-analytics.js',
+  './privacy-analytics-controls.js',
   './legacy-domain-redirect.js',
   './summary.js',
   './day-planning.js',
