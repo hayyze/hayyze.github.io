@@ -517,15 +517,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
             while (true) {
                 let query = supabaseClient
                     .from('sync_items')
-                    .select('tool, item_id, data, updated_at, deleted_at')
+                    .select('tool, item_id, data, updated_at, server_updated_at, deleted_at')
                     .eq('user_id', user.id)
                     .eq('tool', toolName);
 
                 if (sinceIso) {
                     const sinceMs = new Date(sinceIso).getTime();
                     if (!isNaN(sinceMs) && sinceMs > 0) {
-                        const overlapIso = new Date(Math.max(0, sinceMs - 1000)).toISOString();
-                        query = query.gt('updated_at', overlapIso);
+                        const overlapIso = new Date(Math.max(0, sinceMs - 60000)).toISOString();
+                        query = query.gt('server_updated_at', overlapIso);
                     }
                 }
 
@@ -1004,7 +1004,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
 
             syncingTools.add(toolName);
             publishSyncStatus(toolName, 'syncing');
-            const syncStartTimeIso = new Date().toISOString();
+            // The incremental cursor must come from the database clock, never the device clock.
 
             try {
                 hayyizCleanupOldLocalTombstones();
@@ -1070,7 +1070,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    setLastSyncTime(toolName, syncStartTimeIso);
+                    const serverTimeResult = await supabaseClient.rpc('get_sync_server_time');
+                    if (!serverTimeResult || serverTimeResult.error || !serverTimeResult.data) {
+                        throw new Error('Server sync timestamp unavailable; cursor was not advanced');
+                    }
+                    const serverTimeIso = new Date(serverTimeResult.data).toISOString();
+                    if (!Number.isFinite(Date.parse(serverTimeIso))) {
+                        throw new Error('Invalid server sync timestamp; cursor was not advanced');
+                    }
+                    setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
@@ -1112,7 +1120,15 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
                     }
 
                     if (!currentRequest(user, epoch, scope)) return false;
-                    setLastSyncTime(toolName, syncStartTimeIso);
+                    const serverTimeResult = await supabaseClient.rpc('get_sync_server_time');
+                    if (!serverTimeResult || serverTimeResult.error || !serverTimeResult.data) {
+                        throw new Error('Server sync timestamp unavailable; cursor was not advanced');
+                    }
+                    const serverTimeIso = new Date(serverTimeResult.data).toISOString();
+                    if (!Number.isFinite(Date.parse(serverTimeIso))) {
+                        throw new Error('Invalid server sync timestamp; cursor was not advanced');
+                    }
+                    setLastSyncTime(toolName, serverTimeIso);
 
                     if (hasChanged && syncCallbacks.has(toolName)) {
                         syncCallbacks.get(toolName).forEach(cb => {
