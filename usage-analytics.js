@@ -31,7 +31,10 @@ function cleanAttribution(value){
 }
 const allowedParams=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','igsh','igshid','gclid','ttclid']);
 function queryAllowed(url){
- if((url.hash&&!/^#[A-Za-z][A-Za-z0-9_.:-]*$/.test(url.hash))||url.username||url.password)return false;
+ const hash=url.hash.slice(1);
+ const simpleAnchor=/^[A-Za-z][A-Za-z0-9_-]*$/.test(hash);
+ const authHash=/^(?:access_token|refresh_token|id_token|token|code|state|session|auth)$/i.test(hash);
+ if((url.hash&&(!simpleAnchor||authHash))||url.username||url.password)return false;
  if(page==='/subject')return true;
  for(const key of url.searchParams.keys())if(!allowedParams.has(key))return false;
  return true;
