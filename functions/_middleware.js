@@ -131,7 +131,10 @@ function countServerView(request, env, waitUntil) {
     const url = new URL(request.url);
     const page = url.pathname.replace(/\/$/, '') || '/';
     if (page === '/auth-consent' || page === '/auth-consent.html') return;
-    if (!env?.USAGE_ANALYTICS || url.hostname !== 'hayyze.pages.dev' || url.search ||
+    const allowedQuery = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'igsh', 'igshid', 'gclid', 'ttclid']);
+    const queryAllowed = [...url.searchParams.keys()].every((key) => allowedQuery.has(key));
+    const excluded = /(?:^|;\\s*)hz_exclude=1(?:;|$)/.test(request.headers.get('Cookie') || '');
+    if (!env?.USAGE_ANALYTICS || url.hostname !== 'hayyze.pages.dev' || excluded || !queryAllowed ||
         !ALLOWED_PAGES.has(page) ||
         request.headers.get('Sec-Fetch-Dest') !== 'document' ||
         /bot|crawl|spider|headless/i.test(request.headers.get('User-Agent') || '')) return;
