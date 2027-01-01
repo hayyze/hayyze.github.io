@@ -26,6 +26,7 @@ function makeBrowser(client) {
             readyState: 'loading',
             addEventListener() {},
             getElementById(id) {
+                if (!id.startsWith('stat-')) return null;
                 if (!elements.has(id)) elements.set(id, { textContent: '', classList: { add() {}, remove() {} } });
                 return elements.get(id);
             },
@@ -69,13 +70,21 @@ function clientFor(tableData, failedTable) {
             'pagination loads all rows across multiple pages');
     }
 
-    // Any failed required query must prevent local orphan cleanup.
-    {
-        const { browser, saved } = makeBrowser(clientFor({ workspaces: [] }, 'tasks'));
+    // Every required dataset is fail-closed: no partial snapshot may remove local tasks.
+    const failureCases = [
+        { table: 'workspaces', data: {} },
+        { table: 'workspace_members', data: { workspaces: [{ id: 'ws-1' }] } },
+        { table: 'tasks', data: { workspaces: [] } },
+        { table: 'task_members', data: { workspaces: [], tasks: [{ id: 'task-1' }] } },
+        { table: 'task_progress', data: { workspaces: [], tasks: [{ id: 'task-1' }] } },
+        { table: 'focus_sessions', data: { workspaces: [], tasks: [] } }
+    ];
+    for (const scenario of failureCases) {
+        const { browser, saved } = makeBrowser(clientFor(scenario.data, scenario.table));
         browser.__hayyizWorkspaceTestHooks.setCurrentUser({ id: 'user-1' });
         const loaded = await browser.__hayyizWorkspaceTestHooks.loadAllWorkspaceData();
         assert(loaded === false && saved.length === 0,
-            'failed task query does not run local workspace-task cleanup');
+            'failed ' + scenario.table + ' query preserves local workspace tasks');
     }
 
     // A complete successful snapshot may safely reconcile genuinely deleted remote tasks.
