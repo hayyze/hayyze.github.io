@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS public.sync_items (
     PRIMARY KEY (user_id, tool, item_id)
 );
 
+ALTER TABLE public.sync_items
+    ADD COLUMN IF NOT EXISTS server_updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp();
+
 -- Optimize queries for incremental sync and RLS lookups
 CREATE INDEX IF NOT EXISTS idx_sync_items_user_tool_updated
 ON public.sync_items (user_id, tool, updated_at DESC);
