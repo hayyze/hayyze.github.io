@@ -1253,7 +1253,10 @@ async function runAsyncScenarios() {
         const data = new Map(), rpcCalls = [];
         const client = {
             auth: { async getUser() { return { data: { user: user1 }, error: null }; } },
-            async rpc(name, params) { rpcCalls.push({ name, params }); return { data: { success: true }, error: null }; },
+            async rpc(name, params) {
+                if (name === 'get_sync_server_time') return { data: new Date().toISOString(), error: null };
+                rpcCalls.push({ name, params }); return { data: { success: true }, error: null };
+            },
             from() {
                 const query = {
                     select() { return query; }, eq() { return query; }, gt() { return query; },
