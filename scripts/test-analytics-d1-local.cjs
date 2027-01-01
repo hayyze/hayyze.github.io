@@ -49,7 +49,7 @@ function runWrangler(args){
   assert.equal(second.usageUpsertRowsWritten,1,'Updating an existing aggregate writes its table row only');
   assert.equal(second.rowsWritten,3,'Repeated event writes two counters and one aggregate row');
   assert.equal(first.usageUpsertRowsWritten-second.usageUpsertRowsWritten,2,'A new aggregate key adds its primary-key and day-index writes');
-  assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per UTC day');
+  assert.equal(second.cleanupRowsWritten,0,'Cleanup runs at most once per Riyadh day (UTC+3)');
   const attributed=await post('/__record',{data:{page:'/study-planner',event:'study_plan_create',source:'instagram',medium:'organic',campaign:'reel03'},now});
   assert.equal(attributed.status,202,'Attributed event is accepted against local D1 with migration 0004');
   assert(attributed.sourceRowsWritten>=1,'Attributed event writes the source aggregate table');
@@ -61,14 +61,14 @@ function runWrangler(args){
   const counters=await post('/__seed-counters',{dayCount:14999,minuteCount:1,now});
   assert(Number(counters.rows_written)>0);
   const lastDailySlot=await post('/__record',{data,now});
-  assert.equal(lastDailySlot.status,202,'The 15,000th valid event of the UTC day is allowed');
+  assert.equal(lastDailySlot.status,202,'The 15,000th valid event of the Riyadh day is allowed');
   const dayBlocked=await post('/__record',{data,now});
   assert.equal(dayBlocked.status,429,'The 15,001st valid event is rejected');
   assert.equal(dayBlocked.usageRowsWritten,0,'Daily limit rejection must not write usage_daily');
-  const minuteReset=await post('/__seed-counters',{dayCount:10,minuteCount:120,now});
+  const minuteReset=await post('/__seed-counters',{dayCount:10,minuteCount:300,now});
   assert(Number(minuteReset.rows_written)>0);
   const minuteBlocked=await post('/__record',{data,now});
-  assert.equal(minuteBlocked.status,429,'The 121st event in a UTC minute is rejected');
+  assert.equal(minuteBlocked.status,429,'The 301st event in a minute is rejected');
   assert.equal(minuteBlocked.usageRowsWritten,0,'Minute limit rejection must not write usage_daily');
   console.log('Local D1 meta.rows_written verified:');
   console.log(JSON.stringify({
