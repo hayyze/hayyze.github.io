@@ -20,7 +20,7 @@ export default {
    return response({rows_written:result.meta?.rows_written});
   }
   if(url.pathname==='/__seed-counters'&&request.method==='POST'){
-   const input=await request.json(),timestamp=new Date(input.now).getTime(),dayStart=Math.floor(timestamp/86400000)*86400,minuteStart=Math.floor(timestamp/60000)*60;
+   const input=await request.json(),timestamp=new Date(input.now).getTime(),dayStart=Math.floor((timestamp+10800000)/86400000)*86400-10800,minuteStart=Math.floor(timestamp/60000)*60;
    const results=await env.USAGE_ANALYTICS.batch([
     env.USAGE_ANALYTICS.prepare('INSERT INTO analytics_ingest_rate_limits(bucket,window_start,request_count) VALUES(1,?,?) ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start,request_count=excluded.request_count').bind(dayStart,input.dayCount),
     env.USAGE_ANALYTICS.prepare('INSERT INTO analytics_ingest_rate_limits(bucket,window_start,request_count) VALUES(2,?,?) ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start,request_count=excluded.request_count').bind(minuteStart,input.minuteCount)
