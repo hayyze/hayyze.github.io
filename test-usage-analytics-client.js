@@ -5,7 +5,7 @@ const source=fs.readFileSync('usage-analytics.js','utf8');
 function run(options={}){
  let now=options.now??Date.parse('2026-12-30T12:00:00Z'),nextTimer=0,requests=[],documentListeners={},windowListeners={},intervals=new Map();
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}}
- const document={visibilityState:'visible',cookie:options.cookie||'',addEventListener(name,fn){documentListeners[name]=fn}};
+ const document={visibilityState:'visible',cookie:options.cookie||'',querySelector(selector){return selector==='#mode-break.active'&&options.breakActive?{}:null},addEventListener(name,fn){documentListeners[name]=fn}};
  const navigator={doNotTrack:options.dnt||'0',globalPrivacyControl:!!options.gpc};
  const location=new URL(options.url||'https://hayyze.pages.dev/pomodoro.html');
  const storageData=options.storageData||new Map();
@@ -110,6 +110,13 @@ function run(options={}){
    assert.equal(page.events().filter(item=>item.event===event).length,1,path+suffix+' should emit exactly one button event');
   }
  }
+
+ const breakStarted=run({breakActive:true});
+ breakStarted.fireWindow('hayyiz:pomodoro-started');
+ assert.equal(breakStarted.events().filter(item=>item.event==='pomodoro_start').length,0,'Starting a break must not be counted as a focus pomodoro start');
+ const focusStarted=run();
+ focusStarted.fireWindow('hayyiz:pomodoro-started');
+ assert.equal(focusStarted.events().filter(item=>item.event==='pomodoro_start').length,1,'Starting a focus session remains counted');
 
  const eventDriven=run();
  for(const name of ['hayyiz:gpa-calculated','hayyiz:calendar-event-created','hayyiz:pomodoro-started']){
