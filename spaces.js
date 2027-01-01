@@ -22,6 +22,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
     let realtimeSubscription = null;
     let authListenerRegistered = false;
     let workspaceEpoch = 0;
+    let workspaceSnapshotReady = false;
     let uiEventsBound = false;
 
     // Helper: Safe DOM query selector
@@ -214,6 +215,7 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * Clears all in-memory caches upon logout or user switch
      */
     function clearWorkspacesMemoryCache() {
+        workspaceSnapshotReady = false;
         workspacesCache = [];
         workspaceMembersCache = {};
         tasksCache = [];
@@ -293,131 +295,157 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         setupRealtimeSubscriptions();
     }
 
+    // Supabase may cap a response at 1,000 rows. Fetch in bounded pages and
+    // reject the whole snapshot if any page fails; partial data must never drive cleanup.
+    async function fetchAllWorkspaceRows(createQuery, label) {
+        const pageSize = 500;
+        const rows = [];
+        for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await createQuery().range(offset, offset + pageSize - 1);
+            if (error) throw new Error('تعذر تحميل ' + label + ': ' + (error.message || 'خطأ في الاتصال'));
+            if (!Array.isArray(data)) throw new Error('استجابة غير صالحة أثناء تحميل ' + label + '.');
+            rows.push(...data);
+            if (data.length < pageSize) return rows;
+        }
+    }
+
+    async function fetchWorkspaceRowsByIds(client, table, columns, idColumn, ids, label) {
+        const rows = [];
+        const batchSize = 200;
+        for (let offset = 0; offset < ids.length; offset += batchSize) {
+            const batch = ids.slice(offset, offset + batchSize);
+            const page = await fetchAllWorkspaceRows(
+                () => client.from(table).select(columns).in(idColumn, batch).order(idColumn, { ascending: true }).order('user_id', { ascending: true }),
+                label
+            );
+            rows.push(...page);
+        }
+        return rows;
+    }
+
     /**
-     * Loads Workspaces, Tasks, Progress, Members and Focus Sessions
+     * Loads a complete, internally consistent workspace snapshot before touching local todos.
+     * A failed or stale request leaves existing caches and local data untouched.
      */
     async function loadAllWorkspaceData() {
+        workspaceSnapshotReady = false;
         const epoch = workspaceEpoch;
         const userId = currentUser?.id;
-        const stillCurrent = () => epoch === workspaceEpoch && userId === currentUser?.id && (!hayyizStorage.isCurrentUser || hayyizStorage.isCurrentUser(userId));
+        const stillCurrent = () => epoch === workspaceEpoch && userId === currentUser?.id &&
+            (!hayyizStorage.isCurrentUser || hayyizStorage.isCurrentUser(userId));
         try {
             const client = await getSupabase();
-            if (!client || !currentUser) return;
+            if (!client || !currentUser || !stillCurrent()) return false;
 
+            let invitations = [];
             if (typeof client.rpc === 'function') {
-                const { data: invitations = [], error: invitationsError } = await client.rpc('get_my_workspace_invitations');
-                if (!stillCurrent()) return;
-                if (invitationsError) {
-                    console.warn('Could not load workspace invitations:', invitationsError);
-                    pendingWorkspaceInvitationsCache = [];
+                const { data, error } = await client.rpc('get_my_workspace_invitations');
+                if (!stillCurrent()) return false;
+                if (error) {
+                    console.warn('Could not load workspace invitations:', error);
                 } else {
-                    pendingWorkspaceInvitationsCache = Array.isArray(invitations) ? invitations : [];
+                    invitations = Array.isArray(data) ? data : [];
                 }
-            } else {
-                // Keep legacy/test Supabase facades usable while the full client exposes RPC.
-                pendingWorkspaceInvitationsCache = [];
-            }
-            renderPendingWorkspaceInvitations();
-
-            // 1. Fetch User Workspaces (Selected Columns)
-            const { data: wsData, error: wsError } = await client
-                .from('workspaces')
-                .select('id, name, description, created_by, created_at')
-                .order('created_at', { ascending: false });
-
-            if (!stillCurrent()) return;
-            if (!wsError && wsData) {
-                workspacesCache = wsData;
             }
 
-            // 2. Fetch Workspace Members & Profiles (Omit emails to protect privacy)
-            if (workspacesCache.length > 0) {
-                const wsIds = workspacesCache.map(w => w.id);
-                const { data: wm = [] } = await client
-                    .from('workspace_members')
-                    .select('workspace_id, user_id, role, created_at, profiles(id, display_name)')
-                    .in('workspace_id', wsIds);
+            // Build the complete snapshot in temporary variables. Do not reuse old
+            // caches when a request fails or when a valid result is an empty array.
+            const wsData = await fetchAllWorkspaceRows(
+                () => client.from('workspaces')
+                    .select('id, name, description, created_by, created_at')
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
+                'المساحات'
+            );
+            if (!stillCurrent()) return false;
 
-                if (!stillCurrent()) return;
-                workspaceMembersCache = {};
-                (wm || []).forEach(m => {
-                    if (!workspaceMembersCache[m.workspace_id]) workspaceMembersCache[m.workspace_id] = [];
-                    workspaceMembersCache[m.workspace_id].push({
-                        user_id: m.user_id,
-                        role: m.role,
-                        display_name: m.profiles ? (m.profiles.display_name || 'عضو') : 'عضو'
-                    });
-                });
-            }
+            const wsIds = wsData.map(workspace => workspace.id);
+            const wm = wsIds.length
+                ? await fetchWorkspaceRowsByIds(client, 'workspace_members',
+                    'workspace_id, user_id, role, created_at, profiles(id, display_name)',
+                    'workspace_id', wsIds, 'أعضاء المساحات')
+                : [];
+            if (!stillCurrent()) return false;
 
-        // 3. Fetch Permitted Tasks (Selected Columns) - Fetches all permitted tasks for user across all workspaces
-            const { data: taskData, error: taskError } = await client
-                .from('tasks')
-                .select('id, creator_id, workspace_id, title, description, scope, completion_mode, due_date, completed, completed_at, created_at')
-                .order('created_at', { ascending: false });
+            const taskData = await fetchAllWorkspaceRows(
+                () => client.from('tasks')
+                    .select('id, creator_id, workspace_id, title, description, scope, completion_mode, due_date, completed, completed_at, created_at')
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
+                'المهام المتزامنة'
+            );
+            if (!stillCurrent()) return false;
 
-            if (!stillCurrent()) return;
-            if (!taskError && taskData) {
-                tasksCache = taskData;
-            }
+            const taskIds = taskData.map(task => task.id);
+            const tm = taskIds.length
+                ? await fetchWorkspaceRowsByIds(client, 'task_members',
+                    'task_id, user_id, role, profiles(id, display_name)',
+                    'task_id', taskIds, 'أعضاء المهام')
+                : [];
+            if (!stillCurrent()) return false;
 
-            // 4. Fetch Task Members & Task Progress for loaded tasks
-            if (tasksCache.length > 0) {
-                const taskIds = tasksCache.map(t => t.id);
+            const tp = taskIds.length
+                ? await fetchWorkspaceRowsByIds(client, 'task_progress',
+                    'task_id, user_id, completed, completed_at, updated_at',
+                    'task_id', taskIds, 'تقدم المهام')
+                : [];
+            if (!stillCurrent()) return false;
 
-                const { data: tm = [] } = await client
-                    .from('task_members')
-                    .select('task_id, user_id, role, profiles(id, display_name)')
-                    .in('task_id', taskIds);
-
-                if (!stillCurrent()) return;
-                taskMembersCache = {};
-                (tm || []).forEach(m => {
-                    if (!taskMembersCache[m.task_id]) taskMembersCache[m.task_id] = [];
-                    taskMembersCache[m.task_id].push({
-                        user_id: m.user_id,
-                        role: m.role,
-                        display_name: m.profiles ? (m.profiles.display_name || 'عضو') : 'عضو'
-                    });
-                });
-
-                const { data: tp = [] } = await client
-                    .from('task_progress')
-                    .select('task_id, user_id, completed, completed_at, updated_at')
-                    .in('task_id', taskIds);
-
-                if (!stillCurrent()) return;
-                taskProgressCache = {};
-                (tp || []).forEach(p => {
-                    if (!taskProgressCache[p.task_id]) taskProgressCache[p.task_id] = [];
-                    taskProgressCache[p.task_id].push(p);
-                });
-            }
-
-            // 5. Optimized Focus Sessions Query: fetch recent 7 days with specific columns
             const startOfWeekIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-            const { data: fsData } = await client
-                .from('focus_sessions')
-                .select('id, user_id, task_id, workspace_id, duration_seconds, started_at, created_at')
-                .gte('created_at', startOfWeekIso)
-                .order('created_at', { ascending: false });
+            const fsData = await fetchAllWorkspaceRows(
+                () => client.from('focus_sessions')
+                    .select('id, user_id, task_id, workspace_id, duration_seconds, started_at, created_at')
+                    .gte('created_at', startOfWeekIso)
+                    .order('created_at', { ascending: false }).order('id', { ascending: true }),
+                'جلسات التركيز'
+            );
+            if (!stillCurrent()) return false;
 
-            if (!stillCurrent()) return;
-            if (fsData) {
-                focusSessionsCache = fsData;
-            }
+            // Commit all caches together only after every required query succeeded.
+            const nextWorkspaceMembers = {};
+            wm.forEach(member => {
+                if (!nextWorkspaceMembers[member.workspace_id]) nextWorkspaceMembers[member.workspace_id] = [];
+                nextWorkspaceMembers[member.workspace_id].push({
+                    user_id: member.user_id,
+                    role: member.role,
+                    display_name: member.profiles ? (member.profiles.display_name || 'عضو') : 'عضو'
+                });
+            });
 
-            // Sync workspace tasks to local todos for the current user
+            const nextTaskMembers = {};
+            tm.forEach(member => {
+                if (!nextTaskMembers[member.task_id]) nextTaskMembers[member.task_id] = [];
+                nextTaskMembers[member.task_id].push({
+                    user_id: member.user_id,
+                    role: member.role,
+                    display_name: member.profiles ? (member.profiles.display_name || 'عضو') : 'عضو'
+                });
+            });
+
+            const nextTaskProgress = {};
+            tp.forEach(progress => {
+                if (!nextTaskProgress[progress.task_id]) nextTaskProgress[progress.task_id] = [];
+                nextTaskProgress[progress.task_id].push(progress);
+            });
+
+            if (!stillCurrent()) return false;
+            workspacesCache = wsData;
+            workspaceMembersCache = nextWorkspaceMembers;
+            tasksCache = taskData;
+            taskMembersCache = nextTaskMembers;
+            taskProgressCache = nextTaskProgress;
+            focusSessionsCache = fsData;
+            pendingWorkspaceInvitationsCache = invitations;
+            workspaceSnapshotReady = true;
+
+            renderPendingWorkspaceInvitations();
             syncWorkspaceTasksToLocalTodos();
-
-            // Render updated UI
             renderWorkspaceTabs();
             renderActiveWorkspaceHeader();
             renderTasksList();
             renderFocusStats();
-
+            return true;
         } catch (e) {
-            console.error('Error loading workspace data:', e);
+            console.error('Error loading workspace data; keeping existing local tasks:', e);
+            return false;
         }
     }
 
@@ -784,6 +812,9 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
      * Prevents duplicate todos, updates existing ones, and removes orphan workspace todos if deleted.
      */
     function syncWorkspaceTasksToLocalTodos(optTasks, optWorkspaces, optUser, optTaskProgress) {
+        // Realtime or UI callbacks may run while a refresh is incomplete. Never
+        // reconcile local todos until a full snapshot for this account is ready.
+        if (!workspaceSnapshotReady && !Array.isArray(optTasks)) return;
         const user = optUser || currentUser;
         if (!user) return;
         if (typeof hayyizGetTodos !== 'function' || typeof hayyizSaveTodos !== 'function') return;
@@ -1399,6 +1430,17 @@ var hayyizStorage = (typeof window !== 'undefined' && window.hayyizStorage) || (
         } else {
             initWorkspacesModule();
         }
+    }
+
+    if (global.__HAYYIZ_TEST__ === true) {
+        global.__hayyizWorkspaceTestHooks = {
+            fetchAllWorkspaceRows,
+            loadAllWorkspaceData,
+            setCurrentUser(user) { currentUser = user; },
+            getCaches() {
+                return { workspacesCache, tasksCache, workspaceMembersCache, taskMembersCache, taskProgressCache, focusSessionsCache, workspaceSnapshotReady };
+            }
+        };
     }
 
     // Export public interfaces

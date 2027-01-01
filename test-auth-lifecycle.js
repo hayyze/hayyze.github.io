@@ -103,6 +103,11 @@ function sdk(native, initialUser = null) {
             const query = {
                 select() { return query; }, eq(key, value) { filters[key] = value; return query; },
                 order() { return query; }, in() { return query; }, gte() { return query; }, gt() { return query; },
+                range(from, to) {
+                    client.reads.push({ table, filters: copy(filters), range: [from, to] });
+                    const rows = table === 'sync_items' ? [] : client.tables[table] || [];
+                    return Promise.resolve({ data: copy(rows).slice(from, to + 1), error: null });
+                },
                 then(resolve, reject) {
                     client.reads.push({ table, filters: copy(filters) });
                     const rows = table === 'sync_items' ? [] : client.tables[table] || [];
